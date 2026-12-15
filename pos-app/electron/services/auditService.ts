@@ -20,7 +20,7 @@ export const auditService = {
         [userId ?? null, action, entityName, entityId ?? null, description]
       )
     } catch (error) {
-      logger.error('Failed to write audit log', error)
+      logger.error('Failed to write audit log')
       throw error
     }
   },
@@ -29,12 +29,12 @@ export const auditService = {
     try {
       const safeLimit = Number.isInteger(limit) ? Math.min(Math.max(limit, 1), 500) : 100
       const data = await all(
-        'SELECT a.*, u.Username as userName FROM AuditLogs a LEFT JOIN Users u ON a.UserID = u.UserID ORDER BY a.CreatedAt DESC LIMIT $1',
+        'SELECT a.auditlogid AS "auditLogId", a.userid AS "userId", a.action, a.entityname AS "entityName", a.entityid AS "entityId", a.createdat AS "createdAt", u.username AS "userName" FROM AuditLogs a LEFT JOIN Users u ON a.UserID = u.UserID ORDER BY a.CreatedAt DESC LIMIT $1',
         [safeLimit]
       )
       return { success: true, data, message: '' }
     } catch (error: any) {
-      logger.error('Error fetching audit logs', error)
+      logger.error('Error fetching audit logs')
       return { success: false, message: publicErrorMessage(error), data: [] }
     }
   }

@@ -49,7 +49,7 @@ function recordLoginFailure(username: string) {
   entry.count += 1
 }
 
-function clearLoginFailures(username: string) {
+export function clearLoginFailures(username: string) {
   loginAttempts.delete(loginKey(username))
 }
 
@@ -90,7 +90,7 @@ export const authService = {
         data: { setupRequired: !(await hasAdminUser()) }
       }
     } catch (error: any) {
-      logger.error('Setup status check failed', error)
+      logger.error('Setup status check failed')
       return { success: false, message: 'Could not check setup status.', data: { setupRequired: false } }
     }
   },
@@ -104,6 +104,7 @@ export const authService = {
 
       const passwordHash = await bcrypt.hash(validated.plainPassword, 12)
       await withTx(async (tx: Db) => {
+        await tx.get('SELECT pg_advisory_xact_lock(146008,2)')
         if (await hasAdminUser()) throw new PublicError('Initial setup is already complete.')
 
         await tx.run("INSERT INTO Roles (RoleName) VALUES ('Admin') ON CONFLICT (RoleName) DO NOTHING")
@@ -124,17 +125,17 @@ export const authService = {
       clearLoginFailures(validated.username)
       return { success: true, message: 'Admin account created. Sign in to continue.' }
     } catch (error: any) {
-      logger.error('Initial admin setup failed', error)
+      logger.error('Initial admin setup failed')
       return { success: false, message: publicErrorMessage(error, 'Could not create the initial admin account.') }
     }
   },
 
-  login: async (req: LoginRequest): Promise<LoginResponse> => {
+  login: async (req: LoginRequest): Promise<LoginResponse & { authVersion?: number }> => {
     try {
       const username = String(req.username ?? '').trim()
       const password = String(req.password ?? '')
 
-      if (!username || username.length > 50 || !password || password.length > 128) {
+      if (!username || username.length > 50 || !password || Buffer.byteLength(password) > 72) {
         return { success: false, message: 'Invalid username or password' }
       }
 
@@ -143,96 +144,90 @@ export const authService = {
         return { success: false, message: 'Too many login attempts. Please try again later.' }
       }
 
-      const user = await get(`
-        SELECT u.UserID as "UserID",
-               u.Username as "Username",
-               u.PasswordHash as "PasswordHash",
-               u.FullName as "FullName",
-               u.RoleID as "RoleID",
-               u.Status as "Status",
-               u.FailedLoginAttempts as "FailedLoginAttempts",
-               u.LockedUntil as "LockedUntil",
-               u.CreatedAt as "CreatedAt",
-               r.RoleName as "RoleName"
-        FROM Users u
-        JOIN Roles r ON u.RoleID = r.RoleID
-        WHERE lower(u.Username) = lower($1)
-      `, [username]) as any
+      return await withTx(async tx => {
+        const user = await tx.get(`
+          SELECT u.auth_version, u.UserID as "UserID",
+                 u.Username as "Username",
+                 u.PasswordHash as "PasswordHash",
+                 u.FullName as "FullName",
+                 u.RoleID as "RoleID",
+                 u.Status as "Status",
+                 u.FailedLoginAttempts as "FailedLoginAttempts",
+                 u.LockedUntil as "LockedUntil",
+                 u.CreatedAt as "CreatedAt",
+                 r.RoleName as "RoleName"
+          FROM Users u
+          JOIN Roles r ON u.RoleID = r.RoleID
+          WHERE lower(u.Username) = lower($1) FOR UPDATE OF u
+        `, [username]) as any
 
-      if (!user) {
-        recordLoginFailure(username)
-        await auditService.log('LOGIN_FAILED', 'User', 'Unknown username attempted login')
-        return { success: false, message: 'Invalid username or password' }
-      }
-
-      if (user.Status === 'Inactive') {
-        return { success: false, message: 'Account is inactive. Contact admin.' }
-      }
-
-      if (!['Admin', 'Cashier'].includes(user.RoleName)) {
-        return { success: false, message: 'This role is no longer allowed to sign in.' }
-      }
-
-      if (user.Status === 'Locked') {
-        if (user.LockedUntil && databaseDate(user.LockedUntil) > new Date()) {
-          return { success: false, message: `Account locked until ${databaseDate(user.LockedUntil).toLocaleString()}` }
-        } else {
-          await withTx(async (tx: Db) => {
-            await tx.run(`UPDATE Users SET Status = 'Active', FailedLoginAttempts = 0, LockedUntil = NULL WHERE UserID = $1`, [user.UserID])
-            await auditService.log('ACCOUNT_UNLOCKED', 'User', 'Expired lock was cleared during login', user.UserID, undefined, tx)
-          })
-          user.Status = 'Active'
-          user.FailedLoginAttempts = 0
-        }
-      }
-
-      const isValid = await bcrypt.compare(password, user.PasswordHash)
-
-      if (!isValid) {
-        recordLoginFailure(username)
-        const attempts = user.FailedLoginAttempts + 1
-        const maxAttempts = 5 // Could be fetched from Settings table
-
-        if (attempts >= maxAttempts) {
-          const lockTime = new Date(Date.now() + 30 * 60000) // lock for 30 mins
-          await withTx(async (tx: Db) => {
-            await tx.run(`UPDATE Users SET Status = 'Locked', FailedLoginAttempts = $1, LockedUntil = $2 WHERE UserID = $3`, [attempts, lockTime, user.UserID])
-            await auditService.log('ACCOUNT_LOCKED', 'User', `Account locked after ${attempts} failed attempts`, user.UserID, undefined, tx)
-          })
-          return { success: false, message: 'Account locked due to too many failed attempts. Try again in 30 minutes.' }
-        } else {
-          await withTx(async (tx: Db) => {
-            await tx.run(`UPDATE Users SET FailedLoginAttempts = $1 WHERE UserID = $2`, [attempts, user.UserID])
-            await auditService.log('LOGIN_FAILED', 'User', `Invalid password attempt ${attempts} for ${user.Username}`, user.UserID, undefined, tx)
-          })
+        if (!user) {
+          recordLoginFailure(username)
+          await auditService.log('LOGIN_FAILED', 'User', 'Unknown username attempted login')
           return { success: false, message: 'Invalid username or password' }
         }
-      }
 
-      // Success
-      clearLoginFailures(username)
-      await withTx(async (tx: Db) => {
+        if (user.Status === 'Inactive') {
+          return { success: false, message: 'Invalid username or password' }
+        }
+
+        if (!['Admin', 'Cashier'].includes(user.RoleName)) {
+          return { success: false, message: 'Invalid username or password' }
+        }
+
+        if (user.Status === 'Locked') {
+          if (user.LockedUntil && databaseDate(user.LockedUntil) > new Date()) {
+            return { success: false, message: 'Invalid username or password' }
+          } else {
+            await tx.run(`UPDATE Users SET Status = 'Active', FailedLoginAttempts = 0, LockedUntil = NULL WHERE UserID = $1`, [user.UserID])
+            await auditService.log('ACCOUNT_UNLOCKED', 'User', 'Expired lock was cleared during login', user.UserID, undefined, tx)
+            user.Status = 'Active'
+            user.FailedLoginAttempts = 0
+          }
+        }
+
+        const isValid = await bcrypt.compare(password, user.PasswordHash)
+
+        if (!isValid) {
+          recordLoginFailure(username)
+          const attempts = user.FailedLoginAttempts + 1
+          const maxAttempts = 5 // Could be fetched from Settings table
+
+          if (attempts >= maxAttempts) {
+            const lockTime = new Date(Date.now() + 30 * 60000) // lock for 30 mins
+            await tx.run(`UPDATE Users SET Status = 'Locked', auth_version=auth_version+1, FailedLoginAttempts = $1, LockedUntil = $2 WHERE UserID = $3`, [attempts, lockTime, user.UserID])
+            await auditService.log('ACCOUNT_LOCKED', 'User', `Account locked after ${attempts} failed attempts`, user.UserID, undefined, tx)
+            return { success: false, message: 'Invalid username or password' }
+          } else {
+            await tx.run(`UPDATE Users SET FailedLoginAttempts = $1 WHERE UserID = $2`, [attempts, user.UserID])
+            await auditService.log('LOGIN_FAILED', 'User', `Invalid password attempt ${attempts} for ${user.Username}`, user.UserID, undefined, tx)
+            return { success: false, message: 'Invalid username or password' }
+          }
+        }
+
+        // Success
+        clearLoginFailures(username)
         await tx.run(`UPDATE Users SET FailedLoginAttempts = 0, LastLoginAt = now() WHERE UserID = $1`, [user.UserID])
         await auditService.log('LOGIN_SUCCESS', 'User', 'User logged in successfully', user.UserID, undefined, tx)
-      })
 
-      return {
-        success: true,
-        message: 'Login successful',
-        user: {
-          userId: user.UserID,
-          username: user.Username,
-          fullName: user.FullName,
-          roleId: user.RoleID,
-          roleName: user.RoleName,
-          status: user.Status,
-          failedLoginAttempts: 0,
-          createdAt: user.CreatedAt
+        return {
+          authVersion: user.auth_version,
+          success: true,
+          message: 'Login successful',
+          user: {
+            userId: user.UserID,
+            username: user.Username,
+            fullName: user.FullName,
+            roleId: user.RoleID,
+            roleName: user.RoleName,
+            status: user.Status,
+            failedLoginAttempts: 0,
+            createdAt: user.CreatedAt
+          }
         }
-      }
-
+      })
     } catch (error: any) {
-      logger.error('Login error', error)
+      logger.error('Login error')
       return { success: false, message: 'An internal error occurred during login' }
     }
   }

@@ -120,7 +120,7 @@ export function ProductsScreen({ userId }: { userId: number }) {
       brand: form.brand.trim() || undefined
     }
     const response = editing
-      ? await window.api?.updateProduct?.({ ...request, productId: editing.productId }, userId)
+      ? await window.api?.updateProduct?.({ ...request, productId: editing.productId, expectedVersion: editing.version }, userId)
       : await window.api?.createProduct?.(request, userId)
 
     if (!isSuccess(response)) {

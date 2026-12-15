@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { IPC } from '../shared/types'
+if (!process.sandboxed || !process.contextIsolated) throw new Error('Renderer security requirements unmet.')
 
 async function invoke(channel: string, ...args: unknown[]) {
   const result = await ipcRenderer.invoke(channel, ...args)
@@ -32,10 +33,10 @@ export const api = {
   getTodaySales: () => invoke(IPC.SALES_GET_TODAY),
   getSaleByInvoice: (invoice: string) => invoke(IPC.SALES_GET_BY_INVOICE, invoice),
   getSalesRange: (start: string, end: string) => invoke(IPC.SALES_GET_RANGE, start, end),
-  voidSale: (sId: number, uId: number, reason: string) => invoke(IPC.SALES_VOID, sId, uId, reason),
+  voidSale: (sId: number, uId: number, reason: string, operationId: string) => invoke(IPC.SALES_VOID, sId, uId, reason, operationId),
 
   // Debts
-  recordDebtPayment: (customerId: number, amount: number) => invoke(IPC.DEBTS_RECORD_PAYMENT, customerId, amount),
+  recordDebtPayment: (customerId: number, amount: number, operationId: string) => invoke(IPC.DEBTS_RECORD_PAYMENT, customerId, amount, operationId),
   getCustomerDebts: () => invoke(IPC.DEBTS_GET_ALL),
 
   // Stock

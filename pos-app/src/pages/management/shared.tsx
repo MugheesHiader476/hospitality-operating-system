@@ -14,7 +14,7 @@ export type Notice = {
   text: string
 }
 
-export const currency = new Intl.NumberFormat('en-PK', { style: 'currency', currency: 'PKR' })
+export const currency = new Intl.NumberFormat('en-PK', { style: 'currency', currency: 'PKR', minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 export function unwrap<T>(response: any, fallback: T): T {
   if (!response) throw new Error('Desktop connection unavailable. Restart SecureStore POS.')

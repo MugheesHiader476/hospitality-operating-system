@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useRef, useCallback, useEffect, useMemo, useState } from 'react'
 import { Boxes, CreditCard, Package, TrendingDown, TrendingUp, Wrench } from 'lucide-react'
 import type { Product } from '../../../shared/types'
 
@@ -9,6 +9,7 @@ export function StockScreen({ userId }: { userId: number }) {
   const [selectedProductId, setSelectedProductId] = useState<number | ''>('')
   const [quantityChange, setQuantityChange] = useState(0)
   const [reason, setReason] = useState('')
+  const intent = useRef<{payload:string,id:string} | null>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
   const { run, busy } = useAsyncAction(setNotice)
   const [query, setQuery] = useState('')
@@ -71,7 +72,10 @@ export function StockScreen({ userId }: { userId: number }) {
       return
     }
 
+    const payload = JSON.stringify([selected.productId,quantityChange,reason])
+    if (intent.current?.payload !== payload) intent.current = {payload,id:crypto.randomUUID()}
     const response = await window.api?.adjustStock?.({
+      operationId:intent.current.id,
       productId: selected.productId,
       quantityChange,
       reason,
@@ -82,6 +86,8 @@ export function StockScreen({ userId }: { userId: number }) {
       tone: isSuccess(response) ? 'success' : 'error',
       text: response?.message || 'Stock adjustment completed.'
     })
+    if (!isSuccess(response)) return
+    intent.current = null
     setQuantityChange(0)
     setReason('')
     await load()

@@ -1,22 +1,8 @@
-import type { Pool } from 'pg'
-import { logger } from '../utils/logger'
-import { all } from './database'
+import { createHash } from 'node:crypto'
+import { withTx, type Db } from './database'
 
-// Full PostgreSQL schema for a fresh SecureStore POS database.
-// Money is NUMERIC(12,2), timestamps are TIMESTAMPTZ (returned as UTC
-// 'YYYY-MM-DD HH:MM:SS' strings by the type parser), flags are BOOLEAN.
-export async function runMigrations(_pool?: Pool): Promise<void> {
-  logger.info('Running database migrations (PostgreSQL)...')
-
-  await all(`
-    -- round(double precision, integer) for money rounding, like SQLite's ROUND(x, 2)
-    CREATE OR REPLACE FUNCTION pos_round(value double precision, digits integer)
-    RETURNS double precision LANGUAGE SQL IMMUTABLE
-    RETURN round(value::numeric, digits)::double precision;
-    CREATE OR REPLACE FUNCTION round(value double precision, digits integer)
-    RETURNS double precision LANGUAGE SQL IMMUTABLE
-    RETURN round(value::numeric, digits)::double precision;
-
+// Immutable PostgreSQL baseline. Never run an old bootstrap over a partial schema.
+const baseline = `
     -- Roles
     CREATE TABLE IF NOT EXISTS Roles (
       RoleID   INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -213,10 +199,8 @@ export async function runMigrations(_pool?: Pool): Promise<void> {
       LastRestoredAt    TEXT
     );
     CREATE INDEX IF NOT EXISTS idx_backup_date ON BackupLogs(BackupDate);
-  `)
-
-  // Default settings that used to be added by data-migration steps.
-  await all(`
+`
+const defaults = `
     INSERT INTO Settings (SettingKey, SettingValue, Description) VALUES
       ('MinimumDataRetentionDays', '365', 'Minimum days to retain sales, customer, inventory, and audit data'),
       ('ReceiptHeaderMessage', 'Original sale receipt', 'Receipt header text'),
@@ -225,7 +209,99 @@ export async function runMigrations(_pool?: Pool): Promise<void> {
       ('CurrencySymbol', 'Rs', 'Currency symbol'),
       ('BackupRetentionDays', '30', 'Days to keep automatic backup files')
     ON CONFLICT (SettingKey) DO NOTHING
-  `)
+`
 
-  logger.info('Database migrations completed successfully (PostgreSQL).')
+const stabilization = `
+  ALTER TABLE users ADD COLUMN auth_version integer NOT NULL DEFAULT 1;
+  ALTER TABLE backuplogs ALTER COLUMN filesizebytes TYPE bigint;
+  ALTER TABLE backuplogs ADD COLUMN manifest_sha256 text;
+  ALTER TABLE productbackups ADD COLUMN snapshot_json text;
+  CREATE TABLE invoice_counters (prefix text PRIMARY KEY, last_number bigint NOT NULL CHECK(last_number > 0));
+  CREATE TABLE command_receipts (
+    operation_id uuid PRIMARY KEY, actor integer NOT NULL REFERENCES users(userid),
+    kind text NOT NULL, digest char(64) NOT NULL, outcome jsonb NOT NULL, created_at timestamptz NOT NULL DEFAULT now()
+  );
+  CREATE UNIQUE INDEX pos_barcode ON products(barcode) WHERE barcode IS NOT NULL AND barcode <> '';
+  CREATE UNIQUE INDEX pos_active_name ON products(lower(productname),coalesce(lower(brand),'')) WHERE isactive;
+`
+const steps = [baseline + defaults, stabilization]
+const tables = [...baseline.matchAll(/CREATE TABLE IF NOT EXISTS (\w+)/g)].map(m => m[1].toLowerCase())
+
+// Compare a pre-ledger installation with the actual expected PostgreSQL catalog,
+// including keys and checks, before adopting it. Build the reference under a savepoint.
+async function signature(tx: Pick<Db, "all">, schema: string, names = tables) {
+  const columns = await tx.all(`
+    SELECT c.relname, a.attname, format_type(a.atttypid,a.atttypmod) AS type,
+           a.attnotnull, a.attidentity, pg_get_expr(d.adbin,d.adrelid) AS default_value
+    FROM pg_attribute a JOIN pg_class c ON c.oid=a.attrelid
+    JOIN pg_namespace n ON n.oid=c.relnamespace
+    LEFT JOIN pg_attrdef d ON d.adrelid=c.oid AND d.adnum=a.attnum
+    WHERE n.nspname=$1 AND c.relname=ANY($2) AND a.attnum>0 AND NOT a.attisdropped
+    ORDER BY c.relname,a.attname`,[schema,names])
+  const constraints = await tx.all(`
+    SELECT c.relname, pg_get_constraintdef(k.oid) AS def
+    FROM pg_constraint k JOIN pg_class c ON c.oid=k.conrelid
+    JOIN pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname=$1 AND c.relname=ANY($2) AND k.contype IN ('p','f','c','u')
+    ORDER BY c.relname,def`,[schema,names])
+  const unique = await tx.all(`
+    SELECT c.relname, replace(pg_get_indexdef(i.indexrelid),quote_ident(n.nspname)||'.','') AS def
+    FROM pg_index i JOIN pg_class c ON c.oid=i.indrelid
+    JOIN pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname=$1 AND c.relname=ANY($2) AND i.indisunique AND i.indisvalid
+    ORDER BY c.relname,def`,[schema,names])
+  return JSON.stringify([columns,constraints,unique])
+}
+
+const digests = steps.map(sql => createHash('sha256').update(sql).digest('hex'))
+
+async function schemaHash(tx: Pick<Db, 'all'>) {
+  const catalog = await signature(tx,'public',[...tables,'command_receipts','invoice_counters'])
+  return createHash('sha256').update(catalog).digest('hex')
+}
+
+export async function verifyInstalledSchema(tx: Pick<Db,'all'>) {
+  const history = await tx.all('SELECT version,checksum,schema_hash FROM schema_migrations ORDER BY version')
+  if (history.length !== steps.length || history.some((row,index)=>row.version !== index+1 || row.checksum !== digests[index])
+      || history[history.length-1].schema_hash !== await schemaHash(tx))
+    throw new Error('Installed schema drift detected')
+}
+
+export async function runMigrations() {
+  await withTx(async tx => {
+    await tx.get('SELECT pg_advisory_xact_lock(146008,1)')
+    await tx.run('SET LOCAL search_path TO public')
+    const exists = await tx.get("SELECT to_regclass('public.schema_migrations') AS ledger")
+    if (!exists?.ledger) {
+      await tx.run('CREATE TABLE schema_migrations(version integer PRIMARY KEY, checksum text NOT NULL, schema_hash text, applied_at timestamptz NOT NULL DEFAULT now())')
+    }
+    const history = await tx.all('SELECT version,checksum,schema_hash FROM schema_migrations ORDER BY version')
+    if (history.some((row,index) => row.version !== index+1 || row.checksum !== digests[index]))
+      throw new Error('Incompatible migration history or checksum')
+    if (history.length < steps.length && process.env.POS_ENV === 'production' && process.env.POS_MIGRATE !== 'yes')
+      throw new Error('Reviewed maintenance migration required before startup')
+    if (!history.length) {
+      const actual = await signature(tx,'public')
+      if (actual === '[[],[],[]]') {
+        await tx.run(baseline)
+      } else {
+        await tx.run('SAVEPOINT reference_schema')
+        await tx.run('CREATE SCHEMA pos_reference')
+        await tx.run('SET LOCAL search_path TO pos_reference')
+        await tx.run(baseline)
+        const expected = await signature(tx,'pos_reference')
+        await tx.run('ROLLBACK TO SAVEPOINT reference_schema')
+        if (actual !== expected) throw new Error('Incompatible legacy schema. Review the installation before migration.')
+      }
+      await tx.run(defaults)
+      await tx.run('INSERT INTO schema_migrations(version,checksum) VALUES(1,$1)',[digests[0]])
+    }
+    if (history.length < 2) {
+      await tx.run(stabilization)
+      await tx.run('INSERT INTO schema_migrations(version,checksum) VALUES(2,$1)',[digests[1]])
+    }
+    if (history.length < 2)
+      await tx.run('UPDATE schema_migrations SET schema_hash=$1 WHERE version=2',[await schemaHash(tx)])
+    else await verifyInstalledSchema(tx)
+  })
 }

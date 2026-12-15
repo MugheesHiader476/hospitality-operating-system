@@ -17,13 +17,15 @@
     "postinstall": "electron-builder install-app-deps",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.node.json --noEmit",
     "db:stress": "npm test",
-    "test": "tsc -p tsconfig.node.json --outDir .test-build && ELECTRON_RUN_AS_NODE=1 electron tests/services.cjs",
-    "test:ui": "npm run build && env -u ELECTRON_RUN_AS_NODE electron tests/ui-smoke.cjs",
-    "install:desktop": "node scripts/install-desktop.cjs"
+    "test": "npm run test:compile && node tests/isolated.cjs services && node tests/isolated.cjs upgrade",
+    "test:ui": "npm run build && node tests/isolated.cjs ui",
+    "install:desktop": "node scripts/install-desktop.cjs",
+    "test:compile": "tsc -p tsconfig.node.json --outDir .test-build",
+    "test:package": "npm run build && electron-builder --linux --dir && node tests/isolated.cjs package",
+    "test:guard": "node tests/isolated.cjs guard"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
-    "better-sqlite3": "^12.10.0",
     "lucide-react": "^1.16.0",
     "pg": "^8.23.0",
     "react": "^18.3.1",
@@ -32,14 +34,13 @@
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
-    "@types/better-sqlite3": "^7.6.10",
     "@types/node": "^20.14.0",
     "@types/pg": "^8.23.1",
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.0",
     "autoprefixer": "^10.5.0",
-    "electron": "^39.8.10",
+    "electron": "45.7.0",
     "electron-builder": "^26.8.1",
     "electron-vite": "^5.0.0",
     "postcss": "^8.5.15",
@@ -73,5 +74,8 @@
   },
   "engines": {
     "node": ">=22.12.0 <25"
+  },
+  "overrides": {
+    "tar": "8.0.2"
   }
 }

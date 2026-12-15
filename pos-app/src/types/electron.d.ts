@@ -36,8 +36,8 @@ declare global {
       getTodaySales?: () => Promise<any>
       getSaleByInvoice?: (invoice: string) => Promise<any>
       getSalesRange?: (start: string, end: string) => Promise<any>
-      voidSale?: (saleId: number, userId: number, reason: string) => Promise<any>
-      recordDebtPayment?: (customerId: number, amount: number) => Promise<any>
+      voidSale?: (saleId: number, userId: number, reason: string, operationId: string) => Promise<any>
+      recordDebtPayment?: (customerId: number, amount: number, operationId: string) => Promise<any>
       getCustomerDebts?: () => Promise<any>
 
       getStockProducts?: () => Promise<any>

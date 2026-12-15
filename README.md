@@ -1,12 +1,12 @@
 # SecureStore POS
 
 A secure desktop point-of-sale app for small and medium shops: checkout, products, stock, reports,
-users, backups and audit logs, all stored locally with no server required.
+users, backups and audit logs, with a dedicated PostgreSQL database.
 
-![Electron](https://img.shields.io/badge/Electron-39-47848F?logo=electron&logoColor=white)
+![Electron](https://img.shields.io/badge/Electron-45-47848F?logo=electron&logoColor=white)
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
-![SQLite](https://img.shields.io/badge/SQLite-better--sqlite3-003B57?logo=sqlite&logoColor=white)
+
 
 ## Features
 
@@ -21,31 +21,22 @@ users, backups and audit logs, all stored locally with no server required.
 
 | Path | Contents |
 | --- | --- |
-| `pos-app/` | **The maintained app:** Electron + React + TypeScript + SQLite |
+| `pos-app/` | **The maintained app:** Electron + React + TypeScript + PostgreSQL |
 | `SecureStore.POS/` | Earlier version in C# / .NET 8 with Avalonia UI and Entity Framework Core (kept for reference) |
 | `pos-checkout-screen/` | Checkout screen prototype (Next.js) |
 
 ## Getting started (Linux)
 
-Requirements: Node.js 20+.
-
-```bash
-cd pos-app
-npm ci
-npm run dev          # development mode
-npm run build && npm start
-```
-
-Or run `./run-linux.sh` from the repository root. The shop database is stored in Electron's user-data
-directory, outside the source checkout.
+Read [the desktop guide](pos-app/README.md) for configuration, test isolation and recovery. Use Node 24, npm 11 and PostgreSQL 18 tools for the verified Linux workflow. The desktop starts against the explicitly configured server. Never use an installed shop database for testing.
 
 ## Tests
 
 ```bash
 cd pos-app
+npm ci --ignore-scripts --no-audit --no-fund
+node node_modules/electron/install.js
 npm run typecheck
-npm test             # service tests
-npm run test:ui      # UI smoke test
+npm test
+npm run test:ui
+npm run test:package
 ```
-
-More detail: [pos-app/README.md](pos-app/README.md) and [pos-app/PROJECT_DETAILS.md](pos-app/PROJECT_DETAILS.md).

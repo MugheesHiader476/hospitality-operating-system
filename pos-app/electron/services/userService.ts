@@ -1,3 +1,4 @@
+import { clearLoginFailures } from './authService'
 import { passwordError } from '../security/password'
 import { all, get, withTx, type Db } from '../database/database'
 import { auditService } from './auditService'
@@ -31,7 +32,7 @@ export const userService = {
       `)
       return { success: true, data: users, message: '' }
     } catch (error: any) {
-      logger.error('Error fetching users', error)
+      logger.error('Error fetching users')
       return { success: false, message: publicErrorMessage(error), data: [] }
     }
   },
@@ -68,7 +69,7 @@ export const userService = {
       })
       return { success: true, message: 'User created successfully' }
     } catch (error: any) {
-      logger.error('Error creating user', error)
+      logger.error('Error creating user')
       return { success: false, message: publicErrorMessage(error) }
     }
   },
@@ -85,6 +86,7 @@ export const userService = {
       if (!role) return { success: false, message: 'Choose Admin or Cashier role.' }
 
       await withTx(async (tx: Db) => {
+        await tx.get('SELECT pg_advisory_xact_lock(146008,2)')
         const target = await tx.get('SELECT r.RoleName AS "roleName" FROM Users u JOIN Roles r ON u.RoleID = r.RoleID WHERE u.UserID = $1', [req.userId]) as { roleName: string } | undefined
         const nextRole = await tx.get('SELECT RoleName AS "roleName" FROM Roles WHERE RoleID = $1', [req.roleId]) as { roleName: string }
         if (target?.roleName === 'Admin' && (nextRole.roleName !== 'Admin' || req.status !== 'Active')) {
@@ -92,7 +94,7 @@ export const userService = {
           if (!another) throw new PublicError('Keep at least one active administrator.')
         }
         const update = await tx.run(
-          'UPDATE Users SET FullName = $1, RoleID = $2, Status = $3, UpdatedAt = now() WHERE UserID = $4',
+          'UPDATE Users SET auth_version=auth_version+1, FullName = $1, RoleID = $2, Status = $3, UpdatedAt = now() WHERE UserID = $4',
           [fullName, req.roleId, req.status, req.userId]
         )
         if (update.rowCount !== 1) throw new PublicError('User not found.')
@@ -100,21 +102,23 @@ export const userService = {
       })
       return { success: true, message: 'User updated successfully' }
     } catch (error: any) {
-      logger.error('Error updating user', error)
+      logger.error('Error updating user')
       return { success: false, message: publicErrorMessage(error) }
     }
   },
 
   unlock: async (userId: number, adminId: number): Promise<ServiceResult> => {
     try {
-      await withTx(async (tx: Db) => {
+      const username = await withTx(async (tx: Db) => {
         const update = await tx.run(
-          `UPDATE Users SET Status = 'Active', FailedLoginAttempts = 0, LockedUntil = NULL WHERE UserID = $1`,
+          `UPDATE Users SET auth_version=auth_version+1, Status = 'Active', FailedLoginAttempts = 0, LockedUntil = NULL WHERE UserID = $1 AND Status='Locked' RETURNING username`,
           [userId]
         )
         if (update.rowCount !== 1) throw new PublicError('User not found.')
         await auditService.log('USER_UNLOCKED', 'User', `Unlocked user ID ${userId}`, adminId, userId.toString(), tx)
+        return update.rows[0].username
       })
+      clearLoginFailures(username)
       return { success: true, message: 'User unlocked successfully' }
     } catch (error: any) {
       return { success: false, message: publicErrorMessage(error) }
@@ -124,24 +128,25 @@ export const userService = {
   changePassword: async (userId: number, currentPlain: string, newPlain: string): Promise<ServiceResult> => {
     try {
       if (!Number.isInteger(userId) || userId <= 0) return { success: false, message: 'Invalid user.' }
+      if (typeof currentPlain !== 'string' || Buffer.byteLength(currentPlain)>72) throw new PublicError('Invalid current password.')
       if (passwordError(String(newPlain ?? ''))) {
         return { success: false, message: passwordError(String(newPlain ?? ''))! }
       }
       const user = await get('SELECT PasswordHash FROM Users WHERE UserID = $1', [userId])
       if (!user) return { success: false, message: 'User not found' }
 
-      const isValid = await bcrypt.compare(currentPlain, user.PasswordHash)
+      const isValid = await bcrypt.compare(currentPlain, user.passwordhash)
       if (!isValid) return { success: false, message: 'Incorrect current password' }
 
       const newHash = await bcrypt.hash(newPlain, BCRYPT_ROUNDS)
       await withTx(async (tx: Db) => {
-        const update = await tx.run('UPDATE Users SET PasswordHash = $1, UpdatedAt = now() WHERE UserID = $2', [newHash, userId])
+        const update = await tx.run(`UPDATE Users SET auth_version=auth_version+1, PasswordHash = $1, UpdatedAt = now() WHERE UserID = $2 AND passwordhash=$3 AND status='Active'`, [newHash, userId, user.passwordhash])
         if (update.rowCount !== 1) throw new PublicError('User not found.')
         await auditService.log('PASSWORD_CHANGED', 'User', 'User changed their password', userId, userId.toString(), tx)
       })
       return { success: true, message: 'Password changed successfully' }
     } catch (error: any) {
-      logger.error('Error changing password', error)
+      logger.error('Error changing password')
       return { success: false, message: publicErrorMessage(error) }
     }
   }

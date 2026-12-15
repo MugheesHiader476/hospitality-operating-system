@@ -57,7 +57,7 @@ export function BackupScreen({ userId }: { userId: number }) {
               <div>
                 <h2 className="text-xl font-semibold text-slate-950">Manual Backup</h2>
                 <p className="mt-2 text-sm font-semibold leading-6 text-slate-500">
-                  Save a verified copy of the full POS database in the backup folder.
+                  Save a database archive and its SHA-256 checksum. Test recovery separately.
                 </p>
               </div>
             </div>

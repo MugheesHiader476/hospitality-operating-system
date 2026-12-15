@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs'
 import { passwordError } from '../security/password'
-import { all, run } from './database'
+import { all, run, withTx } from './database'
 import { logger } from '../utils/logger'
 
 const BCRYPT_ROUNDS = 12
@@ -11,7 +11,14 @@ function initialPassword(name: string) {
   return value
 }
 
-export async function seedDatabase(_pool?: unknown): Promise<void> {
+export async function seedDatabase(): Promise<void> {
+  return withTx(async tx => {
+    await tx.get('SELECT pg_advisory_xact_lock(146008,2)')
+    await provision()
+  })
+}
+
+async function provision() {
   logger.info('Ensuring required seed data exists (PostgreSQL)...')
 
   // Roles

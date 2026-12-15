@@ -88,7 +88,7 @@ export function SettingsScreen({ userId }: { userId: number }) {
 
   const restoreBackup = async (backupPath: string) => {
     if (!backupPath) return
-    const confirmed = window.confirm('Restore this backup? The app will first create a safety backup of the current database. Restart the app after restore before taking new sales.')
+    const confirmed = window.confirm('Stage this archive in an empty recovery database? The active database will not be replaced.')
     if (!confirmed) return
     setRestoring(true)
     const response = await window.api?.restoreBackup?.(backupPath, userId)
@@ -98,7 +98,7 @@ export function SettingsScreen({ userId }: { userId: number }) {
   }
 
   const restoreFromFile = async () => {
-    const confirmed = window.confirm('Select and restore a backup file? The app will verify the file and create a safety backup first.')
+    const confirmed = window.confirm('Stage a registered backup in an isolated recovery database after a safety copy?')
     if (!confirmed) return
     setRestoring(true)
     const response = await window.api?.restoreBackupFromFile?.(userId)
@@ -247,10 +247,10 @@ export function SettingsScreen({ userId }: { userId: number }) {
               <ArchiveRestore className="h-4 w-4" /> {backingUp ? 'Creating Backup...' : 'Create Manual Backup'}
             </button>
             <button onClick={() => { void run(async () => { try { await restoreFromFile() } finally { setRestoring(false) } }) }} disabled={busy || backingUp || restoring} className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white font-semibold text-slate-900 disabled:opacity-50">
-              <ArchiveRestore className="h-4 w-4" /> {restoring ? 'Restoring...' : 'Restore From Backup File'}
+              <ArchiveRestore className="h-4 w-4" /> {restoring ? 'Restoring...' : 'Stage From Backup File'}
             </button>
             <p className="mt-3 rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">
-              Backups are verified with SQLite integrity checks and SHA-256 checksums. Restore creates a safety backup first.
+              Verify checks the PostgreSQL archive listing and SHA-256. Staging requires a separate empty recovery database and does not switch the active database.
             </p>
           </div>
           <div className="min-h-0 flex-1 overflow-auto p-4">
@@ -272,7 +272,7 @@ export function SettingsScreen({ userId }: { userId: number }) {
                     {verifyingPath === (backupRow.BackupPath ?? backupRow.backupPath) ? 'Checking...' : 'Verify'}
                   </button>
                   <button onClick={() => { void run(async () => { try { await restoreBackup(backupRow.BackupPath ?? backupRow.backupPath) } finally { setRestoring(false) } }) }} disabled={busy || (backupRow.Status ?? backupRow.status) !== 'Success' || restoring || backingUp} className="h-9 rounded-xl bg-amber-500 text-xs font-semibold text-white disabled:opacity-50">
-                    Restore
+                    Stage
                   </button>
                 </div>
               </div>

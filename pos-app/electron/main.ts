@@ -29,9 +29,11 @@ async function bootstrap() {
   logger.info('Bootstrapping application...')
 
   // 1. Initialise Database
-  const db = initDb()
-  await runMigrations(db)
-  await (await import('./database/seeder')).seedDatabase(db)
+  initDb()
+  await runMigrations()
+  if (process.env.POS_ENV !== 'production' || process.env.POS_MIGRATE === 'yes') {
+    await (await import('./database/seeder')).seedDatabase()
+  }
 
   // 2. Register IPC Handlers
   backupService.startAutoBackupScheduler()
@@ -81,7 +83,7 @@ async function bootstrap() {
     if (!isAllowedRendererUrl(rendererUrl.toString())) {
       throw new Error('Refusing to load a non-local renderer URL.')
     }
-    logger.info(`Loading Dev URL: ${rendererUrl.origin}`)
+    logger.info('Loading development renderer')
     await mainWindow.loadURL(rendererUrl.toString())
   } else {
     logger.info('Loading Production index.html')
@@ -95,8 +97,8 @@ async function bootstrap() {
 }
 
 if (hasSingleInstanceLock) {
-  app.whenReady().then(bootstrap).catch(err => {
-    logger.error('Failed to bootstrap app', err)
+  app.whenReady().then(bootstrap).catch(() => {
+    logger.error('Failed to bootstrap app')
     dialog.showErrorBox('SecureStore POS could not start', 'Check the application Logs folder in your data directory. Verify configuration and file permissions, then try again.')
     app.exit(1)
   })
@@ -106,15 +108,23 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
 })
 
+let closing = false
+let closed = false
 app.on('before-quit', (event) => {
+  if (closed) return
+  event.preventDefault()
+  if (closing) return
   if (backupService.isBusy()) {
-    event.preventDefault()
     backupService.stopAutoBackupScheduler()
     setTimeout(() => app.quit(), 100)
     return
   }
   backupService.stopAutoBackupScheduler()
-  closeDb()
+  closing = true
+  void closeDb().catch(() => logger.error('Pool shutdown failed')).finally(() => {
+    closed = true
+    app.quit()
+  })
 })
 
 app.on('activate', () => {

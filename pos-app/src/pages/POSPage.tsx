@@ -1,3 +1,4 @@
+import { cents, rate, totals } from '../../shared/money'
 import { AccountScreen } from './management/AccountScreen'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -125,7 +126,7 @@ const roundMoney = (value: number) => Math.round(value * 100) / 100
 
 const currency = new Intl.NumberFormat('en-PK', {
   style: 'currency',
-  currency: 'PKR'
+  currency: 'PKR', minimumFractionDigits: 2, maximumFractionDigits: 2
 })
 
 function isValidMobileNumber(value: string) {
@@ -207,6 +208,7 @@ export default function POSPage() {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [isSigningIn, setIsSigningIn] = useState(false)
+  const intent = useRef<{payload:string,id:string} | null>(null)
   const saleInFlight = useRef(false)
   const [loginMessage, setLoginMessage] = useState('')
   const [loginMessageTone, setLoginMessageTone] = useState<'success' | 'error'>('error')
@@ -251,18 +253,19 @@ export default function POSPage() {
     [isAdmin]
   )
 
-  const subtotal = useMemo(
-    () => cart.reduce((sum, item) => sum + item.price * item.quantity, 0),
-    [cart]
-  )
-  const discountAmount = roundMoney(subtotal * (discountPercent / 100))
-  const taxableAmount = Math.max(0, subtotal - discountAmount)
-  const taxAmount = roundMoney(taxableAmount * (taxPercent / 100))
-  const total = roundMoney(taxableAmount + taxAmount)
+  const gross = cart.reduce((sum,item) => sum + cents(item.price)*item.quantity,0)
+  const subtotal = gross/100
+  const preview = useMemo(() => {
+    try { return totals(gross,rate(discountPercent),rate(taxPercent)) }
+    catch { return null }
+  },[gross,discountPercent,taxPercent])
+  const discountAmount = (preview?.discount ?? 0)/100
+  const taxAmount = (preview?.tax ?? 0)/100
+  const total = (preview?.net ?? 0)/100
   const paid = Number(amountPaid || 0)
-  const changeDue = Math.max(0, paid - total)
+  const changeDue = roundMoney(Math.max(0, paid - total))
   const amountDue = roundMoney(Math.max(0, total - paid))
-  const hasValidPaidAmount = amountPaid.trim().length > 0 && Number.isFinite(paid) && paid >= 0
+  const hasValidPaidAmount = !!preview && roundMoney(paid) === paid && amountPaid.trim().length > 0 && Number.isFinite(paid) && paid >= 0
   const isDebtSale = hasValidPaidAmount && amountDue > 0
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0)
   const hasValidCustomerPhone = isValidMobileNumber(customerPhone)
@@ -697,11 +700,10 @@ export default function POSPage() {
       })
     }
 
-    const saleSubtotal = cartForSale.reduce((sum, item) => sum + item.price * item.quantity, 0)
-    const saleDiscountAmount = roundMoney(saleSubtotal * (discountPercent / 100))
-    const saleTaxableAmount = Math.max(0, saleSubtotal - saleDiscountAmount)
-    const saleTaxAmount = roundMoney(saleTaxableAmount * (taxPercent / 100))
-    const saleTotal = roundMoney(saleTaxableAmount + saleTaxAmount)
+    const saleSubtotal = subtotal
+    const saleDiscountAmount = discountAmount
+    const saleTaxAmount = taxAmount
+    const saleTotal = total
     const saleChangeDue = Math.max(0, paid - saleTotal)
     const saleAmountDue = roundMoney(Math.max(0, saleTotal - paid))
     const saleIsDebt = saleAmountDue > 0
@@ -735,7 +737,11 @@ export default function POSPage() {
       paymentStatus: saleIsDebt ? 'Pending' : 'Completed'
     }
 
+    const payload = JSON.stringify([user.userId,cartForSale,paid,taxPercent,discountPercent,accountNumberForSale,
+      customerNameForSale,customerFatherNameForSale,customerPhoneForSale])
+    if (intent.current?.payload !== payload) intent.current = {payload,id:crypto.randomUUID()}
     const saleRequest: CompleteSaleRequest = {
+      operationId:intent.current.id,
       userId: user.userId,
       customerAccountNumber: accountNumberForSale || undefined,
       customerName: customerNameForSale || undefined,
@@ -755,9 +761,7 @@ export default function POSPage() {
       taxPercent,
       paidAmount: paid,
       paymentMethod: 'Cash',
-      notes: saleIsDebt
-        ? `Account sale${accountNumberForSale ? ` for ${accountNumberForSale}` : ''}: ${receiptDraft.customerName}, father ${receiptDraft.customerFatherName}, mobile ${receiptDraft.customerPhone}. Sale recorded.`
-        : `Walk-in cash sale.`
+      notes: saleIsDebt ? 'Account sale' : 'Walk-in cash sale'
     }
 
     setNotice({ tone: 'info', text: 'Saving sale…' })
@@ -765,9 +769,18 @@ export default function POSPage() {
         const response = (await window.api.completeSale(saleRequest)) as SaleResult
         if (!response.success) throw new Error(response.message)
 
+        intent.current = null
         setLastInvoice(response.invoiceNumber ?? null)
         setReceipt({
           ...receiptDraft,
+          paid: response.paidAmount ?? receiptDraft.paid,
+          items: response.items?.map((row,index) => ({
+            ...cartForSale[index], id: row.productId, name: row.productName, price: row.unitPrice, quantity: row.quantity
+          })) ?? receiptDraft.items,
+          subtotal: response.subTotal ?? receiptDraft.subtotal,
+          discountAmount: response.discountAmount ?? receiptDraft.discountAmount,
+          taxAmount: response.taxAmount ?? receiptDraft.taxAmount,
+          createdAt: response.createdAt ?? receiptDraft.createdAt,
           invoiceNumber: response.invoiceNumber ?? 'Unknown',
           customerId: response.customerId,
           customerAccountNumber: response.customerAccountNumber ?? receiptDraft.customerAccountNumber,
@@ -794,7 +807,7 @@ export default function POSPage() {
       setPurchaseStep('receipt')
       await loadProducts()
     } catch (error: any) {
-      setNotice({ tone: 'error', text: error?.message ?? 'Sale failed. No partial sale was saved.' })
+      setNotice({ tone: 'error', text: error?.message ?? 'Check sale status before starting a new bill.' })
     } finally {
       saleInFlight.current = false
       setIsProcessing(false)
@@ -1234,6 +1247,8 @@ export default function POSPage() {
                       type="number"
                       min="0"
                       max="100"
+                      aria-label="Discount percent"
+                      step="0.01"
                       value={discountPercent || ''}
                       onChange={(event) =>
                         setDiscountPercent(Math.min(100, Math.max(0, Number(event.target.value))))
@@ -1254,7 +1269,7 @@ export default function POSPage() {
                       min="0"
                       max="100"
                       value={taxPercent || ''}
-                      onChange={(event) => setTaxPercent(Math.min(100, Math.max(0, Number(event.target.value))))}
+                      readOnly title="Tax is set by the administrator"
                     />
                     <span className="font-bold text-slate-500">%</span>
                     <span className="w-20 text-right font-semibold">{currency.format(taxAmount)}</span>

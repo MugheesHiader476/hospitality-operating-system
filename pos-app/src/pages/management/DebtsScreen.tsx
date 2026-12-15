@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useRef, useCallback, useEffect, useState } from 'react'
 import { BarChart3, CreditCard, RefreshCcw, Search, TrendingUp, Users } from 'lucide-react'
 import type { DebtSummary } from '../../../shared/types'
 
@@ -10,6 +10,7 @@ export function DebtsScreen() {
   const [paymentAmount, setPaymentAmount] = useState('')
   const [saving, setSaving] = useState(false)
   const [query, setQuery] = useState('')
+  const intent = useRef<{payload:string,id:string} | null>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
 
   const load = useCallback(async () => {
@@ -27,8 +28,11 @@ export function DebtsScreen() {
     if (saving) return
     setSaving(true)
     try {
-      const result = await window.api?.recordDebtPayment?.(Number(paymentCustomer), Number(paymentAmount))
+      const payload = JSON.stringify([Number(paymentCustomer),Number(paymentAmount)])
+      if (intent.current?.payload !== payload) intent.current = {payload,id:crypto.randomUUID()}
+      const result = await window.api?.recordDebtPayment?.(Number(paymentCustomer), Number(paymentAmount),intent.current.id)
       if (!result?.success) throw new Error(result?.message || 'Payment service unavailable.')
+      intent.current = null
       setPaymentAmount('')
       setNotice({ tone: 'success', text: result.message })
       await load()

@@ -5,15 +5,16 @@ import { PublicError } from '../utils/safeErrors'
 type Session = {
   user: User
   expiresAt: number
+  authVersion: number
   timeoutMs: number
 }
 
 let currentSession: Session | null = null
 
-export function startSession(user: User, timeoutMinutes = 30) {
+export function startSession(user: User, timeoutMinutes = 30, authVersion = 1) {
   const timeoutMs = Math.max(5, Math.min(timeoutMinutes, 480)) * 60 * 1000
   currentSession = {
-    user,
+    user, authVersion,
     timeoutMs,
     expiresAt: Date.now() + timeoutMs
   }
@@ -31,10 +32,10 @@ export async function requireSession(touch = true): Promise<User> {
   }
 
   const account = await get(
-    'SELECT u.status AS status, u.roleid AS roleid, r.rolename AS rolename FROM users u JOIN roles r ON u.roleid = r.roleid WHERE u.userid = $1',
+    'SELECT u.auth_version, u.status AS status, u.roleid AS roleid, r.rolename AS rolename FROM users u JOIN roles r ON u.roleid = r.roleid WHERE u.userid = $1',
     [currentSession.user.userId]
-  ) as { status: string; roleid: number; rolename: UserRole } | undefined
-  if (!account || account.status !== 'Active' || Number(account.roleid) !== Number(currentSession.user.roleId)) {
+  ) as { auth_version: number; status: string; roleid: number; rolename: UserRole } | undefined
+  if (!account || account.auth_version !== currentSession.authVersion || account.status !== 'Active' || Number(account.roleid) !== Number(currentSession.user.roleId)) {
     endSession()
     throw new PublicError('Your account changed. Please sign in again.')
   }

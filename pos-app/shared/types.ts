@@ -36,6 +36,7 @@ export interface Category {
 }
 
 export interface Product {
+  version: string
   productId: number
   productName: string
   categoryId: number
@@ -169,6 +170,7 @@ export interface CartItem {
 }
 
 export interface CompleteSaleRequest {
+  operationId: string
   userId: number
   customerId?: number
   customerAccountNumber?: string
@@ -187,6 +189,12 @@ export interface CompleteSaleRequest {
 }
 
 export interface SaleResult {
+  items?: Pick<CartItem, 'productId' | 'productName' | 'unitPrice' | 'quantity' | 'lineTotal'>[]
+  paidAmount?: number
+  createdAt?: string
+  taxAmount?: number
+  discountAmount?: number
+  subTotal?: number
   success: boolean
   message: string
   saleId?: number
@@ -224,6 +232,7 @@ export interface CreateProductRequest {
 }
 
 export interface UpdateProductRequest extends CreateProductRequest {
+  expectedVersion: string
   productId: number
   isActive: boolean
 }
@@ -243,6 +252,7 @@ export interface UpdateUserRequest {
 }
 
 export interface StockAdjustmentRequest {
+  operationId: string
   productId: number
   quantityChange: number
   reason: string
@@ -396,8 +406,6 @@ export const IPC = {
   REPORTS_CASHIERS: 'reports:cashiers',
   REPORTS_EXPORT_PDF: 'reports:exportPdf',
   REPORTS_EXPORT_EXCEL: 'reports:exportExcel',
-  REPORTS_DISCOUNTS: 'reports:discounts',
-  REPORTS_LOW_STOCK: 'reports:lowStock',
 
   USERS_GET_ALL: 'users:getAll',
   USERS_CREATE: 'users:create',

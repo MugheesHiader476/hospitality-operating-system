@@ -1,6 +1,8 @@
+// Retired after the PostgreSQL transition. Keep the original for historical review only.
+throw new Error('Obsolete one-shot migration script. Do not run against a working checkout.')
 // One-shot codemod: fixes for the async session API and db helper param arrays
 const fs = require('fs')
-const base = '/home/mughees-haider/Projects/POSsystem/pos-app'
+const base = require('node:path').resolve(__dirname,'..')
 
 // ── handlers.ts ──
 const handlersFile = `${base}/electron/ipc/handlers.ts`

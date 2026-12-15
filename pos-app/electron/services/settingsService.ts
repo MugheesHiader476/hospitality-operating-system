@@ -30,7 +30,9 @@ function clean(settings: Record<string, string>) {
   const next: Record<string, string> = {}
 
   for (const [key, rawValue] of Object.entries(settings)) {
-    if (!ALLOWED_SETTINGS.has(key)) continue
+    if (key === 'AdminMaxDiscountPercent') continue
+    if (!ALLOWED_SETTINGS.has(key)) throw new PublicError('Unknown setting.')
+    if (typeof rawValue !== 'string' || rawValue.length > 500) throw new PublicError('Invalid setting.')
     next[key] = String(rawValue ?? '').trim()
   }
 
@@ -48,7 +50,7 @@ function clean(settings: Record<string, string>) {
   next.CurrencySymbol = 'Rs'
 
   const taxPercent = Number(next.TaxPercent || 0)
-  if (!Number.isFinite(taxPercent) || taxPercent < 0 || taxPercent > 100) throw new PublicError('Tax percent must be between 0 and 100.')
+  if (Math.round(taxPercent*100)/100 !== taxPercent || !Number.isFinite(taxPercent) || taxPercent < 0 || taxPercent > 100) throw new PublicError('Tax percent must be between 0 and 100.')
   next.TaxPercent = String(taxPercent)
 
   const sessionTimeout = Number(next.SessionTimeoutMinutes || 30)
@@ -56,7 +58,7 @@ function clean(settings: Record<string, string>) {
   next.SessionTimeoutMinutes = String(sessionTimeout)
 
   const cashierDiscount = Number(next.CashierMaxDiscountPercent || 0)
-  if (!Number.isFinite(cashierDiscount) || cashierDiscount < 0 || cashierDiscount > 100) throw new PublicError('Cashier max discount must be between 0 and 100.')
+  if (Math.round(cashierDiscount*100)/100 !== cashierDiscount || !Number.isFinite(cashierDiscount) || cashierDiscount < 0 || cashierDiscount > 100) throw new PublicError('Cashier max discount must be between 0 and 100.')
   next.CashierMaxDiscountPercent = String(cashierDiscount)
 
   const lowStock = Number(next.LowStockThreshold || 10)
@@ -67,16 +69,19 @@ function clean(settings: Record<string, string>) {
   if (!Number.isInteger(retentionDays) || retentionDays < 365) throw new PublicError('Data retention must be at least 365 days.')
   next.MinimumDataRetentionDays = String(retentionDays)
 
+  for (const key of ['AutoBackupEnabled','ReceiptShowPhone','ReceiptShowAddress'])
+    if (key in next && !['true','false'].includes(next[key])) throw new PublicError('Invalid toggle.')
   next.AutoBackupEnabled = String(next.AutoBackupEnabled === 'true')
   next.ReceiptShowPhone = String(next.ReceiptShowPhone !== 'false')
   next.ReceiptShowAddress = String(next.ReceiptShowAddress !== 'false')
+  if (next.BackupFolderPath && !/^[a-zA-Z0-9_-]{1,64}$/.test(next.BackupFolderPath)) throw new PublicError('Choose a simple backup subfolder name.')
   next.BackupFolderPath = next.BackupFolderPath || 'Backups'
   const backupRetentionDays = Number(next.BackupRetentionDays || 30)
   if (!Number.isInteger(backupRetentionDays) || backupRetentionDays < 7 || backupRetentionDays > 3650) {
     throw new PublicError('Backup retention must be between 7 and 3650 days.')
   }
   next.BackupRetentionDays = String(backupRetentionDays)
-  next.InvoicePrefix = (next.InvoicePrefix || 'POS').replace(/[^A-Za-z0-9-]/g, '').slice(0, 12) || 'POS'
+  if (!/^[A-Za-z0-9-]{1,12}$/.test(next.InvoicePrefix)) throw new PublicError('Invalid invoice prefix.')
 
   return next
 }
@@ -87,11 +92,11 @@ export const settingsService = {
       const settings = await all('SELECT SettingKey, SettingValue, Description FROM Settings')
       const result: Record<string, string> = {}
       for (const row of settings as any[]) {
-        result[row.SettingKey] = row.SettingValue
+        if (ALLOWED_SETTINGS.has(row.settingkey) || row.settingkey === 'AdminMaxDiscountPercent') result[row.settingkey] = row.settingvalue
       }
       return { success: true, data: result, message: '' }
     } catch (error: any) {
-      logger.error('Error fetching settings', error)
+      logger.error('Error fetching settings')
       return { success: false, message: publicErrorMessage(error), data: {} }
     }
   },
@@ -100,21 +105,21 @@ export const settingsService = {
     try {
       await withTx(async (tx: Db) => {
         const cleaned = clean(settingsToUpdate)
-        for (const [key, value] of Object.entries(cleaned)) {
+        for (const key of Object.keys(cleaned).sort()) {
           await tx.run(
             `INSERT INTO Settings (SettingKey, SettingValue, Description, UpdatedAt)
              VALUES ($1, $2, $3, now())
              ON CONFLICT (SettingKey) DO UPDATE SET
                SettingValue = excluded.SettingValue,
                UpdatedAt = now()`,
-            [key, value, null]
+            [key, cleaned[key], null]
           )
         }
         await auditService.log('SETTINGS_UPDATED', 'Settings', 'System settings were updated', userId, undefined, tx)
       })
       return { success: true, message: 'Settings saved successfully' }
     } catch (error: any) {
-      logger.error('Failed to save settings', error)
+      logger.error('Failed to save settings')
       return { success: false, message: publicErrorMessage(error) }
     }
   }

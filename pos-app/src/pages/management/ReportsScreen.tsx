@@ -63,7 +63,7 @@ type DetailedSaleRow = {
   amountDue: number
   paymentStatus: string
   paymentMethods: string
-  collectedAmount?: number
+  collectedAmount: number
   totalCost: number
   grossProfit: number
 }
@@ -130,15 +130,15 @@ export function ReportsScreen() {
 
   const summary = useMemo(() => {
     const transactions = daily.reduce((sum, row) => sum + Number(row.transactionCount || 0), 0)
-    const netSales = daily.reduce((sum, row) => sum + Number(row.netRevenue || 0), 0)
-    const grossSales = daily.reduce((sum, row) => sum + Number(row.totalRevenue || 0), 0)
-    const discounts = daily.reduce((sum, row) => sum + Number(row.totalDiscount || 0), 0)
-    const tax = daily.reduce((sum, row) => sum + Number(row.totalTax || 0), 0)
+    const netSales = daily.reduce((sum, row) => sum + Math.round(row.netRevenue * 100), 0) / 100
+    const grossSales = daily.reduce((sum, row) => sum + Math.round(row.totalRevenue * 100), 0) / 100
+    const discounts = daily.reduce((sum, row) => sum + Math.round(row.totalDiscount * 100), 0) / 100
+    const tax = daily.reduce((sum, row) => sum + Math.round(row.totalTax * 100), 0) / 100
     const itemsSold = daily.reduce((sum, row) => sum + Number(row.itemsSold || 0), 0)
-    const totalCost = daily.reduce((sum, row) => sum + Number(row.totalCost || 0), 0)
-    const grossProfit = daily.reduce((sum, row) => sum + Number(row.grossProfit || 0), 0)
-    const collected = sales.reduce((sum, row) => sum + Number(row.collectedAmount ?? Math.max(0, Number(row.paidAmount || 0) - Number(row.changeAmount || 0))), 0)
-    const outstanding = sales.reduce((sum, row) => sum + Number(row.amountDue || 0), 0)
+    const totalCost = daily.reduce((sum, row) => sum + Math.round(row.totalCost * 100), 0) / 100
+    const grossProfit = daily.reduce((sum, row) => sum + Math.round(row.grossProfit * 100), 0) / 100
+    const collected = sales.reduce((sum, row) => sum + Math.round(row.collectedAmount * 100), 0) / 100
+    const outstanding = sales.reduce((sum, row) => sum + Math.round(row.amountDue * 100), 0) / 100
     const margin = grossSales - discounts > 0 ? (grossProfit / (grossSales - discounts)) * 100 : 0
 
     return {

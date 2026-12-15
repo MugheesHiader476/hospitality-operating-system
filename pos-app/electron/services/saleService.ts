@@ -1,19 +1,11 @@
+import { command } from '../database/commands'
+import { cents, rate, totals, percent } from '../../shared/money'
 import { validDate, localDate } from '../../shared/dates'
-import { all, get, withTx, type Db } from '../database/database'
+import { all, get, type Db } from '../database/database'
 import { auditService } from './auditService'
 import { logger } from '../utils/logger'
 import { PublicError, publicErrorMessage } from '../utils/safeErrors'
 import type { CompleteSaleRequest, PaymentStatus, SaleResult, ServiceResult } from '../../shared/types'
-
-function roundMoney(value: number) {
-  return Math.round(Number(value) * 100) / 100
-}
-
-async function settingNumber(key: string, fallback: number) {
-  const row = await get('SELECT SettingValue FROM Settings WHERE SettingKey = $1', [key]) as any
-  const value = Number(row?.SettingValue ?? fallback)
-  return Number.isFinite(value) ? value : fallback
-}
 
 function normalizeMobile(value?: string) {
   const trimmed = String(value ?? '').trim()
@@ -43,13 +35,13 @@ function accountNumberForCustomer(customerId: number) {
 export const saleService = {
   completeSale: async (req: CompleteSaleRequest): Promise<SaleResult> => {
     try {
-      const result = await withTx(async (tx: Db) => {
+      const result = await command('sale',req.userId,req.operationId,req,async (tx: Db) => {
         if (!Number.isInteger(req.userId) || req.userId <= 0) {
           throw new PublicError('A valid cashier is required.')
         }
 
         const cashier = await tx.get(`
-          SELECT u.UserID, r.RoleName
+          SELECT u.UserID, r.RoleName AS "roleName"
           FROM Users u
           JOIN Roles r ON u.RoleID = r.RoleID
           WHERE u.UserID = $1 AND u.Status = 'Active' AND r.RoleName IN ('Admin', 'Cashier')
@@ -60,78 +52,66 @@ export const saleService = {
           throw new PublicError('Add at least one product before completing a sale.')
         }
 
-        const discountPercent = Number(req.discountPercent ?? 0)
-        const taxPercent = Number(req.taxPercent ?? 0)
-        const discountAmount = Number(req.discountAmount ?? 0)
-        if (!Number.isFinite(discountPercent) || discountPercent < 0 || discountPercent > 100) {
-          throw new PublicError('Discount percent must be between 0 and 100.')
-        }
-        if (!Number.isFinite(taxPercent) || taxPercent < 0 || taxPercent > 100) {
-          throw new PublicError('Tax percent must be between 0 and 100.')
-        }
-        if (!Number.isFinite(discountAmount) || discountAmount < 0) {
-          throw new PublicError('Discount amount cannot be negative.')
-        }
-
-        if (req.cartItems.length > 1000) throw new PublicError('A sale can contain at most 1,000 products.')
-        const productIds = new Set<number>()
-        const cartRows: Array<{ item: any, prod: any, unitPrice: number, unitCost: number, lineTotal: number }> = []
-        for (const item of req.cartItems) {
-          if (productIds.has(item.productId)) throw new PublicError('Combine duplicate products into one cart line.')
-          productIds.add(item.productId)
-          if (!Number.isInteger(item.productId) || item.productId <= 0) throw new PublicError('Invalid product in cart.')
-          if (!Number.isSafeInteger(item.quantity) || item.quantity <= 0 || item.quantity > 100000) throw new PublicError(`Invalid quantity for ${item.productName}.`)
-          if (!Number.isFinite(item.lineDiscount) || item.lineDiscount < 0) throw new PublicError(`Invalid line discount for ${item.productName}.`)
-
-          const prod = await tx.get(
-            'SELECT StockQuantity, ProductName, SellingPrice, PurchasePrice FROM Products WHERE ProductID = $1 AND IsActive = true',
-            [item.productId]
-          ) as any
-          if (!prod) throw new PublicError(`Product ${item.productName} is inactive, deleted, or unavailable.`)
-          if (prod.StockQuantity < item.quantity) {
-            throw new PublicError(`Insufficient stock for ${prod.ProductName}. Available: ${prod.StockQuantity}`)
-          }
-
-          const unitPrice = roundMoney(Number(prod.SellingPrice))
-          const unitCost = roundMoney(Number(prod.PurchasePrice || 0))
-          if (!Number.isFinite(unitPrice) || unitPrice <= 0) throw new PublicError(`Invalid price for ${prod.ProductName}.`)
-          if (!Number.isFinite(unitCost) || unitCost < 0) throw new PublicError(`Invalid purchase cost for ${prod.ProductName}.`)
-          const lineGross = roundMoney(unitPrice * item.quantity)
-          if (item.lineDiscount > lineGross) throw new PublicError(`Line discount is greater than line total for ${item.productName}.`)
-          cartRows.push({ item, prod, unitPrice, unitCost, lineTotal: roundMoney(lineGross - item.lineDiscount) })
-        }
-        const subTotal = roundMoney(cartRows.reduce((sum, row) => sum + roundMoney(row.unitPrice * row.item.quantity), 0))
-        const requestedDiscount = discountAmount > 0 ? discountAmount : (subTotal * discountPercent / 100)
-        const lineDiscountTotal = roundMoney(cartRows.reduce((sum, row) => sum + row.item.lineDiscount, 0))
-        if (requestedDiscount + lineDiscountTotal > subTotal) throw new PublicError('Discounts cannot exceed the subtotal.')
-        const calculatedDiscount = roundMoney(requestedDiscount + lineDiscountTotal)
-        const effectiveDiscountPercent = subTotal > 0 ? roundMoney((calculatedDiscount / subTotal) * 100) : 0
-        const maxDiscount = cashier.RoleName === 'Admin'
-          ? await settingNumber('AdminMaxDiscountPercent', 100)
-          : await settingNumber('CashierMaxDiscountPercent', 5)
-        if (calculatedDiscount > roundMoney(subTotal * maxDiscount / 100)) {
-          throw new PublicError(`Applied discount exceeds the ${maxDiscount}% limit for this role.`)
-        }
-        const taxableAmount = roundMoney(subTotal - calculatedDiscount)
-        const calculatedTax = roundMoney(taxableAmount * (taxPercent / 100))
-        const netTotal = roundMoney(taxableAmount + calculatedTax)
-        const paidAmount = roundMoney(req.paidAmount)
-        const amountDue = roundMoney(Math.max(0, netTotal - paidAmount))
-        const changeAmount = roundMoney(Math.max(0, paidAmount - netTotal))
-        const collectedAmount = roundMoney(Math.max(0, paidAmount - changeAmount))
+        if ((req.notes?.length ?? 0) > 500 || (req.paymentReference?.length ?? 0) > 100)
+          throw new PublicError('Payment details too long.')
+        const settings = await tx.all('SELECT settingkey,settingvalue FROM settings ORDER BY settingkey FOR SHARE')
+        const policy = Object.fromEntries(settings.map(row => [row.settingkey,row.settingvalue]))
+        const taxBp = rate(Number(policy.TaxPercent))
+        if (req.taxPercent !== undefined && rate(req.taxPercent) !== taxBp)
+          throw new PublicError('Tax changed. Refresh the bill.')
+        const limit = rate(Number(policy[cashier.roleName === 'Admin' ? 'AdminMaxDiscountPercent' : 'CashierMaxDiscountPercent']))
+        if (req.cartItems.length > 1000) throw new PublicError('Too many items.')
+        const ids = req.cartItems.map(item => item.productId)
+        if (new Set(ids).size !== ids.length || ids.some(id => !Number.isSafeInteger(id) || id <= 0))
+          throw new PublicError('Invalid or repeated product.')
+        const products = await tx.all(`SELECT productid, productname, sellingprice, purchaseprice, stockquantity
+          FROM products WHERE productid=ANY($1::int[]) AND isactive ORDER BY productid FOR UPDATE`,[ids])
+        const locked = new Map(products.map(row => [row.productid,row]))
+        let gross = 0
+        let discounts = 0
+        const cartRows = req.cartItems.map(item => {
+          const prod = locked.get(item.productId)
+          if (!prod || !Number.isSafeInteger(item.quantity) || item.quantity <= 0 || item.quantity > 100000 || item.quantity > prod.stockquantity)
+            throw new PublicError('Product unavailable or invalid quantity.')
+          if ((item.unitPrice !== undefined && item.unitPrice !== prod.sellingprice) ||
+              (item.productName !== undefined && item.productName !== prod.productname))
+            throw new PublicError('Product changed. Review the bill.')
+          const line = cents(prod.sellingprice) * item.quantity
+          const reduction = cents(item.lineDiscount)
+          if (!Number.isSafeInteger(line) || reduction > line) throw new PublicError('Invalid line amount.')
+          gross += line
+          discounts += reduction
+          return {item, prod, unitPrice:prod.sellingprice, unitCost:prod.purchaseprice, lineTotal:(line-reduction)/100}
+        })
+        const amounts = totals(gross, rate(req.discountPercent ?? 0), taxBp, cents(req.discountAmount ?? 0), discounts)
+        if (amounts.discount > percent(gross,limit)) throw new PublicError('Discount exceeds permitted limit.')
+        const subTotal = gross/100
+        const calculatedDiscount = amounts.discount/100
+        const effectiveDiscountPercent = Number((BigInt(amounts.discount)*10000n + BigInt(Math.floor(gross/2))) / BigInt(gross))/100
+        const calculatedTax = amounts.tax/100
+        const netTotal = amounts.net/100
+        const tender = cents(req.paidAmount)
+        const paidAmount = tender/100
+        const amountDue = Math.max(0,amounts.net-tender)/100
+        const changeAmount = Math.max(0,tender-amounts.net)/100
+        const collectedAmount = Math.min(tender,amounts.net)/100
         const paymentStatus: PaymentStatus = amountDue > 0 ? 'Pending' : 'Completed'
 
-        if (!Number.isFinite(paidAmount) || paidAmount < 0 || paidAmount > 1e12 || !Number.isSafeInteger(Math.round(netTotal * 100))) {
-          throw new PublicError('Paid amount cannot be negative.')
-        }
-
-        const invoicePrefixSetting = await tx.get("SELECT SettingValue FROM Settings WHERE SettingKey = 'InvoicePrefix'") as any
-        const invoicePrefix = String(invoicePrefixSetting?.SettingValue || 'POS').replace(/[^A-Za-z0-9-]/g, '').slice(0, 12) || 'POS'
-        const datePart = localDate().replace(/-/g, '')
-        const prefix = `${invoicePrefix}-${datePart}-`
-        const seqRow = await tx.get('SELECT COUNT(*) as cnt FROM Sales WHERE InvoiceNumber ILIKE $1', [`${prefix}%`]) as any
-        const seq = (Number(seqRow.cnt) + 1).toString().padStart(6, '0')
-        const invoiceNumber = `${prefix}${seq}`
+        const day = await tx.get("SELECT to_char(current_date,'YYYYMMDD') AS stamp")
+        const prefix = policy.InvoicePrefix + '-' + day!.stamp + '-'
+        if (!/^[A-Za-z0-9-]{1,12}$/.test(policy.InvoicePrefix)) throw new PublicError('Invalid invoice series.')
+        const counter = await tx.get('UPDATE invoice_counters SET last_number=last_number+1 WHERE prefix=$1 RETURNING last_number',[prefix]) ?? await tx.get(`
+          INSERT INTO invoice_counters(prefix,last_number)
+          SELECT $1, COALESCE(MAX(substring(invoicenumber FROM length($1)+1)::bigint),0)+1
+          FROM sales WHERE starts_with(invoicenumber,$1) AND substring(invoicenumber FROM length($1)+1) ~ '^[0-9]+$'
+          ON CONFLICT(prefix) DO UPDATE SET last_number=invoice_counters.last_number+1
+          RETURNING last_number`,[prefix])
+        const invoiceNumber = prefix + String(counter!.last_number).padStart(6,'0')
+        if (req.customerId !== undefined && (!Number.isSafeInteger(req.customerId) || req.customerId <= 0))
+          throw new PublicError('Invalid customer.')
+        if ((req.customerPhone && !/^\+?[\d ()-]{7,30}$/.test(req.customerPhone)) ||
+            (req.customerAccountNumber && !/^[a-zA-Z0-9-]{1,30}$/.test(req.customerAccountNumber)))
+          throw new PublicError('Invalid account or mobile number.')
         const customerName = req.customerName?.trim()
         const customerFatherName = req.customerFatherName?.trim()
         const customerPhone = normalizeMobile(req.customerPhone)
@@ -151,16 +131,18 @@ export const saleService = {
           if (!customerFatherName) throw new PublicError('Father name is required to open or use an account.')
           if (!customerPhone || !isValidMobile(customerPhone)) throw new PublicError('A valid mobile number is required to open or use an account.')
         }
-        if (String(req.paymentMethod) !== 'Cash') {
+        if (req.paymentMethod !== 'Cash') {
           throw new PublicError('Only cash payments are accepted at checkout.')
         }
 
+        if (amountDue > 0)
+          await tx.get('SELECT pg_advisory_xact_lock(hashtextextended($1,2))',[customerPhone])
         if (amountDue > 0 && customerId) {
-          const customer = await tx.get('SELECT CustomerID, AccountNumber, Phone FROM Customers WHERE CustomerID = $1 AND IsActive = true', [customerId]) as any
+          const customer = await tx.get('SELECT customerid, accountnumber, phone FROM Customers WHERE CustomerID = $1 AND IsActive = true FOR UPDATE', [customerId]) as any
           if (!customer) throw new PublicError('Selected customer is inactive or does not exist.')
-          if (normalizeMobile(customer.Phone) !== customerPhone || (requestedAccountNumber && customer.AccountNumber !== requestedAccountNumber)) throw new PublicError('Account ID and mobile number do not match the same customer.')
-          customerAccountNumber = customer.AccountNumber || accountNumberForCustomer(customerId)
-          if (!customer.AccountNumber) {
+          if (normalizeMobile(customer.phone) !== customerPhone || (requestedAccountNumber && customer.accountnumber !== requestedAccountNumber)) throw new PublicError('Account ID and mobile number do not match the same customer.')
+          customerAccountNumber = customer.accountnumber || accountNumberForCustomer(customerId)
+          if (!customer.accountnumber) {
             await tx.run('UPDATE Customers SET AccountNumber = $1, UpdatedAt = now() WHERE CustomerID = $2', [customerAccountNumber, customerId])
           }
         }
@@ -169,27 +151,27 @@ export const saleService = {
           let existing: any = null
           if (requestedAccountNumber) {
             existing = await tx.get(
-              `SELECT CustomerID, AccountNumber, Phone FROM Customers WHERE AccountNumber = $1 AND IsActive = true LIMIT 1`,
+              `SELECT customerid, accountnumber, phone FROM Customers WHERE AccountNumber = $1 AND IsActive = true LIMIT 1 FOR UPDATE`,
               [requestedAccountNumber]
             )
             if (!existing) throw new PublicError('Account ID was not found. Leave it blank to open a new account.')
-            if (existing?.Phone && customerPhone && normalizeMobile(existing.Phone) !== customerPhone) {
+            if (existing?.phone && customerPhone && normalizeMobile(existing.phone) !== customerPhone) {
               throw new PublicError('Account ID and mobile number do not match the same customer.')
             }
           }
 
           if (!existing && customerPhone) {
             existing = await tx.get(`
-              SELECT CustomerID, AccountNumber, Phone FROM Customers
+              SELECT customerid, accountnumber, phone FROM Customers
               WHERE Phone = $1 AND IsActive = true
               ORDER BY CustomerID DESC
-              LIMIT 1
+              LIMIT 1 FOR UPDATE
             `, [customerPhone])
           }
 
           if (existing) {
-            customerId = Number(existing.CustomerID)
-            customerAccountNumber = existing.AccountNumber || accountNumberForCustomer(customerId)
+            customerId = Number(existing.customerid)
+            customerAccountNumber = existing.accountnumber || accountNumberForCustomer(customerId)
             await tx.run(
               `UPDATE Customers
                SET FullName = COALESCE($1, FullName),
@@ -210,23 +192,23 @@ export const saleService = {
         if (!customerId && amountDue > 0) {
           const customerInfo = await tx.run(
             `INSERT INTO Customers (FullName, FatherName, Phone, Email, UpdatedAt)
-             VALUES ($1, $2, $3, $4, now()) RETURNING CustomerID`,
+             VALUES ($1, $2, $3, $4, now()) RETURNING customerid`,
             [customerName, customerFatherName, customerPhone, customerEmail || null]
           )
-          customerId = Number(customerInfo.rows[0].CustomerID)
+          customerId = Number(customerInfo.rows[0].customerid)
           customerAccountNumber = accountNumberForCustomer(customerId)
           await tx.run('UPDATE Customers SET AccountNumber = $1 WHERE CustomerID = $2', [customerAccountNumber, customerId])
         }
 
         const saleInfo = await tx.run(
           `INSERT INTO Sales (InvoiceNumber, UserID, CustomerID, SubTotal, DiscountAmount, DiscountPercent, TaxAmount, NetTotal, PaidAmount, ChangeAmount, PaymentStatus, Notes)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING SaleID`,
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING saleid, saledate`,
           [invoiceNumber, req.userId, customerId, subTotal, calculatedDiscount, effectiveDiscountPercent, calculatedTax, netTotal, paidAmount, changeAmount, paymentStatus, req.notes || null]
         )
-        const saleId = Number(saleInfo.rows[0].SaleID)
+        const saleId = Number(saleInfo.rows[0].saleid)
 
         for (const { item, prod, unitPrice, unitCost, lineTotal } of cartRows) {
-          const itemName = prod.ProductName || item.productName
+          const itemName = prod.productname
           await tx.run(
             `INSERT INTO SaleItems (SaleID, ProductID, ProductName, Quantity, UnitPrice, UnitCost, LineDiscount, LineTotal)
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
@@ -242,7 +224,7 @@ export const saleService = {
           await tx.run(
             `INSERT INTO InventoryTransactions (ProductID, TransactionType, QuantityChange, OldStock, NewStock, UserID, Reason, SaleID)
              VALUES ($1, 'Sale', $2, $3, $4, $5, $6, $7)`,
-            [item.productId, -item.quantity, prod.StockQuantity, prod.StockQuantity - item.quantity, req.userId, `Sale ${invoiceNumber}`, saleId]
+            [item.productId, -item.quantity, prod.stockquantity, prod.stockquantity - item.quantity, req.userId, `Sale ${invoiceNumber}`, saleId]
           )
         }
 
@@ -262,18 +244,21 @@ export const saleService = {
           ]
         )
 
-        return { saleId, invoiceNumber, netTotal, changeAmount, amountDue, paymentStatus, customerId: customerId || undefined, customerAccountNumber }
+        const items = cartRows.map(({item,prod,unitPrice,lineTotal}) => ({
+          productId:prod.productid, productName:prod.productname, unitPrice, quantity:item.quantity, lineTotal
+        }))
+        return { saleId, items, paidAmount, createdAt: saleInfo.rows[0].saledate, subTotal, taxAmount: calculatedTax, discountAmount: calculatedDiscount, invoiceNumber, netTotal, changeAmount, amountDue, paymentStatus, customerId: customerId || undefined, customerAccountNumber }
       })
 
-      logger.info(`Sale ${result.invoiceNumber} committed successfully.`)
+      logger.info('Sale confirmed.')
       return {
         success: true,
         message: result.paymentStatus === 'Pending' ? 'Sale saved with unpaid customer balance.' : 'Sale completed successfully.',
         ...result
       }
     } catch (error: any) {
-      logger.error('Sale transaction rolled back', error)
-      return { success: false, message: publicErrorMessage(error, 'Sale failed and was rolled back safely.') }
+      logger.error('Sale request failed')
+      return { success: false, message: publicErrorMessage(error, 'Check the sale status before starting a new bill.') }
     }
   },
 
@@ -281,7 +266,11 @@ export const saleService = {
     try {
       const today = localDate()
       const data = await all(
-        `SELECT s.*, u.FullName as cashierName
+        `SELECT s.saleid AS "saleId", s.invoicenumber AS "invoiceNumber", s.saledate AS "saleDate",
+                s.userid AS "userId", s.subtotal AS "subTotal", s.discountamount AS "discountAmount",
+                s.discountpercent AS "discountPercent", s.taxamount AS "taxAmount", s.nettotal AS "netTotal",
+                s.paidamount AS "paidAmount", s.changeamount AS "changeAmount", s.isvoided AS "isVoided",
+                s.paymentstatus AS "paymentStatus", u.fullname AS "cashierName"
          FROM Sales s
          JOIN Users u ON s.UserID = u.UserID
          WHERE (s.SaleDate)::date = $1::date AND ($2::int IS NULL OR s.UserID = $2::int)
@@ -297,7 +286,11 @@ export const saleService = {
   getByInvoice: async (invoiceNumber: string, userId?: number) => {
     try {
       const sale = await get(
-        `SELECT s.*, u.FullName as cashierName
+        `SELECT s.saleid AS "saleId", s.invoicenumber AS "invoiceNumber", s.saledate AS "saleDate",
+                s.userid AS "userId", s.subtotal AS "subTotal", s.discountamount AS "discountAmount",
+                s.discountpercent AS "discountPercent", s.taxamount AS "taxAmount", s.nettotal AS "netTotal",
+                s.paidamount AS "paidAmount", s.changeamount AS "changeAmount", s.isvoided AS "isVoided",
+                s.paymentstatus AS "paymentStatus", u.fullname AS "cashierName"
          FROM Sales s
          JOIN Users u ON s.UserID = u.UserID
          WHERE s.InvoiceNumber = $1 AND ($2::int IS NULL OR s.UserID = $2::int)`,
@@ -306,8 +299,8 @@ export const saleService = {
 
       if (!sale) return { success: false, message: 'Invoice not found', data: null }
 
-      sale.items = await all('SELECT * FROM SaleItems WHERE SaleID = $1', [sale.SaleID])
-      sale.payments = await all('SELECT * FROM Payments WHERE SaleID = $1', [sale.SaleID])
+      sale.items = await all('SELECT productid AS "productId", productname AS "productName", quantity, unitprice AS "unitPrice", linediscount AS "lineDiscount", linetotal AS "lineTotal" FROM SaleItems WHERE SaleID = $1 ORDER BY saleitemid', [sale.saleId])
+      sale.payments = await all('SELECT paymentmethod AS "paymentMethod", amount, paymentdate AS "paymentDate" FROM Payments WHERE SaleID = $1', [sale.saleId])
 
       return { success: true, data: sale, message: '' }
     } catch (error: any) {
@@ -327,7 +320,7 @@ export const saleService = {
                  COUNT(si.SaleItemID) as itemCount,
                  COALESCE(SUM(si.Quantity), 0) as itemsSold,
                  round(COALESCE(SUM(si.Quantity * COALESCE(si.UnitCost, 0)), 0), 2) as totalCost,
-                 string_agg(si.ProductName || ' x' || si.Quantity, ', ') as itemSummary
+                 string_agg(si.ProductName || ' x' || si.Quantity, ', ' ORDER BY si.SaleItemID) as itemSummary
           FROM SaleItems si
           LEFT JOIN Products p ON si.ProductID = p.ProductID
           GROUP BY si.SaleID
@@ -339,35 +332,35 @@ export const saleService = {
           FROM Payments
           GROUP BY SaleID
         )
-        SELECT s.SaleID as saleId,
-               s.InvoiceNumber as invoiceNumber,
-               s.UserID as userId,
-               s.CustomerID as customerId,
-               c.FullName as customerName,
-               c.Phone as customerPhone,
-               u.FullName as cashierName,
-               s.SaleDate as saleDate,
-               COALESCE(it.itemCount, 0) as itemCount,
-               COALESCE(it.itemsSold, 0) as itemsSold,
-               it.itemSummary as itemSummary,
-               s.SubTotal as subTotal,
-               s.DiscountAmount as discountAmount,
-               s.DiscountPercent as discountPercent,
-               s.TaxAmount as taxAmount,
-               s.NetTotal as netTotal,
-               s.PaidAmount as paidAmount,
-               s.ChangeAmount as changeAmount,
+        SELECT s.SaleID AS "saleId",
+               s.InvoiceNumber AS "invoiceNumber",
+               s.UserID AS "userId",
+               s.CustomerID AS "customerId",
+               c.FullName AS "customerName",
+               c.Phone AS "customerPhone",
+               u.FullName AS "cashierName",
+               s.SaleDate AS "saleDate",
+               COALESCE(it.itemCount, 0) AS "itemCount",
+               COALESCE(it.itemsSold, 0) AS "itemsSold",
+               it.itemSummary AS "itemSummary",
+               s.SubTotal AS "subTotal",
+               s.DiscountAmount AS "discountAmount",
+               s.DiscountPercent AS "discountPercent",
+               s.TaxAmount AS "taxAmount",
+               s.NetTotal AS "netTotal",
+               s.PaidAmount AS "paidAmount",
+               s.ChangeAmount AS "changeAmount",
                round(CASE
                  WHEN s.NetTotal > (s.PaidAmount - s.ChangeAmount) THEN s.NetTotal - (s.PaidAmount - s.ChangeAmount)
                  ELSE 0
-               END, 2) as amountDue,
-               s.PaymentStatus as paymentStatus,
-               COALESCE(pt.paymentMethods, 'Unpaid') as paymentMethods,
-               round(s.PaidAmount, 2) as tenderedAmount,
-               round(COALESCE(pt.collectedAmount, s.PaidAmount - s.ChangeAmount), 2) as collectedAmount,
-               round(COALESCE(it.totalCost, 0), 2) as totalCost,
-               round(COALESCE((s.SubTotal - s.DiscountAmount) - COALESCE(it.totalCost, 0), 0), 2) as grossProfit,
-               s.IsVoided as isVoided
+               END, 2) AS "amountDue",
+               s.PaymentStatus AS "paymentStatus",
+               COALESCE(pt.paymentMethods, 'Unpaid') AS "paymentMethods",
+               round(s.PaidAmount, 2) AS "tenderedAmount",
+               round(COALESCE(pt.collectedAmount, s.PaidAmount - s.ChangeAmount), 2) AS "collectedAmount",
+               round(COALESCE(it.totalCost, 0), 2) AS "totalCost",
+               round(COALESCE((s.SubTotal - s.DiscountAmount) - COALESCE(it.totalCost, 0), 0), 2) AS "grossProfit",
+               s.IsVoided AS "isVoided"
         FROM Sales s
         JOIN Users u ON s.UserID = u.UserID
         LEFT JOIN Customers c ON s.CustomerID = c.CustomerID
@@ -383,45 +376,27 @@ export const saleService = {
     }
   },
 
-  voidSale: async (saleId: number, userId: number, reason: string): Promise<ServiceResult> => {
+  voidSale: async (saleId: number, userId: number, reason: string, operationId: string): Promise<ServiceResult> => {
     try {
-      await withTx(async (tx: Db) => {
-        if (!Number.isInteger(saleId) || saleId <= 0) throw new PublicError('Invalid sale.')
-        const safeReason = String(reason ?? '').trim()
-        if (safeReason.length < 3 || safeReason.length > 500) throw new PublicError('Void reason must be between 3 and 500 characters.')
-        const sale = await tx.get('SELECT * FROM Sales WHERE SaleID = $1', [saleId]) as any
-        if (!sale) throw new PublicError('Sale not found')
-        if (sale.IsVoided) throw new PublicError('Sale is already voided')
-
-        // Mark sale void
-        await tx.run(
-          "UPDATE Sales SET IsVoided = true, PaymentStatus = 'Voided', Notes = COALESCE(Notes, '') || $1 WHERE SaleID = $2",
-          [` | Voided: ${safeReason}`, saleId]
-        )
-
-        // Revert Stock
-        const items = await tx.all('SELECT * FROM SaleItems WHERE SaleID = $1', [saleId]) as any[]
+      await command('void',userId,operationId,{saleId,reason},async tx => {
+        if (!Number.isSafeInteger(saleId) || saleId<1 || reason.trim().length<3 || reason.length>500)
+          throw new PublicError('Invalid sale or reason.')
+        const sale = await tx.get(`UPDATE sales SET isvoided=true,paymentstatus='Voided'
+          WHERE saleid=$1 AND NOT isvoided AND paymentstatus IN ('Completed','Pending')
+          RETURNING invoicenumber`,[saleId])
+        if (!sale) throw new PublicError('Sale not eligible for void.')
+        const items = await tx.all('SELECT productid, quantity FROM saleitems WHERE saleid=$1 ORDER BY productid',[saleId])
         for (const item of items) {
-          const prod = await tx.get('SELECT StockQuantity FROM Products WHERE ProductID = $1', [item.ProductID]) as any
-          if (prod) {
-            await tx.run(
-              "UPDATE Products SET StockQuantity = StockQuantity + $1, UpdatedAt = now() WHERE ProductID = $2",
-              [item.Quantity, item.ProductID]
-            )
-            await tx.run(
-              `INSERT INTO InventoryTransactions (ProductID, TransactionType, QuantityChange, OldStock, NewStock, UserID, Reason, SaleID)
-               VALUES ($1, 'Void', $2, $3, $4, $5, $6, $7)`,
-              [item.ProductID, item.Quantity, prod.StockQuantity, prod.StockQuantity + item.Quantity, userId, `Voided Sale ${sale.InvoiceNumber}`, saleId]
-            )
-          }
+          const product = await tx.get('UPDATE products SET stockquantity=stockquantity+$1,updatedat=now() WHERE productid=$2 RETURNING stockquantity',[item.quantity,item.productid])
+          if (!product) throw new Error('Missing product')
+          await tx.run(`INSERT INTO inventorytransactions(productid,transactiontype,quantitychange,oldstock,newstock,userid,reason,saleid)
+            VALUES($1,'Void',$2,$3,$4,$5,$6,$7)`,[item.productid,item.quantity,product.stockquantity-item.quantity,product.stockquantity,userId,reason,saleId])
         }
-
-        await auditService.log('SALE_VOIDED', 'Sale', `Voided sale ${sale.InvoiceNumber}. Reason: ${safeReason}`, userId, saleId.toString(), tx)
+        await auditService.log('SALE_VOIDED','Sale','Void only, no cash refund. '+reason,userId,String(saleId),tx)
       })
-      return { success: true, message: 'Sale voided and stock restored successfully' }
-    } catch (error: any) {
-      logger.error('Failed to void sale', error)
-      return { success: false, message: publicErrorMessage(error) }
+      return {success:true,message:'Sale voided and inventory restored. No money refunded.'}
+    } catch (error) {
+      return {success:false,message:publicErrorMessage(error)}
     }
   }
 }

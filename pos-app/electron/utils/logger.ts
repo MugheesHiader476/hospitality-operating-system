@@ -16,11 +16,9 @@ export const logger = createLogger({
   level: ['error', 'warn', 'info', 'debug'].includes(process.env.LOG_LEVEL || '') ? process.env.LOG_LEVEL : 'info',
   format: format.combine(
     format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
-    format.errors({ stack: true }),
-    format.printf(({ timestamp, level, message, stack }: Record<string, any>) =>
-      stack
-        ? `[${timestamp}] ${level.toUpperCase()}: ${redactSensitive(message)}\n${redactSensitive(stack)}`
-        : `[${timestamp}] ${level.toUpperCase()}: ${redactSensitive(message)}`)
+    // Only event labels. Native error metadata and stacks may contain private data.
+    format.printf(({ timestamp, level, message }) =>
+      `[${timestamp}] ${level.toUpperCase()}: ${redactSensitive(message).replace(/[\r\n]/g,' ')}`)
   ),
   transports: [
     new transports.File({
@@ -32,14 +30,7 @@ export const logger = createLogger({
     new transports.File({
       filename: path.join(logDir, 'pos-combined.log'),
       maxsize: 10 * 1024 * 1024,
-      maxFiles: 10, // Size-based rotation; business audit records remain in SQLite.
+      maxFiles: 10, // Size-based rotation; business audit records remain in PostgreSQL.
     }),
   ],
 })
-
-// Also log to console in dev mode
-if (process.env.NODE_ENV !== 'production') {
-  logger.add(new transports.Console({
-    format: format.combine(format.colorize(), format.simple())
-  }))
-}
