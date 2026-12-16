@@ -1,7 +1,8 @@
 import pg from 'pg'
+import {extraRelations} from '../database/v3'
 import { verifyInstalledSchema } from '../database/migrations'
 import { configuration, getDb, withTx } from '../database/database'
-import { BrowserWindow, app, dialog } from 'electron'
+import { storageRoot } from '../infrastructure/runtime'
 import crypto from 'crypto'
 import fs from 'fs'
 import path from 'path'
@@ -27,7 +28,7 @@ async function getBackupDir() {
   const row = await get("SELECT settingvalue FROM settings WHERE settingkey='BackupFolderPath'")
   const name = row?.settingvalue || 'Backups'
   if (!/^[a-zA-Z0-9_-]{1,64}$/.test(name)) throw new PublicError('Review backup subfolder configuration.')
-  const dir = path.join(app.getPath('userData'),name)
+  const dir = path.join(storageRoot(),name)
   fs.mkdirSync(dir,{recursive:true,mode:0o700})
   if (fs.lstatSync(dir).isSymbolicLink()) throw new PublicError('Invalid backup directory.')
   fs.chmodSync(dir,0o700)
@@ -44,8 +45,16 @@ async function archiveHash(file: string) {
   return hash.digest('hex')
 }
 
-function tools(database: string, host = configuration().host) {
+function tools(database: string, host = configuration().host, dump=false) {
   const cfg = configuration()
+  if (dump && (process.env.POS_ENV==='production' || process.env.POS_ARCHIVE_USER || process.env.POS_ARCHIVE_PASSWORD)) {
+    const {POS_ARCHIVE_USER:user,POS_ARCHIVE_PASSWORD:password}=process.env
+    if(!user || !/^\w+$/.test(user) || user===cfg.user || user.toLowerCase()==='postgres' || !password || Buffer.byteLength(password)<16)
+      throw new Error('A dedicated archive login is required')
+    if(process.env.POS_ENV==='test' && user!=='archive_'+process.env.POS_TEST_ID) throw new Error('Unsafe archive configuration')
+    cfg.user=user
+    cfg.password=password
+  }
   return {
     args:['--no-password','--host',host,'--port',String(cfg.port),'--username',cfg.user,'--dbname',database],
     options:{env:{PATH:process.env.PATH, PGPASSWORD:cfg.password, PGSSLMODE:cfg.ssl ? 'verify-full':'disable'},
@@ -54,7 +63,7 @@ function tools(database: string, host = configuration().host) {
 }
 
 const relations = ['roles','users','categories','products','customers','sales','saleitems','payments',
-  'inventorytransactions','settings','auditlogs','backuplogs','productbackups','invoice_counters','command_receipts','schema_migrations']
+  'inventorytransactions','settings','auditlogs','backuplogs','productbackups','invoice_counters','command_receipts','schema_migrations',...extraRelations]
 
 // Compute a deterministic digest over every row of each approved table.
 async function fingerprint(client: pg.ClientBase) {
@@ -88,7 +97,7 @@ async function registeredFile(name: string) {
 // Caller holds the operation lock, including when this is the pre-recovery safety copy.
 async function dump(userId?: number, automatic = false, label = BACKUP_PREFIX) {
   const file = path.join(await getBackupDir(),label+'_'+timestampForFile()+'_'+crypto.randomUUID()+'.db')
-  const {args,options} = tools(configuration().database)
+  const {args,options} = tools(configuration().database,configuration().host,true)
   const client = await getDb().connect()
   try {
     await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY')
@@ -179,11 +188,7 @@ export const backupService = {
     return {success:true,message:'Archive listing and SHA-256 verified. Restore not tested.'}
   }),
   restoreBackup: (name: string,userId?: number) => exclusive(true,async () => stage(await registeredFile(name),userId)),
-  restoreFromFile: (userId?: number, parent?: BrowserWindow | null) => exclusive(true,async () => {
-    const opts: Electron.OpenDialogOptions = {properties:['openFile'],filters:[{name:'Registered archive',extensions:['db']}]}
-    const selection = await (parent ? dialog.showOpenDialog(parent,opts) : dialog.showOpenDialog(opts))
-    if (selection.canceled) throw new PublicError('Recovery cancelled.')
-    const file = selection.filePaths[0]
+  restoreFromFile: (userId: number, file: string) => exclusive(true,async () => {
     if (file !== await registeredFile(path.basename(file))) throw new PublicError('Unregistered location.')
     return stage(file,userId)
   }),

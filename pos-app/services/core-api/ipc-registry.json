@@ -1,0 +1,4515 @@
+{
+  "AUTH_SETUP_STATUS": {
+    "channel": "auth:setupStatus",
+    "useCase": "AUTH_SETUP_STATUS",
+    "method": "GET",
+    "path": "/v1/provisioning",
+    "permission": "public",
+    "access": "public",
+    "input": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "setupRequired": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "setupRequired"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "read",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "identity and credentials",
+    "audit": "request metadata and authorization denials",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce public, return projected result or safe rejection"
+  },
+  "AUTH_CREATE_INITIAL_ADMIN": {
+    "channel": "auth:createInitialAdmin",
+    "useCase": "AUTH_CREATE_INITIAL_ADMIN",
+    "method": "POST",
+    "path": "/v1/provisioning",
+    "permission": "bootstrap",
+    "access": "provisioning secret",
+    "input": {
+      "type": "object",
+      "properties": {
+        "username": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50,
+          "pattern": "^[^\\0]*$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[^\\0]*$"
+        },
+        "plainPassword": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[^\\0]*$"
+        }
+      },
+      "required": [
+        "username",
+        "fullName",
+        "plainPassword"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "success"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "transactional identity change",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active, 30/min auth",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "identity and credentials",
+    "audit": "domain audit and request metadata",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce bootstrap, return projected result or safe rejection"
+  },
+  "AUTH_LOGIN": {
+    "channel": "auth:login",
+    "useCase": "AUTH_LOGIN",
+    "method": "POST",
+    "path": "/v1/sessions",
+    "permission": "public",
+    "access": "public",
+    "input": {
+      "type": "object",
+      "properties": {
+        "username": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50,
+          "pattern": "^[^\\0]*$"
+        },
+        "password": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[^\\0]*$"
+        }
+      },
+      "required": [
+        "username",
+        "password"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "user": {
+          "type": "object",
+          "properties": {
+            "userId": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "username": {
+              "type": "string"
+            },
+            "fullName": {
+              "type": "string"
+            },
+            "roleId": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "roleName": {
+              "type": "string",
+              "enum": [
+                "Admin",
+                "Cashier"
+              ]
+            },
+            "status": {
+              "type": "string"
+            },
+            "failedLoginAttempts": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "lastLoginAt": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "createdAt": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "userId",
+            "username",
+            "fullName",
+            "roleId",
+            "roleName",
+            "status",
+            "failedLoginAttempts",
+            "createdAt"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "success",
+        "user"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "transactional identity change",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active, 30/min auth",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "identity and credentials",
+    "audit": "domain audit and request metadata",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce public, return projected result or safe rejection"
+  },
+  "AUTH_LOGOUT": {
+    "channel": "auth:logout",
+    "useCase": "AUTH_LOGOUT",
+    "method": "DELETE",
+    "path": "/v1/sessions/current",
+    "permission": "self",
+    "access": "authenticated",
+    "input": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "success"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "transactional identity change",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "identity and credentials",
+    "audit": "domain audit and request metadata",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce self, return projected result or safe rejection"
+  },
+  "AUTH_SESSION_STATUS": {
+    "channel": "auth:session-status",
+    "useCase": "AUTH_SESSION_STATUS",
+    "method": "GET",
+    "path": "/v1/sessions/current",
+    "permission": "self",
+    "access": "authenticated",
+    "input": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "userId": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "username": {
+              "type": "string"
+            },
+            "fullName": {
+              "type": "string"
+            },
+            "roleId": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "roleName": {
+              "type": "string",
+              "enum": [
+                "Admin",
+                "Cashier"
+              ]
+            },
+            "status": {
+              "type": "string"
+            },
+            "failedLoginAttempts": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "lastLoginAt": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "createdAt": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "userId",
+            "username",
+            "fullName",
+            "roleId",
+            "roleName",
+            "status",
+            "failedLoginAttempts",
+            "createdAt"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "read",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "identity and credentials",
+    "audit": "request metadata and authorization denials",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce self, return projected result or safe rejection"
+  },
+  "AUTH_CHANGE_PASSWORD": {
+    "channel": "auth:changePassword",
+    "useCase": "AUTH_CHANGE_PASSWORD",
+    "method": "POST",
+    "path": "/v1/sessions/current/password",
+    "permission": "self",
+    "access": "authenticated",
+    "input": {
+      "type": "object",
+      "properties": {
+        "currentPlain": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[^\\0]*$"
+        },
+        "newPlain": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[^\\0]*$"
+        }
+      },
+      "required": [
+        "currentPlain",
+        "newPlain"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "success"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "transactional identity change",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "identity and credentials",
+    "audit": "domain audit and request metadata",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce self, return projected result or safe rejection"
+  },
+  "PRODUCTS_GET_ALL": {
+    "channel": "products:getAll",
+    "useCase": "PRODUCTS_GET_ALL",
+    "method": "GET",
+    "path": "/v1/branches/local/products",
+    "permission": "products.view",
+    "access": "authenticated",
+    "input": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "productId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "productName": {
+                "type": "string"
+              },
+              "categoryId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "categoryName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "sellingPrice": {
+                "type": "number"
+              },
+              "stockQuantity": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "brand": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "barcode": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "isActive": {
+                "type": "boolean"
+              },
+              "isLowStock": {
+                "type": "boolean"
+              },
+              "reorderLevel": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "purchasePrice": {
+                "type": "number"
+              },
+              "stockCost": {
+                "type": "number"
+              },
+              "stockRetailValue": {
+                "type": "number"
+              },
+              "stockProfitPotential": {
+                "type": "number"
+              },
+              "version": {
+                "type": "string"
+              },
+              "createdAt": {
+                "type": "string"
+              },
+              "updatedAt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "productId",
+              "productName",
+              "sellingPrice",
+              "stockQuantity"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "read",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "store data",
+    "audit": "request metadata and authorization denials",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce products.view, return projected result or safe rejection"
+  },
+  "PRODUCTS_SEARCH": {
+    "channel": "products:search",
+    "useCase": "PRODUCTS_SEARCH",
+    "method": "GET",
+    "path": "/v1/branches/local/products/search",
+    "permission": "products.view",
+    "access": "authenticated",
+    "input": {
+      "type": "object",
+      "properties": {
+        "term": {
+          "type": "string",
+          "maxLength": 100,
+          "pattern": "^[^\\0]*$"
+        }
+      },
+      "required": [
+        "term"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "productId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "productName": {
+                "type": "string"
+              },
+              "categoryId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "categoryName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "sellingPrice": {
+                "type": "number"
+              },
+              "stockQuantity": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "brand": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "barcode": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "isActive": {
+                "type": "boolean"
+              },
+              "isLowStock": {
+                "type": "boolean"
+              },
+              "reorderLevel": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "purchasePrice": {
+                "type": "number"
+              },
+              "stockCost": {
+                "type": "number"
+              },
+              "stockRetailValue": {
+                "type": "number"
+              },
+              "stockProfitPotential": {
+                "type": "number"
+              },
+              "version": {
+                "type": "string"
+              },
+              "createdAt": {
+                "type": "string"
+              },
+              "updatedAt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "productId",
+              "productName",
+              "sellingPrice",
+              "stockQuantity"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "read",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "store data",
+    "audit": "request metadata and authorization denials",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce products.view, return projected result or safe rejection"
+  },
+  "PRODUCTS_GET_BY_ID": {
+    "channel": "products:getById",
+    "useCase": "PRODUCTS_GET_BY_ID",
+    "method": "GET",
+    "path": "/v1/branches/local/products/{id}",
+    "permission": "products.view",
+    "access": "authenticated",
+    "input": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "productId": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "productName": {
+              "type": "string"
+            },
+            "categoryId": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "categoryName": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "sellingPrice": {
+              "type": "number"
+            },
+            "stockQuantity": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "brand": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "barcode": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "isActive": {
+              "type": "boolean"
+            },
+            "isLowStock": {
+              "type": "boolean"
+            },
+            "reorderLevel": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "purchasePrice": {
+              "type": "number"
+            },
+            "stockCost": {
+              "type": "number"
+            },
+            "stockRetailValue": {
+              "type": "number"
+            },
+            "stockProfitPotential": {
+              "type": "number"
+            },
+            "version": {
+              "type": "string"
+            },
+            "createdAt": {
+              "type": "string"
+            },
+            "updatedAt": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "productId",
+            "productName",
+            "sellingPrice",
+            "stockQuantity"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "read",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "store data",
+    "audit": "request metadata and authorization denials",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce products.view, return projected result or safe rejection"
+  },
+  "PRODUCTS_CREATE": {
+    "channel": "products:create",
+    "useCase": "PRODUCTS_CREATE",
+    "method": "POST",
+    "path": "/v1/branches/local/products",
+    "permission": "products.create",
+    "access": "administrator",
+    "input": {
+      "type": "object",
+      "properties": {
+        "productName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[^\\0]*$"
+        },
+        "categoryId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "barcode": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100,
+              "pattern": "^[^\\0]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "brand": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100,
+              "pattern": "^[^\\0]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "purchasePrice": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 9999999999.99
+        },
+        "sellingPrice": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 9999999999.99
+        },
+        "stockQuantity": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000000
+        },
+        "reorderLevel": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000000
+        }
+      },
+      "required": [
+        "productName",
+        "categoryId",
+        "purchasePrice",
+        "sellingPrice",
+        "stockQuantity",
+        "reorderLevel"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "success"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "atomic command and receipt",
+    "idempotency": "UUID required",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "store data",
+    "audit": "domain audit and request metadata",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce products.create, return projected result or safe rejection"
+  },
+  "PRODUCTS_UPDATE": {
+    "channel": "products:update",
+    "useCase": "PRODUCTS_UPDATE",
+    "method": "PATCH",
+    "path": "/v1/branches/local/products/{id}",
+    "permission": "products.edit",
+    "access": "administrator",
+    "input": {
+      "type": "object",
+      "properties": {
+        "productName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[^\\0]*$"
+        },
+        "categoryId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "barcode": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100,
+              "pattern": "^[^\\0]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "brand": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100,
+              "pattern": "^[^\\0]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "purchasePrice": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 9999999999.99
+        },
+        "sellingPrice": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 9999999999.99
+        },
+        "stockQuantity": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000000
+        },
+        "reorderLevel": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000000
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "expectedVersion": {
+          "type": "string",
+          "maxLength": 20,
+          "allOf": [
+            {
+              "pattern": "^[^\\0]*$"
+            },
+            {
+              "pattern": "^\\d+$"
+            }
+          ]
+        }
+      },
+      "required": [
+        "productName",
+        "categoryId",
+        "purchasePrice",
+        "sellingPrice",
+        "stockQuantity",
+        "reorderLevel",
+        "id",
+        "expectedVersion"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "success"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "atomic command and receipt",
+    "idempotency": "UUID required",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "store data",
+    "audit": "domain audit and request metadata",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce products.edit, return projected result or safe rejection"
+  },
+  "PRODUCTS_ACTIVATE": {
+    "channel": "products:activate",
+    "useCase": "PRODUCTS_ACTIVATE",
+    "method": "POST",
+    "path": "/v1/branches/local/products/{id}/activate",
+    "permission": "products.edit",
+    "access": "administrator",
+    "input": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "success"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "atomic command and receipt",
+    "idempotency": "UUID required",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "store data",
+    "audit": "domain audit and request metadata",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce products.edit, return projected result or safe rejection"
+  },
+  "PRODUCTS_DEACTIVATE": {
+    "channel": "products:deactivate",
+    "useCase": "PRODUCTS_DEACTIVATE",
+    "method": "POST",
+    "path": "/v1/branches/local/products/{id}/deactivate",
+    "permission": "products.edit",
+    "access": "administrator",
+    "input": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "success"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "atomic command and receipt",
+    "idempotency": "UUID required",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "store data",
+    "audit": "domain audit and request metadata",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce products.edit, return projected result or safe rejection"
+  },
+  "PRODUCTS_LOW_STOCK": {
+    "channel": "products:lowStock",
+    "useCase": "PRODUCTS_LOW_STOCK",
+    "method": "GET",
+    "path": "/v1/branches/local/stock/low",
+    "permission": "stock.view",
+    "access": "administrator",
+    "input": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "productId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "productName": {
+                "type": "string"
+              },
+              "categoryId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "categoryName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "sellingPrice": {
+                "type": "number"
+              },
+              "stockQuantity": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "brand": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "barcode": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "isActive": {
+                "type": "boolean"
+              },
+              "isLowStock": {
+                "type": "boolean"
+              },
+              "reorderLevel": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "purchasePrice": {
+                "type": "number"
+              },
+              "stockCost": {
+                "type": "number"
+              },
+              "stockRetailValue": {
+                "type": "number"
+              },
+              "stockProfitPotential": {
+                "type": "number"
+              },
+              "version": {
+                "type": "string"
+              },
+              "createdAt": {
+                "type": "string"
+              },
+              "updatedAt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "productId",
+              "productName",
+              "sellingPrice",
+              "stockQuantity"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "read",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "store data",
+    "audit": "request metadata and authorization denials",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce stock.view, return projected result or safe rejection"
+  },
+  "CATEGORIES_GET_ALL": {
+    "channel": "categories:getAll",
+    "useCase": "CATEGORIES_GET_ALL",
+    "method": "GET",
+    "path": "/v1/branches/local/categories",
+    "permission": "products.view",
+    "access": "authenticated",
+    "input": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "categoryId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "categoryName": {
+                "type": "string"
+              },
+              "description": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "isActive": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "categoryId",
+              "categoryName",
+              "isActive"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "read",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "store data",
+    "audit": "request metadata and authorization denials",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce products.view, return projected result or safe rejection"
+  },
+  "SALES_COMPLETE": {
+    "channel": "sales:complete",
+    "useCase": "SALES_COMPLETE",
+    "method": "POST",
+    "path": "/v1/branches/local/sales",
+    "permission": "sales.create",
+    "access": "authenticated",
+    "input": {
+      "type": "object",
+      "properties": {
+        "cartItems": {
+          "minItems": 1,
+          "maxItems": 1000,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "productId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "quantity": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000
+              },
+              "lineDiscount": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 9999999999.99
+              },
+              "unitPrice": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 9999999999.99
+              },
+              "productName": {
+                "type": "string",
+                "maxLength": 200,
+                "pattern": "^[^\\0]*$"
+              }
+            },
+            "required": [
+              "productId",
+              "quantity",
+              "lineDiscount"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "discountPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "discountAmount": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 9999999999.99
+        },
+        "taxPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "paymentMethod": {
+          "type": "string",
+          "const": "Cash"
+        },
+        "paidAmount": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 9999999999.99
+        },
+        "customerId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "customerName": {
+          "type": "string",
+          "maxLength": 100,
+          "pattern": "^[^\\0]*$"
+        },
+        "customerFatherName": {
+          "type": "string",
+          "maxLength": 100,
+          "pattern": "^[^\\0]*$"
+        },
+        "customerPhone": {
+          "type": "string",
+          "maxLength": 30,
+          "pattern": "^[^\\0]*$"
+        },
+        "customerAccountNumber": {
+          "type": "string",
+          "maxLength": 30,
+          "pattern": "^[^\\0]*$"
+        },
+        "customerEmail": {
+          "type": "string",
+          "maxLength": 100,
+          "pattern": "^[^\\0]*$"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^[^\\0]*$"
+        },
+        "paymentReference": {
+          "type": "string",
+          "maxLength": 100,
+          "pattern": "^[^\\0]*$"
+        }
+      },
+      "required": [
+        "cartItems",
+        "paymentMethod",
+        "paidAmount"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "saleId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "invoiceNumber": {
+          "type": "string"
+        },
+        "subTotal": {
+          "type": "number"
+        },
+        "discountAmount": {
+          "type": "number"
+        },
+        "taxAmount": {
+          "type": "number"
+        },
+        "netTotal": {
+          "type": "number"
+        },
+        "paidAmount": {
+          "type": "number"
+        },
+        "changeAmount": {
+          "type": "number"
+        },
+        "paymentStatus": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "productId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "productName": {
+                "type": "string"
+              },
+              "quantity": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "unitPrice": {
+                "type": "number"
+              },
+              "lineDiscount": {
+                "type": "number"
+              },
+              "lineTotal": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "productId",
+              "productName",
+              "quantity",
+              "unitPrice",
+              "lineTotal"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "customerId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "customerAccountNumber": {
+          "type": "string"
+        },
+        "amountDue": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "success",
+        "saleId",
+        "invoiceNumber",
+        "subTotal",
+        "discountAmount",
+        "taxAmount",
+        "netTotal",
+        "paidAmount",
+        "changeAmount",
+        "paymentStatus",
+        "createdAt",
+        "items",
+        "amountDue"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "atomic command and receipt",
+    "idempotency": "UUID required",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "customer and financial data",
+    "audit": "domain audit and request metadata",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce sales.create, return projected result or safe rejection"
+  },
+  "SALES_GET_TODAY": {
+    "channel": "sales:getToday",
+    "useCase": "SALES_GET_TODAY",
+    "method": "GET",
+    "path": "/v1/branches/local/sales",
+    "permission": "sales.view",
+    "access": "authenticated",
+    "input": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "saleId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "invoiceNumber": {
+                "type": "string"
+              },
+              "subTotal": {
+                "type": "number"
+              },
+              "discountAmount": {
+                "type": "number"
+              },
+              "taxAmount": {
+                "type": "number"
+              },
+              "netTotal": {
+                "type": "number"
+              },
+              "paidAmount": {
+                "type": "number"
+              },
+              "changeAmount": {
+                "type": "number"
+              },
+              "paymentStatus": {
+                "type": "string"
+              },
+              "saleDate": {
+                "type": "string"
+              },
+              "userId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "cashierName": {
+                "type": "string"
+              },
+              "discountPercent": {
+                "type": "number"
+              },
+              "isVoided": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "saleId",
+              "invoiceNumber",
+              "subTotal",
+              "discountAmount",
+              "taxAmount",
+              "netTotal",
+              "paidAmount",
+              "changeAmount",
+              "paymentStatus",
+              "saleDate",
+              "userId",
+              "cashierName",
+              "discountPercent",
+              "isVoided"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "read",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "customer and financial data",
+    "audit": "request metadata and authorization denials",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce sales.view, return projected result or safe rejection"
+  },
+  "SALES_GET_RANGE": {
+    "channel": "sales:getRange",
+    "useCase": "SALES_GET_RANGE",
+    "method": "GET",
+    "path": "/v1/branches/local/reports/sales",
+    "permission": "reports.view",
+    "access": "administrator",
+    "input": {
+      "type": "object",
+      "properties": {
+        "start": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[^\\0]*$"
+        },
+        "end": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[^\\0]*$"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "saleId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "invoiceNumber": {
+                "type": "string"
+              },
+              "subTotal": {
+                "type": "number"
+              },
+              "discountAmount": {
+                "type": "number"
+              },
+              "taxAmount": {
+                "type": "number"
+              },
+              "netTotal": {
+                "type": "number"
+              },
+              "paidAmount": {
+                "type": "number"
+              },
+              "changeAmount": {
+                "type": "number"
+              },
+              "paymentStatus": {
+                "type": "string"
+              },
+              "saleDate": {
+                "type": "string"
+              },
+              "userId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "cashierName": {
+                "type": "string"
+              },
+              "discountPercent": {
+                "type": "number"
+              },
+              "isVoided": {
+                "type": "boolean"
+              },
+              "customerId": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "customerName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "customerPhone": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "itemCount": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "itemsSold": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "itemSummary": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "amountDue": {
+                "type": "number"
+              },
+              "paymentMethods": {
+                "type": "string"
+              },
+              "tenderedAmount": {
+                "type": "number"
+              },
+              "collectedAmount": {
+                "type": "number"
+              },
+              "totalCost": {
+                "type": "number"
+              },
+              "grossProfit": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "saleId",
+              "invoiceNumber",
+              "subTotal",
+              "discountAmount",
+              "taxAmount",
+              "netTotal",
+              "paidAmount",
+              "changeAmount",
+              "paymentStatus",
+              "saleDate",
+              "userId",
+              "cashierName",
+              "discountPercent",
+              "isVoided",
+              "customerId",
+              "customerName",
+              "customerPhone",
+              "itemCount",
+              "itemsSold",
+              "itemSummary",
+              "amountDue",
+              "paymentMethods",
+              "tenderedAmount",
+              "collectedAmount",
+              "totalCost",
+              "grossProfit"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "read",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "customer and financial data",
+    "audit": "request metadata and authorization denials",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce reports.view, return projected result or safe rejection"
+  },
+  "SALES_GET_BY_INVOICE": {
+    "channel": "sales:getByInvoice",
+    "useCase": "SALES_GET_BY_INVOICE",
+    "method": "GET",
+    "path": "/v1/branches/local/sales/{invoice}",
+    "permission": "sales.view",
+    "access": "authenticated",
+    "input": {
+      "type": "object",
+      "properties": {
+        "invoice": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[^\\0]*$"
+        }
+      },
+      "required": [
+        "invoice"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "saleId": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "invoiceNumber": {
+              "type": "string"
+            },
+            "subTotal": {
+              "type": "number"
+            },
+            "discountAmount": {
+              "type": "number"
+            },
+            "taxAmount": {
+              "type": "number"
+            },
+            "netTotal": {
+              "type": "number"
+            },
+            "paidAmount": {
+              "type": "number"
+            },
+            "changeAmount": {
+              "type": "number"
+            },
+            "paymentStatus": {
+              "type": "string"
+            },
+            "saleDate": {
+              "type": "string"
+            },
+            "userId": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "cashierName": {
+              "type": "string"
+            },
+            "discountPercent": {
+              "type": "number"
+            },
+            "isVoided": {
+              "type": "boolean"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "productId": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  },
+                  "productName": {
+                    "type": "string"
+                  },
+                  "quantity": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "unitPrice": {
+                    "type": "number"
+                  },
+                  "lineDiscount": {
+                    "type": "number"
+                  },
+                  "lineTotal": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "productId",
+                  "productName",
+                  "quantity",
+                  "unitPrice",
+                  "lineTotal"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "payments": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "number"
+                  },
+                  "paymentDate": {
+                    "type": "string"
+                  },
+                  "paymentMethod": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "paymentDate",
+                  "paymentMethod"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "saleId",
+            "invoiceNumber",
+            "subTotal",
+            "discountAmount",
+            "taxAmount",
+            "netTotal",
+            "paidAmount",
+            "changeAmount",
+            "paymentStatus",
+            "saleDate",
+            "userId",
+            "cashierName",
+            "discountPercent",
+            "isVoided",
+            "items",
+            "payments"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "read",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "customer and financial data",
+    "audit": "request metadata and authorization denials",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce sales.view, return projected result or safe rejection"
+  },
+  "SALES_VOID": {
+    "channel": "sales:void",
+    "useCase": "SALES_VOID",
+    "method": "POST",
+    "path": "/v1/branches/local/sales/{id}/void",
+    "permission": "sales.void",
+    "access": "administrator",
+    "input": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 500,
+          "pattern": "^[^\\0]*$"
+        }
+      },
+      "required": [
+        "id",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "success"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "atomic command and receipt",
+    "idempotency": "UUID required",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "customer and financial data",
+    "audit": "domain audit and request metadata",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce sales.void, return projected result or safe rejection"
+  },
+  "DEBTS_GET_ALL": {
+    "channel": "debts:getAll",
+    "useCase": "DEBTS_GET_ALL",
+    "method": "GET",
+    "path": "/v1/branches/local/accounts",
+    "permission": "accounts.view",
+    "access": "administrator",
+    "input": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "customerId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "customerAccountNumber": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "customerName": {
+                "type": "string"
+              },
+              "customerFatherName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "customerPhone": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "invoiceCount": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "totalAmount": {
+                "type": "number"
+              },
+              "paidAmount": {
+                "type": "number"
+              },
+              "amountToBePaid": {
+                "type": "number"
+              },
+              "lastSaleDate": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "customerId",
+              "customerAccountNumber",
+              "customerName",
+              "customerFatherName",
+              "customerPhone",
+              "invoiceCount",
+              "totalAmount",
+              "paidAmount",
+              "amountToBePaid",
+              "lastSaleDate"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "read",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "customer and financial data",
+    "audit": "request metadata and authorization denials",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce accounts.view, return projected result or safe rejection"
+  },
+  "DEBTS_RECORD_PAYMENT": {
+    "channel": "debts:record-payment",
+    "useCase": "DEBTS_RECORD_PAYMENT",
+    "method": "POST",
+    "path": "/v1/branches/local/accounts/{id}/repayments",
+    "permission": "accounts.repay",
+    "access": "administrator",
+    "input": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "amount": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 9999999999.99
+        }
+      },
+      "required": [
+        "id",
+        "amount"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "amountToBePaid": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "amountToBePaid"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "atomic command and receipt",
+    "idempotency": "UUID required",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "customer and financial data",
+    "audit": "domain audit and request metadata",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce accounts.repay, return projected result or safe rejection"
+  },
+  "STOCK_GET_PRODUCTS": {
+    "channel": "stock:getProducts",
+    "useCase": "STOCK_GET_PRODUCTS",
+    "method": "GET",
+    "path": "/v1/branches/local/stock",
+    "permission": "stock.view",
+    "access": "administrator",
+    "input": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "productId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "productName": {
+                "type": "string"
+              },
+              "categoryId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "categoryName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "sellingPrice": {
+                "type": "number"
+              },
+              "stockQuantity": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "brand": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "barcode": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "isActive": {
+                "type": "boolean"
+              },
+              "isLowStock": {
+                "type": "boolean"
+              },
+              "reorderLevel": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "purchasePrice": {
+                "type": "number"
+              },
+              "stockCost": {
+                "type": "number"
+              },
+              "stockRetailValue": {
+                "type": "number"
+              },
+              "stockProfitPotential": {
+                "type": "number"
+              },
+              "version": {
+                "type": "string"
+              },
+              "createdAt": {
+                "type": "string"
+              },
+              "updatedAt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "productId",
+              "productName",
+              "sellingPrice",
+              "stockQuantity"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "read",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "store data",
+    "audit": "request metadata and authorization denials",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce stock.view, return projected result or safe rejection"
+  },
+  "STOCK_ADJUST": {
+    "channel": "stock:adjust",
+    "useCase": "STOCK_ADJUST",
+    "method": "POST",
+    "path": "/v1/branches/local/stock/{id}/movements",
+    "permission": "stock.adjust",
+    "access": "administrator",
+    "input": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "quantityChange": {
+          "type": "integer",
+          "minimum": -100000,
+          "maximum": 100000
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 500,
+          "pattern": "^[^\\0]*$"
+        }
+      },
+      "required": [
+        "id",
+        "quantityChange",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "success"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "atomic command and receipt",
+    "idempotency": "UUID required",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "store data",
+    "audit": "domain audit and request metadata",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce stock.adjust, return projected result or safe rejection"
+  },
+  "STOCK_HISTORY": {
+    "channel": "stock:history",
+    "useCase": "STOCK_HISTORY",
+    "method": "GET",
+    "path": "/v1/branches/local/stock/{id}/movements",
+    "permission": "stock.view",
+    "access": "administrator",
+    "input": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "inventoryTransactionId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "productId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "transactionType": {
+                "type": "string"
+              },
+              "quantityChange": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "oldStock": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "newStock": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "userId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "saleId": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "createdAt": {
+                "type": "string"
+              },
+              "userName": {
+                "type": "string"
+              },
+              "productName": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "inventoryTransactionId",
+              "productId",
+              "transactionType",
+              "quantityChange",
+              "oldStock",
+              "newStock",
+              "userId",
+              "reason",
+              "saleId",
+              "createdAt",
+              "userName",
+              "productName"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "read",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "store data",
+    "audit": "request metadata and authorization denials",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce stock.view, return projected result or safe rejection"
+  },
+  "REPORTS_DASHBOARD": {
+    "channel": "reports:dashboard",
+    "useCase": "REPORTS_DASHBOARD",
+    "method": "GET",
+    "path": "/v1/branches/local/reports/dashboard",
+    "permission": "reports.view",
+    "access": "administrator",
+    "input": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "todayTransactions": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "todayRevenue": {
+              "type": "number"
+            },
+            "todayNetSales": {
+              "type": "number"
+            },
+            "todayOutstanding": {
+              "type": "number"
+            },
+            "totalProducts": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "lowStockCount": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "recentSales": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "invoiceNumber": {
+                    "type": "string"
+                  },
+                  "cashierName": {
+                    "type": "string"
+                  },
+                  "saleDate": {
+                    "type": "string"
+                  },
+                  "netTotal": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "invoiceNumber",
+                  "cashierName",
+                  "saleDate",
+                  "netTotal"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "lowStockItems": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "productName": {
+                    "type": "string"
+                  },
+                  "categoryName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "stockQuantity": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "reorderLevel": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "productName",
+                  "categoryName",
+                  "stockQuantity",
+                  "reorderLevel"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "todayTransactions",
+            "todayRevenue",
+            "todayNetSales",
+            "todayOutstanding",
+            "totalProducts",
+            "lowStockCount",
+            "recentSales",
+            "lowStockItems"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "read",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "customer and financial data",
+    "audit": "request metadata and authorization denials",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce reports.view, return projected result or safe rejection"
+  },
+  "REPORTS_DAILY": {
+    "channel": "reports:daily",
+    "useCase": "REPORTS_DAILY",
+    "method": "GET",
+    "path": "/v1/branches/local/reports/daily",
+    "permission": "reports.view",
+    "access": "administrator",
+    "input": {
+      "type": "object",
+      "properties": {
+        "start": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[^\\0]*$"
+        },
+        "end": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[^\\0]*$"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "totalRevenue": {
+                "type": "number"
+              },
+              "totalDiscount": {
+                "type": "number"
+              },
+              "totalCost": {
+                "type": "number"
+              },
+              "grossProfit": {
+                "type": "number"
+              },
+              "date": {
+                "type": "string"
+              },
+              "transactionCount": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "totalTax": {
+                "type": "number"
+              },
+              "netRevenue": {
+                "type": "number"
+              },
+              "itemsSold": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "profitMargin": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "totalRevenue",
+              "totalDiscount",
+              "totalCost",
+              "grossProfit",
+              "date",
+              "transactionCount",
+              "totalTax",
+              "netRevenue",
+              "itemsSold",
+              "profitMargin"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "read",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "customer and financial data",
+    "audit": "request metadata and authorization denials",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce reports.view, return projected result or safe rejection"
+  },
+  "REPORTS_PRODUCTS": {
+    "channel": "reports:products",
+    "useCase": "REPORTS_PRODUCTS",
+    "method": "GET",
+    "path": "/v1/branches/local/reports/products",
+    "permission": "reports.view",
+    "access": "administrator",
+    "input": {
+      "type": "object",
+      "properties": {
+        "start": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[^\\0]*$"
+        },
+        "end": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[^\\0]*$"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "totalRevenue": {
+                "type": "number"
+              },
+              "totalDiscount": {
+                "type": "number"
+              },
+              "totalCost": {
+                "type": "number"
+              },
+              "grossProfit": {
+                "type": "number"
+              },
+              "productId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "productName": {
+                "type": "string"
+              },
+              "categoryName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "totalQuantitySold": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "grossRevenue": {
+                "type": "number"
+              },
+              "profitMargin": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "totalRevenue",
+              "totalDiscount",
+              "totalCost",
+              "grossProfit",
+              "productId",
+              "productName",
+              "categoryName",
+              "totalQuantitySold",
+              "grossRevenue",
+              "profitMargin"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "read",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "customer and financial data",
+    "audit": "request metadata and authorization denials",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce reports.view, return projected result or safe rejection"
+  },
+  "REPORTS_CASHIERS": {
+    "channel": "reports:cashiers",
+    "useCase": "REPORTS_CASHIERS",
+    "method": "GET",
+    "path": "/v1/branches/local/reports/cashiers",
+    "permission": "reports.view",
+    "access": "administrator",
+    "input": {
+      "type": "object",
+      "properties": {
+        "start": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[^\\0]*$"
+        },
+        "end": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[^\\0]*$"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "totalRevenue": {
+                "type": "number"
+              },
+              "totalDiscount": {
+                "type": "number"
+              },
+              "totalCost": {
+                "type": "number"
+              },
+              "grossProfit": {
+                "type": "number"
+              },
+              "userId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "cashierName": {
+                "type": "string"
+              },
+              "transactionCount": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "collectedAmount": {
+                "type": "number"
+              },
+              "outstandingAmount": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "totalRevenue",
+              "totalDiscount",
+              "totalCost",
+              "grossProfit",
+              "userId",
+              "cashierName",
+              "transactionCount",
+              "collectedAmount",
+              "outstandingAmount"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "read",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "customer and financial data",
+    "audit": "request metadata and authorization denials",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce reports.view, return projected result or safe rejection"
+  },
+  "REPORTS_EXPORT_PDF": {
+    "channel": "reports:exportPdf",
+    "useCase": "REPORTS_EXPORT_PDF",
+    "method": "POST",
+    "path": "/v1/branches/local/exports/sales",
+    "permission": "reports.export",
+    "access": "administrator",
+    "input": {
+      "type": "object",
+      "properties": {
+        "start": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[^\\0]*$"
+        },
+        "end": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[^\\0]*$"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "format": {
+              "type": "string",
+              "const": "html"
+            },
+            "name": {
+              "type": "string"
+            },
+            "content": {
+              "type": "string",
+              "maxLength": 32000000
+            },
+            "sales": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "format",
+            "name",
+            "content"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "audited export",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active, 24/min expensive",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "customer and financial data",
+    "audit": "domain audit and request metadata",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce reports.export, return projected result or safe rejection"
+  },
+  "REPORTS_EXPORT_EXCEL": {
+    "channel": "reports:exportExcel",
+    "useCase": "REPORTS_EXPORT_EXCEL",
+    "method": "POST",
+    "path": "/v1/branches/local/exports/workbook",
+    "permission": "reports.export",
+    "access": "administrator",
+    "input": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "format": {
+              "type": "string",
+              "const": "xls"
+            },
+            "name": {
+              "type": "string"
+            },
+            "content": {
+              "type": "string",
+              "maxLength": 32000000
+            },
+            "sales": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "format",
+            "name",
+            "content"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "audited export",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active, 24/min expensive",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "customer and financial data",
+    "audit": "domain audit and request metadata",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce reports.export, return projected result or safe rejection"
+  },
+  "USERS_GET_ALL": {
+    "channel": "users:getAll",
+    "useCase": "USERS_GET_ALL",
+    "method": "GET",
+    "path": "/v1/branches/local/members",
+    "permission": "users.manage",
+    "access": "administrator",
+    "input": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "userId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "username": {
+                "type": "string"
+              },
+              "fullName": {
+                "type": "string"
+              },
+              "roleId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "roleName": {
+                "type": "string",
+                "enum": [
+                  "Admin",
+                  "Cashier"
+                ]
+              },
+              "status": {
+                "type": "string"
+              },
+              "failedLoginAttempts": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "lastLoginAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "createdAt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "userId",
+              "username",
+              "fullName",
+              "roleId",
+              "roleName",
+              "status",
+              "failedLoginAttempts",
+              "createdAt"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "read",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "identity and credentials",
+    "audit": "request metadata and authorization denials",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce users.manage, return projected result or safe rejection"
+  },
+  "USERS_CREATE": {
+    "channel": "users:create",
+    "useCase": "USERS_CREATE",
+    "method": "POST",
+    "path": "/v1/branches/local/members",
+    "permission": "users.manage",
+    "access": "administrator",
+    "input": {
+      "type": "object",
+      "properties": {
+        "username": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50,
+          "pattern": "^[^\\0]*$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[^\\0]*$"
+        },
+        "plainPassword": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[^\\0]*$"
+        },
+        "roleId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        }
+      },
+      "required": [
+        "username",
+        "fullName",
+        "plainPassword",
+        "roleId"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "success"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "atomic command and receipt",
+    "idempotency": "UUID required",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "identity and credentials",
+    "audit": "domain audit and request metadata",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce users.manage, return projected result or safe rejection"
+  },
+  "USERS_UPDATE": {
+    "channel": "users:update",
+    "useCase": "USERS_UPDATE",
+    "method": "PATCH",
+    "path": "/v1/branches/local/members/{id}",
+    "permission": "users.manage",
+    "access": "administrator",
+    "input": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[^\\0]*$"
+        },
+        "roleId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Active",
+            "Inactive"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "fullName",
+        "roleId",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "success"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "atomic command and receipt",
+    "idempotency": "UUID required",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "identity and credentials",
+    "audit": "domain audit and request metadata",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce users.manage, return projected result or safe rejection"
+  },
+  "USERS_UNLOCK": {
+    "channel": "users:unlock",
+    "useCase": "USERS_UNLOCK",
+    "method": "POST",
+    "path": "/v1/branches/local/members/{id}/unlock",
+    "permission": "users.manage",
+    "access": "administrator",
+    "input": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "success"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "atomic command and receipt",
+    "idempotency": "UUID required",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "identity and credentials",
+    "audit": "domain audit and request metadata",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce users.manage, return projected result or safe rejection"
+  },
+  "ROLES_GET_ALL": {
+    "channel": "roles:getAll",
+    "useCase": "ROLES_GET_ALL",
+    "method": "GET",
+    "path": "/v1/branches/local/roles",
+    "permission": "users.manage",
+    "access": "administrator",
+    "input": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "roleId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "roleName": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "roleId",
+              "roleName"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "read",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "store data",
+    "audit": "request metadata and authorization denials",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce users.manage, return projected result or safe rejection"
+  },
+  "AUDIT_GET_LOGS": {
+    "channel": "audit:getLogs",
+    "useCase": "AUDIT_GET_LOGS",
+    "method": "GET",
+    "path": "/v1/branches/local/audit",
+    "permission": "audit.view",
+    "access": "administrator",
+    "input": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        }
+      },
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "auditLogId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "userId": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "action": {
+                "type": "string"
+              },
+              "entityName": {
+                "type": "string"
+              },
+              "entityId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "createdAt": {
+                "type": "string"
+              },
+              "userName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "auditLogId",
+              "userId",
+              "action",
+              "entityName",
+              "entityId",
+              "createdAt",
+              "userName"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "read",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "store data",
+    "audit": "request metadata and authorization denials",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce audit.view, return projected result or safe rejection"
+  },
+  "SETTINGS_GET_ALL": {
+    "channel": "settings:getAll",
+    "useCase": "SETTINGS_GET_ALL",
+    "method": "GET",
+    "path": "/v1/branches/local/policies/store",
+    "permission": "settings.view",
+    "access": "authenticated",
+    "input": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "ShopName": {
+              "type": "string",
+              "maxLength": 500,
+              "pattern": "^[^\\0]*$"
+            },
+            "ShopAddress": {
+              "type": "string",
+              "maxLength": 500,
+              "pattern": "^[^\\0]*$"
+            },
+            "ShopPhone": {
+              "type": "string",
+              "maxLength": 500,
+              "pattern": "^[^\\0]*$"
+            },
+            "ShopEmail": {
+              "type": "string",
+              "maxLength": 500,
+              "pattern": "^[^\\0]*$"
+            },
+            "Currency": {
+              "type": "string",
+              "maxLength": 500,
+              "pattern": "^[^\\0]*$"
+            },
+            "CurrencySymbol": {
+              "type": "string",
+              "maxLength": 500,
+              "pattern": "^[^\\0]*$"
+            },
+            "TaxPercent": {
+              "type": "string",
+              "maxLength": 500,
+              "pattern": "^[^\\0]*$"
+            },
+            "ReceiptHeaderMessage": {
+              "type": "string",
+              "maxLength": 500,
+              "pattern": "^[^\\0]*$"
+            },
+            "ReceiptFooterMessage": {
+              "type": "string",
+              "maxLength": 500,
+              "pattern": "^[^\\0]*$"
+            },
+            "ReceiptShowPhone": {
+              "type": "string",
+              "maxLength": 500,
+              "pattern": "^[^\\0]*$"
+            },
+            "ReceiptShowAddress": {
+              "type": "string",
+              "maxLength": 500,
+              "pattern": "^[^\\0]*$"
+            },
+            "CashierMaxDiscountPercent": {
+              "type": "string",
+              "maxLength": 500,
+              "pattern": "^[^\\0]*$"
+            },
+            "BackupFolderPath": {
+              "type": "string",
+              "maxLength": 500,
+              "pattern": "^[^\\0]*$"
+            },
+            "AutoBackupEnabled": {
+              "type": "string",
+              "maxLength": 500,
+              "pattern": "^[^\\0]*$"
+            },
+            "BackupRetentionDays": {
+              "type": "string",
+              "maxLength": 500,
+              "pattern": "^[^\\0]*$"
+            },
+            "MinimumDataRetentionDays": {
+              "type": "string",
+              "maxLength": 500,
+              "pattern": "^[^\\0]*$"
+            },
+            "LowStockThreshold": {
+              "type": "string",
+              "maxLength": 500,
+              "pattern": "^[^\\0]*$"
+            },
+            "InvoicePrefix": {
+              "type": "string",
+              "maxLength": 500,
+              "pattern": "^[^\\0]*$"
+            },
+            "SessionTimeoutMinutes": {
+              "type": "string",
+              "maxLength": 500,
+              "pattern": "^[^\\0]*$"
+            },
+            "AdminMaxDiscountPercent": {
+              "type": "string",
+              "maxLength": 500,
+              "pattern": "^[^\\0]*$"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "read",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "store data",
+    "audit": "request metadata and authorization denials",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce settings.view, return projected result or safe rejection"
+  },
+  "SETTINGS_SET": {
+    "channel": "settings:set",
+    "useCase": "SETTINGS_SET",
+    "method": "PUT",
+    "path": "/v1/branches/local/policies/store",
+    "permission": "settings.manage",
+    "access": "administrator",
+    "input": {
+      "type": "object",
+      "properties": {
+        "ShopName": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^[^\\0]*$"
+        },
+        "ShopAddress": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^[^\\0]*$"
+        },
+        "ShopPhone": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^[^\\0]*$"
+        },
+        "ShopEmail": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^[^\\0]*$"
+        },
+        "Currency": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^[^\\0]*$"
+        },
+        "CurrencySymbol": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^[^\\0]*$"
+        },
+        "TaxPercent": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^[^\\0]*$"
+        },
+        "ReceiptHeaderMessage": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^[^\\0]*$"
+        },
+        "ReceiptFooterMessage": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^[^\\0]*$"
+        },
+        "ReceiptShowPhone": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^[^\\0]*$"
+        },
+        "ReceiptShowAddress": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^[^\\0]*$"
+        },
+        "CashierMaxDiscountPercent": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^[^\\0]*$"
+        },
+        "BackupFolderPath": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^[^\\0]*$"
+        },
+        "AutoBackupEnabled": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^[^\\0]*$"
+        },
+        "BackupRetentionDays": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^[^\\0]*$"
+        },
+        "MinimumDataRetentionDays": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^[^\\0]*$"
+        },
+        "LowStockThreshold": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^[^\\0]*$"
+        },
+        "InvoicePrefix": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^[^\\0]*$"
+        },
+        "SessionTimeoutMinutes": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^[^\\0]*$"
+        },
+        "AdminMaxDiscountPercent": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^[^\\0]*$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "success"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "atomic command and receipt",
+    "idempotency": "UUID required",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "store data",
+    "audit": "domain audit and request metadata",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce settings.manage, return projected result or safe rejection"
+  },
+  "BACKUP_CREATE": {
+    "channel": "backup:create",
+    "useCase": "BACKUP_CREATE",
+    "method": "POST",
+    "path": "/v1/branches/local/backup-jobs",
+    "permission": "backup.manage",
+    "access": "administrator",
+    "input": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "backupPath": {
+              "type": "string"
+            },
+            "fileSizeBytes": {
+              "type": "number"
+            },
+            "checksumSha256": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "backupPath",
+            "fileSizeBytes",
+            "checksumSha256"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "serialized maintenance and records",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active, 24/min expensive",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "archive identifiers",
+    "audit": "domain audit and request metadata",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce backup.manage, return projected result or safe rejection"
+  },
+  "BACKUP_HISTORY": {
+    "channel": "backup:history",
+    "useCase": "BACKUP_HISTORY",
+    "method": "GET",
+    "path": "/v1/branches/local/backup-jobs",
+    "permission": "backup.manage",
+    "access": "administrator",
+    "input": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "backupPath": {
+                "type": "string"
+              },
+              "fileSizeBytes": {
+                "type": "number"
+              },
+              "checksumSha256": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "backupId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "backupDate": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "isAutomatic": {
+                "type": "boolean"
+              },
+              "verifiedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "lastRestoredAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "backupPath",
+              "fileSizeBytes",
+              "checksumSha256",
+              "backupId",
+              "backupDate",
+              "status",
+              "isAutomatic",
+              "verifiedAt",
+              "lastRestoredAt"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "read",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "archive identifiers",
+    "audit": "request metadata and authorization denials",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce backup.manage, return projected result or safe rejection"
+  },
+  "BACKUP_VERIFY": {
+    "channel": "backup:verify",
+    "useCase": "BACKUP_VERIFY",
+    "method": "POST",
+    "path": "/v1/branches/local/backup-jobs/verify",
+    "permission": "backup.manage",
+    "access": "administrator",
+    "input": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 200,
+          "allOf": [
+            {
+              "pattern": "^[^\\0]*$"
+            },
+            {
+              "pattern": "^[\\w.-]+\\.db$"
+            }
+          ]
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "success"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "serialized maintenance and records",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active, 24/min expensive",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "archive identifiers",
+    "audit": "verification timestamp and request metadata",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce backup.manage, return projected result or safe rejection"
+  },
+  "BACKUP_RESTORE": {
+    "channel": "backup:restore",
+    "useCase": "BACKUP_RESTORE",
+    "method": "LOCAL",
+    "path": null,
+    "permission": "backup.restore",
+    "access": "local maintenance",
+    "input": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 200,
+          "allOf": [
+            {
+              "pattern": "^[^\\0]*$"
+            },
+            {
+              "pattern": "^[\\w.-]+\\.db$"
+            }
+          ]
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "success"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "serialized maintenance and records",
+    "idempotency": "no automatic write retry",
+    "rate": "IPC queue only",
+    "errors": "safe IPC failure",
+    "sensitive": "archive identifiers",
+    "audit": "domain audit and request metadata",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/services.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce backup.restore, return projected result or safe rejection"
+  },
+  "BACKUP_RESTORE_FROM_FILE": {
+    "channel": "backup:restoreFromFile",
+    "useCase": "BACKUP_RESTORE_FROM_FILE",
+    "method": "LOCAL",
+    "path": null,
+    "permission": "backup.restore",
+    "access": "local maintenance",
+    "input": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "pattern": "^[^\\0]*$"
+        }
+      },
+      "required": [
+        "file"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "success"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "serialized maintenance and records",
+    "idempotency": "no automatic write retry",
+    "rate": "IPC queue only",
+    "errors": "safe IPC failure",
+    "sensitive": "archive identifiers",
+    "audit": "domain audit and request metadata",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/services.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce backup.restore, return projected result or safe rejection"
+  },
+  "PRODUCT_BACKUPS_GET": {
+    "channel": "productBackups:getByProduct",
+    "useCase": "PRODUCT_BACKUPS_GET",
+    "method": "GET",
+    "path": "/v1/branches/local/snapshots",
+    "permission": "backup.manage",
+    "access": "administrator",
+    "input": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        }
+      },
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "productBackupId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "productId": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "action": {
+                "type": "string"
+              },
+              "dataPath": {
+                "type": "string"
+              },
+              "createdAt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "productBackupId",
+              "productId",
+              "action",
+              "dataPath",
+              "createdAt"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "read",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "archive identifiers",
+    "audit": "request metadata and authorization denials",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce backup.manage, return projected result or safe rejection"
+  },
+  "PRODUCT_BACKUP_READ": {
+    "channel": "productBackups:readFile",
+    "useCase": "PRODUCT_BACKUP_READ",
+    "method": "LOCAL",
+    "path": null,
+    "permission": "backup.restore",
+    "access": "local maintenance",
+    "input": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 200,
+          "allOf": [
+            {
+              "pattern": "^[^\\0]*$"
+            },
+            {
+              "pattern": "^[\\w.-]+\\.json$"
+            }
+          ]
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {}
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "serialized maintenance and records",
+    "idempotency": "no automatic write retry",
+    "rate": "IPC queue only",
+    "errors": "safe IPC failure",
+    "sensitive": "archive identifiers",
+    "audit": "domain audit and request metadata",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/services.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce backup.restore, return projected result or safe rejection"
+  }
+}

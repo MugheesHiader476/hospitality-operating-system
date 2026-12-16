@@ -10,11 +10,16 @@ const db = 'test_' + id
 const role = 'tester_' + id
 const marker = token()
 const pw = token()
+const runtimePw = token()
+const archivePw = token()
 const mode = process.argv[2]
 const commands = {
   guard: null,
+  api: ['node','tests/api.cjs'],
+  'desktop-api':['node','tests/desktop-api.cjs'],
   services: ['node', 'tests/services.cjs'],
   ui: ['node_modules/.bin/electron', 'tests/ui-smoke.cjs'],
+  'package-api':['node','tests/package-smoke.cjs'],
   package: ['node', 'tests/package-smoke.cjs'],
   upgrade: ['node', 'tests/upgrade.cjs']
 }
@@ -45,16 +50,20 @@ try {
     run('psql',['-Xqw','-h',socket,'-p','5432','-U',admin,'-d','postgres','-v','ON_ERROR_STOP=1'],{
       env:{...env,PGPASSWORD:adminPw},
       input:`CREATE ROLE ${role} LOGIN PASSWORD '${pw}';
+             CREATE ROLE archive_${id} LOGIN NOINHERIT PASSWORD '${archivePw}';
+             CREATE ROLE runtime_${id} LOGIN NOINHERIT PASSWORD '${runtimePw}';
              CREATE DATABASE ${name} OWNER ${role};
              COMMENT ON DATABASE ${name} IS '${comment}';`})
   }
-  Object.assign(env, { POS_ENV:'test', POS_RECOVERY_DB: 'recovery_'+id, POS_PG_HOST:root, POS_PG_PORT:'5432', POS_PG_DB:db,
+  Object.assign(env, { POS_ENV:'test', POS_MODE:'legacy', POS_RECOVERY_DB: 'recovery_'+id, POS_PG_HOST:root, POS_PG_PORT:'5432', POS_PG_DB:db,
     POS_PG_USER:role, POS_PG_PASSWORD:pw, POS_TEST_ID:id, POS_TEST_MARKER:marker, POS_DATA_DIR:root+'/app' })
   for (const change of [{POS_ENV:'production'}, {POS_PG_HOST:'localhost'}, {POS_PG_DB:'postgres'},
     {POS_PG_USER:admin}, {POS_TEST_MARKER:token()}, {POS_PG_PORT:'5433'}, {POS_PG_PASSWORD:''}]) {
     assert.throws(()=>guard({...env,...change}),/refused/)
   }
   guard(env)
+  if (mode==='api') Object.assign(env,{POS_RUNTIME_PASSWORD:runtimePw,POS_ARCHIVE_USER:'archive_'+id,POS_ARCHIVE_PASSWORD:archivePw})
+  if (mode==='api'||mode==='desktop-api'||mode==='package-api') Object.assign(env,{POS_MODE:'api',POS_API_PORT:'0',POS_BOOTSTRAP_SECRET:token()})
   console.log('Verified private socket, database owner and marker. Seven invalid targets refused.')
   if (commands[mode]) {
     const [file,...args] = commands[mode]
@@ -63,7 +72,7 @@ try {
     process.exitCode = child.status ?? 1
   }
 } catch (err) {
-  console.error(err.message.replaceAll(pw,'[redacted]').replaceAll(adminPw,'[redacted]'))
+  console.error(err.message.replaceAll(archivePw,'[redacted]').replaceAll(runtimePw,'[redacted]').replaceAll(pw,'[redacted]').replaceAll(adminPw,'[redacted]'))
   process.exitCode=1
 } finally {
   if (fs.readFileSync(root+'/identity','utf8') !== marker) throw Error('Cleanup refused')

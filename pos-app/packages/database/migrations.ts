@@ -1,3 +1,4 @@
+import {infrastructure,extraRelations} from './v3'
 import { createHash } from 'node:crypto'
 import { withTx, type Db } from './database'
 
@@ -224,7 +225,7 @@ const stabilization = `
   CREATE UNIQUE INDEX pos_barcode ON products(barcode) WHERE barcode IS NOT NULL AND barcode <> '';
   CREATE UNIQUE INDEX pos_active_name ON products(lower(productname),coalesce(lower(brand),'')) WHERE isactive;
 `
-const steps = [baseline + defaults, stabilization]
+const steps = [baseline + defaults, stabilization, infrastructure]
 const tables = [...baseline.matchAll(/CREATE TABLE IF NOT EXISTS (\w+)/g)].map(m => m[1].toLowerCase())
 
 // Compare a pre-ledger installation with the actual expected PostgreSQL catalog,
@@ -255,9 +256,14 @@ async function signature(tx: Pick<Db, "all">, schema: string, names = tables) {
 
 const digests = steps.map(sql => createHash('sha256').update(sql).digest('hex'))
 
-async function schemaHash(tx: Pick<Db, 'all'>) {
-  const catalog = await signature(tx,'public',[...tables,'command_receipts','invoice_counters'])
-  return createHash('sha256').update(catalog).digest('hex')
+async function schemaHash(tx: Pick<Db, 'all'>, version=3) {
+  const catalog = await signature(tx,'public',[...tables,'command_receipts','invoice_counters',...(version===3?extraRelations:[])])
+  const triggers = version===2 ? '' : JSON.stringify(await tx.all(`
+    SELECT c.relname,t.tgname,t.tgenabled,pg_get_triggerdef(t.oid) AS definition, p.prosrc
+    FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_proc p ON t.tgfoid=p.oid
+    WHERE c.relnamespace='public'::regnamespace AND t.tgname IN ('capture_action','capture_stock','capture_payment')
+    ORDER BY t.tgname`))
+  return createHash('sha256').update(catalog+triggers).digest('hex')
 }
 
 export async function verifyInstalledSchema(tx: Pick<Db,'all'>) {
@@ -267,7 +273,8 @@ export async function verifyInstalledSchema(tx: Pick<Db,'all'>) {
     throw new Error('Installed schema drift detected')
 }
 
-export async function runMigrations() {
+export async function runMigrations(target=3) {
+  if (target!==3 && !(target===2 && process.env.POS_ENV==='test')) throw new Error('Unsupported migration target')
   await withTx(async tx => {
     await tx.get('SELECT pg_advisory_xact_lock(146008,1)')
     await tx.run('SET LOCAL search_path TO public')
@@ -301,7 +308,26 @@ export async function runMigrations() {
       await tx.run('INSERT INTO schema_migrations(version,checksum) VALUES(2,$1)',[digests[1]])
     }
     if (history.length < 2)
-      await tx.run('UPDATE schema_migrations SET schema_hash=$1 WHERE version=2',[await schemaHash(tx)])
-    else await verifyInstalledSchema(tx)
+      await tx.run('UPDATE schema_migrations SET schema_hash=$1 WHERE version=2',[await schemaHash(tx,2)])
+    if (history.length===2 && history[1].schema_hash!==await schemaHash(tx,2)) throw new Error('Phase 1 schema drift')
+    if (target===2 && history.length<=2) return
+    if (history.length<3) {
+      await tx.run(infrastructure)
+      await tx.run('INSERT INTO schema_migrations(version,checksum,schema_hash) VALUES(3,$1,$2)',[digests[2],await schemaHash(tx)])
+    }
+    await verifyInstalledSchema(tx)
+  })
+}
+
+// Persistent election. No automatic mode change on outage or restart.
+export async function claimAuthority(mode:'legacy'|'api') {
+  await withTx(async tx=>{
+    const row=await tx.get("SELECT writer FROM pos_authority WHERE scope='local'")
+    if (!row) throw new Error('Missing authority')
+    if (!row.writer) {
+      await tx.run("UPDATE pos_authority SET writer=$1 WHERE scope='local' AND writer IS NULL",[mode])
+    }
+    if ((await tx.get("SELECT writer FROM pos_authority WHERE scope='local'"))?.writer!==mode)
+      throw new Error('This installation belongs to another writer mode')
   })
 }

@@ -1,0 +1,23 @@
+import {routes, type Operation} from '../contracts/routes'
+import {denied,expired} from '../contracts/problems'
+import type {Context} from '../database/context'
+import type {UserRole} from '../../shared/types'
+
+const cashier=['self','products.view','sales.create','sales.view','settings.view']
+const admin=[...cashier,'products.create','products.edit','sales.all','sales.void','stock.view','stock.adjust',
+  'accounts.view','accounts.repay','reports.view','reports.export','users.manage','audit.view','settings.manage',
+  'backup.manage','backup.restore']
+export function permissions(role?: UserRole) {
+  return role==='Admin'?[...new Set(admin)]:role==='Cashier'?[...cashier]:[]
+}
+export function authorize(context:Context,op:Operation) {
+  const {permission,method}=routes[op]
+  if (context.scope!=='local' || (method==='LOCAL' && context.source!=='legacy')) throw denied()
+  if (permission==='public') return
+  if (permission==='bootstrap') {
+    if (!context.grants.includes('bootstrap')) throw denied()
+    return
+  }
+  if (!context.actor || !context.sessionId || context.actor.status!=='Active') throw expired()
+  if (!context.grants.includes(permission) || !permissions(context.actor.roleName).includes(permission)) throw denied()
+}

@@ -8,6 +8,7 @@ async function invoke(channel: string, ...args: unknown[]) {
   return result
 }
 
+ipcRenderer.on('pos:refresh',(_event,detail)=>window.dispatchEvent(new CustomEvent('pos:refresh',{detail})))
 export const api = {
   // Auth
   getSessionStatus: () => invoke(IPC.AUTH_SESSION_STATUS),

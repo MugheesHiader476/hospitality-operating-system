@@ -1,4 +1,8 @@
 require('./guard.cjs')()
+// No database settings survive the mandatory identity probe in API mode.
+if (process.env.POS_MODE==='api') {
+  for (const key of Object.keys(process.env)) if (key.startsWith('POS_PG_') || key==='POS_RECOVERY_DB') delete process.env[key]
+}
 const secret = require('node:crypto').randomUUID()
 const replacement = require('node:crypto').randomUUID()
 // Launch the packaged renderer with real preload, IPC, services and a temporary DB.
@@ -168,7 +172,7 @@ async function run(window) {
   console.log('PASS: Linux window, setup/login, all navigation screens, product selection, checkout, real IPC/PostgreSQL, password change, users, repayment, receipt/report PDF, workbook and backup.')
   for(const file of fs.readdirSync(path.join(temp,'Logs'))) {
     const log=fs.readFileSync(path.join(temp,'Logs',file),'utf8')
-    for(const input of [secret,replacement,process.env.POS_PG_PASSWORD,'UI Customer','03001234567']) assert.ok(!log.includes(input),'Unexpected sensitive log field')
+    for(const input of [secret,replacement,process.env.POS_PG_PASSWORD,'UI Customer','03001234567'].filter(Boolean)) assert.ok(!log.includes(input),'Unexpected sensitive log field')
   }
   clearTimeout(deadline)
   app.quit()

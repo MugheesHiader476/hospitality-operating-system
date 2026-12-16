@@ -107,7 +107,6 @@ export const authService = {
         await tx.get('SELECT pg_advisory_xact_lock(146008,2)')
         if (await hasAdminUser()) throw new PublicError('Initial setup is already complete.')
 
-        await tx.run("INSERT INTO Roles (RoleName) VALUES ('Admin') ON CONFLICT (RoleName) DO NOTHING")
         const role = await tx.get("SELECT RoleID FROM Roles WHERE RoleName = 'Admin'") as { roleid: number } | undefined
         if (!role) throw new PublicError('Admin role could not be prepared.')
 

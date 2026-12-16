@@ -3,8 +3,6 @@ import { all, get, withTx } from '../database/database'
 import { logger } from '../utils/logger'
 import { publicErrorMessage } from '../utils/safeErrors'
 import type { DashboardData } from '../../shared/types'
-import { BrowserWindow, dialog } from 'electron'
-import fs from 'fs'
 
 // Preserve line-specific discounts. Allocate invoice-level cents by differences
 // of cumulative rounded shares, so the final line closes the invoice exactly.
@@ -155,7 +153,7 @@ function renderTable(headers: string[], rows: unknown[][]) {
   `
 }
 
-function buildSalesReportHtml(report: {
+export type SalesReport = {
   startDate: string
   endDate: string
   generatedAt: string
@@ -166,7 +164,9 @@ function buildSalesReportHtml(report: {
   cashiers: any[]
   payments: any[]
   sales: any[]
-}) {
+}
+export type PdfRenderer=(report:SalesReport)=>Promise<Buffer>
+function buildSalesReportHtml(report:SalesReport) {
   const shopName = report.settings.ShopName || 'SecureStore POS'
   const shopAddress = report.settings.ShopAddress || ''
   const shopPhone = report.settings.ShopPhone || ''
@@ -491,7 +491,7 @@ export const reportService = {
     }
   },
 
-  exportDataExcel: async (parentWindow?: BrowserWindow | null) => {
+  exportDataExcel: async () => {
     try {
       const generatedAt = new Date().toLocaleString()
 
@@ -917,39 +917,16 @@ export const reportService = {
         return {sheets,salesSummary}
       })
 
-      const saveDialogOptions = {
-        title: 'Save Excel Data Export',
-        defaultPath: excelExportFileName(),
-        filters: [{ name: 'Excel workbook', extensions: ['xls'] }]
-      }
-      const saveResult = parentWindow
-        ? await dialog.showSaveDialog(parentWindow, saveDialogOptions)
-        : await dialog.showSaveDialog(saveDialogOptions)
-
-      if (saveResult.canceled || !saveResult.filePath) {
-        return { success: false, message: 'Excel export cancelled.' }
-      }
-
-      const workbook = buildExcelWorkbook(sheets)
-      fs.writeFileSync(saveResult.filePath, workbook, {encoding:'utf8',mode:0o600})
-
-      return {
-        success: true,
-        message: 'Excel data export saved successfully.',
-        data: {
-          filePath: saveResult.filePath,
-          sheets: sheets.length,
-          sales: salesSummary.transactionCount
-        }
-      }
+      return {success:true,message:'Workbook generated.',data:{
+        format:'xls',name:excelExportFileName(),content:buildExcelWorkbook(sheets),sales:salesSummary.transactionCount
+      }}
     } catch (error: any) {
       logger.error('Failed to export Excel data')
       return { success: false, message: publicErrorMessage(error, 'Could not export the Excel data file.') }
     }
   },
 
-  exportSalesPdf: async (startDate: string, endDate: string, parentWindow?: BrowserWindow | null) => {
-    let reportWindow: BrowserWindow | null = null
+  exportSalesPdf: async (startDate: string, endDate: string,render?:PdfRenderer) => {
 
     try {
       if (!validDate(startDate) || !validDate(endDate)) {
@@ -1054,19 +1031,7 @@ export const reportService = {
         return {settings,summary,daily,products,cashiers,payments,sales}
       })
 
-      const saveDialogOptions = {
-        title: 'Save Sales Report PDF',
-        defaultPath: reportFileName(startDate, endDate),
-        filters: [{ name: 'PDF document', extensions: ['pdf'] }]
-      }
-      const saveResult = parentWindow
-        ? await dialog.showSaveDialog(parentWindow, saveDialogOptions)
-        : await dialog.showSaveDialog(saveDialogOptions)
-      if (saveResult.canceled || !saveResult.filePath) {
-        return { success: false, message: 'Report export cancelled.' }
-      }
-
-      const html = buildSalesReportHtml({
+      const report = {
         startDate,
         endDate,
         generatedAt: new Date().toLocaleString(),
@@ -1077,43 +1042,15 @@ export const reportService = {
         cashiers,
         payments,
         sales
-      })
-
-      reportWindow = new BrowserWindow({
-        show: false,
-        webPreferences: {
-          sandbox: true,
-          nodeIntegration: false,
-          contextIsolation: true
-        }
-      })
-      await reportWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`)
-      const pdf = await reportWindow.webContents.printToPDF({
-        printBackground: true,
-        pageSize: 'A4',
-        margins: {
-          top: 0.35,
-          bottom: 0.35,
-          left: 0.35,
-          right: 0.35
-        }
-      })
-      fs.writeFileSync(saveResult.filePath, pdf, {mode:0o600})
-
-      return {
-        success: true,
-        message: 'Sales report PDF saved successfully.',
-        data: {
-          filePath: saveResult.filePath,
-          transactionCount: summary.transactionCount,
-          netRevenue: summary.netRevenue
-        }
       }
+      return {success:true,message:'Print document generated.',data:{
+        format:render?'pdf':'html',name:reportFileName(startDate,endDate),
+        content:render?(await render(report)).toString('base64'):buildSalesReportHtml(report)
+      }}
     } catch (error: any) {
       logger.error('Failed to export sales PDF')
       return { success: false, message: publicErrorMessage(error, 'Could not export the sales report.') }
-    } finally {
-      reportWindow?.close()
+
     }
   }
 }

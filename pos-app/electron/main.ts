@@ -1,16 +1,15 @@
 import './config'
+import { ApiClient,type Transport } from '../packages/api-client/client'
 import { app, BrowserWindow, dialog } from 'electron'
 import path from 'path'
-import { closeDb, initDb } from './database/database'
-import { runMigrations } from './database/migrations'
 import { registerIpcHandlers } from './ipc/handlers'
 import { logger } from './utils/logger'
 import { isAllowedRendererUrl } from './security/renderer'
-import { backupService } from './services/backupService'
 
 app.commandLine.appendSwitch('disable-dev-shm-usage')
 app.disableHardwareAcceleration()
 
+let transport:Transport | undefined
 let mainWindow: BrowserWindow | null = null
 const hasSingleInstanceLock = app.requestSingleInstanceLock()
 
@@ -28,15 +27,17 @@ app.on('second-instance', () => {
 async function bootstrap() {
   logger.info('Bootstrapping application...')
 
-  // 1. Initialise Database
-  initDb()
-  await runMigrations()
-  if (process.env.POS_ENV !== 'production' || process.env.POS_MIGRATE === 'yes') {
-    await (await import('./database/seeder')).seedDatabase()
-  }
-
-  // 2. Register IPC Handlers
-  backupService.startAutoBackupScheduler()
+  if (process.env.POS_MODE==='api') {
+    if (Object.keys(process.env).some(k=>k.startsWith('POS_PG_') || k.startsWith('POS_ARCHIVE_') || k.startsWith('POS_INITIAL_') || k==='PGPASSWORD' || k==='DATABASE_URL'))
+      throw new Error('Remove database credentials from the desktop process')
+    const client=new ApiClient(process.env.POS_API_URL??'',process.env.POS_BOOTSTRAP_SECRET)
+    delete process.env.POS_BOOTSTRAP_SECRET
+    await client.ready()
+    client.subscribe(snapshot=>mainWindow?.webContents.send('pos:refresh',snapshot))
+    transport=client
+  } else if (process.env.POS_MODE==='legacy') {
+    transport=await (await import('./security/session')).legacy(app.getPath('userData'))
+  } else throw new Error('Explicit desktop mode required')
 
   // 3. Create Browser Window
   mainWindow = new BrowserWindow({
@@ -56,7 +57,7 @@ async function bootstrap() {
   // Prevent title from changing to generic text
   mainWindow.setTitle('SecureStore POS')
 
-  registerIpcHandlers(mainWindow)
+  registerIpcHandlers(mainWindow,transport)
   logger.info('IPC handlers registered.')
   mainWindow.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false))
   mainWindow.webContents.session.setPermissionCheckHandler(() => false)
@@ -99,7 +100,7 @@ async function bootstrap() {
 if (hasSingleInstanceLock) {
   app.whenReady().then(bootstrap).catch(() => {
     logger.error('Failed to bootstrap app')
-    dialog.showErrorBox('SecureStore POS could not start', 'Check the application Logs folder in your data directory. Verify configuration and file permissions, then try again.')
+    dialog.showErrorBox('SecureStore POS could not start', 'Check the operating mode, local API readiness and version, configuration and file permissions. No database fallback was attempted.')
     app.exit(1)
   })
 }
@@ -114,14 +115,8 @@ app.on('before-quit', (event) => {
   if (closed) return
   event.preventDefault()
   if (closing) return
-  if (backupService.isBusy()) {
-    backupService.stopAutoBackupScheduler()
-    setTimeout(() => app.quit(), 100)
-    return
-  }
-  backupService.stopAutoBackupScheduler()
   closing = true
-  void closeDb().catch(() => logger.error('Pool shutdown failed')).finally(() => {
+  void (transport?.close()??Promise.resolve()).catch(() => logger.error('Pool shutdown failed')).finally(() => {
     closed = true
     app.quit()
   })

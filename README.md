@@ -13,8 +13,8 @@ users, backups and audit logs, with a dedicated PostgreSQL database.
 - **Checkout:** product search with autocomplete, cart, customer details and receipt preview.
 - **Inventory:** products, stock reduced on each sale, and an inventory transaction log.
 - **Reports:** sales reports and charts.
-- **Users and security:** user management, bcrypt password hashing and sessions. The UI reaches the
-  backend only through Electron's secure preload bridge (`window.api`), never through HTTP.
+- **Users and security:** user management, bcrypt password hashing and sessions. The renderer uses the restricted
+  `window.api` bridge. In API mode Electron main connects to the local NestJS server.
 - **Backups and audit:** database backups and an audit trail of critical actions.
 
 ## Repository layout
@@ -34,9 +34,14 @@ Read [the desktop guide](pos-app/README.md) for configuration, test isolation an
 ```bash
 cd pos-app
 npm ci --ignore-scripts --no-audit --no-fund
+npm ci --prefix services/core-api --ignore-scripts --no-audit --no-fund
 node node_modules/electron/install.js
 npm run typecheck
 npm test
 npm run test:ui
 npm run test:package
+npm run test:package-api
+npm run test:boundaries
+npm run test:api
+npm run test:desktop-api
 ```

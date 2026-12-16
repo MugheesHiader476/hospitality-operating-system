@@ -1,4 +1,6 @@
 import pg from 'pg'
+import {execution,transactionTimes} from './context'
+import { PublicError } from '../utils/safeErrors'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { logger } from '../utils/logger'
 
@@ -14,7 +16,7 @@ export function configuration(env = process.env) {
     throw new Error('Use a dedicated PostgreSQL account and a strong production secret.')
   if (mode === 'test' && (!/^[a-f0-9]{24}$/.test(env.POS_TEST_ID || '') ||
       host !== '/tmp/sspg-' + env.POS_TEST_ID || database !== 'test_' + env.POS_TEST_ID ||
-      user !== 'tester_' + env.POS_TEST_ID || port !== 5432 || !env.POS_TEST_MARKER))
+      user !== (env.POS_PREPARED==='yes'?'runtime_':'tester_') + env.POS_TEST_ID || port !== 5432 || !env.POS_TEST_MARKER))
     throw new Error('Unsafe test configuration.')
   const remote = !host.startsWith('/') && !['localhost','127.0.0.1','::1'].includes(host)
   return { host, port, database, user, password, ssl: remote ? { rejectUnauthorized: true } : false }
@@ -96,11 +98,39 @@ export const run: Db['run'] = (...args) => (scope.getStore() ?? outside).run(...
 export async function withTx<T>(work: (tx: Db) => Promise<T>): Promise<T> {
   if (scope.getStore()) throw new Error('Nested transaction not allowed')
   const client = await getDb().connect()
+  const started=performance.now()
   let broken = false
   try {
     await client.query('BEGIN')
     const tx = executor((sql,params) => client.query(sql,params))
-    const result = await scope.run(tx, () => work(tx))
+    const context=execution.getStore()
+    if (context && (context.operationId || context.write)) {
+      await tx.get("SELECT set_config('pos.actor',$1,true),set_config('pos.correlation',$2,true),set_config('pos.source',$3,true)",
+        [String(context.actor?.userId ?? ''),context.correlation,context.source])
+      if (context.receipt?.kind==='USERS_UPDATE') await tx.get('SELECT pg_advisory_xact_lock(146008,2)')
+      if (context.actor && context.sessionId) {
+        const actor=await tx.get(`SELECT 1 FROM users u JOIN pos_sessions s USING(userid)
+          WHERE u.userid=$1 AND u.status='Active' AND u.auth_version=s.auth_version AND s.id=$2
+          AND s.revoked_at IS NULL AND least(s.deadline,s.expires_at)>now() FOR SHARE OF u,s`,
+          [context.actor.userId,context.sessionId])
+        if (!actor) throw new PublicError('Please sign in again.')
+      }
+    }
+    // Administrative mutations return a simple success acknowledgement. Cache that
+    // acknowledgement in the same transaction. Financial commands store richer results.
+    const receipt=context?.receipt
+    let duplicate=false
+    if (receipt && context?.actor) {
+      await tx.get('SELECT pg_advisory_xact_lock(hashtextextended($1,1))',[context.operationId])
+      const previous=await tx.get('SELECT actor,kind,digest FROM command_receipts WHERE operation_id=$1',[context.operationId])
+      if (previous && (previous.actor!==context.actor.userId || previous.kind!==receipt.kind || previous.digest!==receipt.digest))
+        throw new PublicError('Operation ID already used with different details.')
+      duplicate=!!previous
+    }
+    const result = duplicate ? undefined as T : await scope.run(tx, () => work(tx))
+    if (receipt && context?.actor && !duplicate)
+      await tx.run(`INSERT INTO command_receipts(operation_id,actor,kind,digest,outcome) VALUES($1,$2,$3,$4,'null')`,
+        [context.operationId,context.actor.userId,receipt.kind,receipt.digest])
     const commit = await client.query('COMMIT')
     if (commit.command !== 'COMMIT') throw new Error('Transaction was aborted')
     return result
@@ -109,5 +139,7 @@ export async function withTx<T>(work: (tx: Db) => Promise<T>): Promise<T> {
     throw error
   } finally {
     client.release(broken)
+    transactionTimes.push(performance.now()-started)
+    if (transactionTimes.length>2048) transactionTimes.shift()
   }
 }

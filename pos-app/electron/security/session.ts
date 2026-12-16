@@ -1,52 +1,39 @@
-import type { User, UserRole } from '../../shared/types'
-import { get } from '../database/database'
-import { PublicError } from '../utils/safeErrors'
+import {Application} from '../../packages/pos-core/application'
+import type {Transport} from '../../packages/api-client/client'
+import type {Input,Output,Operation} from '../../packages/contracts/routes'
+import {initDb,closeDb} from '../../packages/database/database'
+import {claimAuthority,runMigrations} from '../../packages/database/migrations'
+import {seedDatabase} from '../../packages/database/seeder'
+import {backupService} from '../../packages/pos-core/backupService'
+import {configureRuntime} from '../../packages/infrastructure/runtime'
+import {logger} from '../utils/logger'
 
-type Session = {
-  user: User
-  expiresAt: number
-  authVersion: number
-  timeoutMs: number
-}
-
-let currentSession: Session | null = null
-
-export function startSession(user: User, timeoutMinutes = 30, authVersion = 1) {
-  const timeoutMs = Math.max(5, Math.min(timeoutMinutes, 480)) * 60 * 1000
-  currentSession = {
-    user, authVersion,
-    timeoutMs,
-    expiresAt: Date.now() + timeoutMs
+export class LegacyClient implements Transport {
+  readonly mode='legacy'
+  private readonly core=new Application()
+  private token?:string
+  async call<K extends Operation>(op:K,input:Input<K>,key?:string):Promise<Output<K>> {
+    const ctx=await this.core.context(op,{source:'legacy',token:this.token})
+    const {body,token}=await this.core.execute(op,input,ctx,key)
+    if (token) this.token=token
+    if (op==='AUTH_LOGOUT'||op==='AUTH_CHANGE_PASSWORD'||op.startsWith('BACKUP_RESTORE')) this.token=undefined
+    return body as Output<K>
+  }
+  async close(){
+    backupService.stopAutoBackupScheduler()
+    while (backupService.isBusy()) await new Promise(r=>setTimeout(r,100))
+    if(this.token) await this.call('AUTH_LOGOUT',{}).catch(()=>{})
+    await closeDb()
   }
 }
-
-export function endSession() {
-  currentSession = null
-}
-
-export async function requireSession(touch = true): Promise<User> {
-  if (!currentSession) throw new PublicError('Please sign in again.')
-  if (Date.now() > currentSession.expiresAt) {
-    endSession()
-    throw new PublicError('Your session expired. Please sign in again.')
-  }
-
-  const account = await get(
-    'SELECT u.auth_version, u.status AS status, u.roleid AS roleid, r.rolename AS rolename FROM users u JOIN roles r ON u.roleid = r.roleid WHERE u.userid = $1',
-    [currentSession.user.userId]
-  ) as { auth_version: number; status: string; roleid: number; rolename: UserRole } | undefined
-  if (!account || account.auth_version !== currentSession.authVersion || account.status !== 'Active' || Number(account.roleid) !== Number(currentSession.user.roleId)) {
-    endSession()
-    throw new PublicError('Your account changed. Please sign in again.')
-  }
-  if (touch) currentSession.expiresAt = Date.now() + currentSession.timeoutMs
-  return currentSession.user
-}
-
-export async function requireRole(allowedRoles: UserRole[]): Promise<User> {
-  const user = await requireSession()
-  if (!user.roleName || !allowedRoles.includes(user.roleName)) {
-    throw new PublicError('You do not have permission to perform this action.')
-  }
-  return user
+export async function legacy(directory:string) {
+  if (process.env.POS_MODE!=='legacy'||process.env.POS_ENV==='production')
+    throw new Error('Legacy mode is for isolated compatibility verification only')
+  configureRuntime(directory,logger)
+  initDb()
+  await runMigrations()
+  await claimAuthority('legacy')
+  await seedDatabase()
+  backupService.startAutoBackupScheduler()
+  return new LegacyClient()
 }

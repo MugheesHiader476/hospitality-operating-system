@@ -53,14 +53,13 @@ export const userService = {
         return { success: false, message: passwordError(plainPassword)! }
       }
 
-      const existing = await get('SELECT 1 FROM Users WHERE lower(Username) = lower($1)', [username])
-      if (existing) return { success: false, message: 'Username already exists' }
-
       const role = await get("SELECT RoleName AS \"roleName\" FROM Roles WHERE RoleID = $1 AND RoleName IN ('Admin', 'Cashier')", [req.roleId])
       if (!role) return { success: false, message: 'Only Admin and Cashier users can be created.' }
 
       const hash = await bcrypt.hash(plainPassword, BCRYPT_ROUNDS)
       await withTx(async (tx: Db) => {
+        const existing = await tx.get('SELECT 1 FROM users WHERE lower(username)=lower($1)',[username])
+        if (existing) throw new PublicError('Username already exists.')
         const info = await tx.run(
           `INSERT INTO Users (Username, PasswordHash, FullName, RoleID, Status) VALUES ($1, $2, $3, $4, 'Active') RETURNING UserID`,
           [username, hash, fullName, req.roleId]
@@ -118,7 +117,7 @@ export const userService = {
         await auditService.log('USER_UNLOCKED', 'User', `Unlocked user ID ${userId}`, adminId, userId.toString(), tx)
         return update.rows[0].username
       })
-      clearLoginFailures(username)
+      if (username) clearLoginFailures(username)
       return { success: true, message: 'User unlocked successfully' }
     } catch (error: any) {
       return { success: false, message: publicErrorMessage(error) }

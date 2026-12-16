@@ -14,19 +14,20 @@ Module._load = function(name,...args) {
   return original.call(this,name,...args)
 }
 const load = name => require('../.test-build/electron/'+name)
-const db = load('database/database')
+const pkg=name=>load('../packages/'+name)
+const db = pkg('database/database')
 load('utils/logger').logger.silent = true
-const migrate = load('database/migrations').runMigrations
-const seed = load('database/seeder').seedDatabase
+const migrate = pkg('database/migrations').runMigrations
+const seed = pkg('database/seeder').seedDatabase
 const services = {}
 for (const name of ['user','auth','stock','sale','debt','settings','backup','report','audit','product'])
-  services[name]=load('services/'+name+'Service')[name+'Service']
+  services[name]=pkg('pos-core/'+name+'Service')[name+'Service']
 const session=load('security/session')
 const {IPC}=require('../.test-build/shared/types')
 const security=load('security/renderer')
 frame.url=require('node:url').pathToFileURL(require('node:path').resolve('.test-build/electron/renderer/index.html')).href
 assert.ok(security.isAllowedRendererUrl(frame.url))
-load('ipc/handlers').registerIpcHandlers(window)
+load('ipc/handlers').registerIpcHandlers(window,new session.LegacyClient())
 const invoke=(key,...args)=>routes.get(IPC[key])({sender:window.webContents,senderFrame:frame},...args)
 const ok = r => {assert.equal(r.success,true,r.message);return r.data}
 const fail = r => assert.equal(r.success,false)
