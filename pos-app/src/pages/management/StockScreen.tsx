@@ -4,7 +4,7 @@ import type { Product } from '../../../shared/types'
 
 import { useAsyncAction, Notice, unwrap, isSuccess, StatCard, NoticeBar, moneyTone, compactMoney, stockCostOf, stockRetailValueOf, stockProfitPotentialOf } from './shared'
 
-export function StockScreen({ userId }: { userId: number }) {
+export function StockScreen({userId,adjustAllowed,editAllowed,snapshots}:{userId:number;adjustAllowed:boolean;editAllowed:boolean;snapshots:boolean}) {
   const [products, setProducts] = useState<Product[]>([])
   const [selectedProductId, setSelectedProductId] = useState<number | ''>('')
   const [quantityChange, setQuantityChange] = useState(0)
@@ -86,6 +86,7 @@ export function StockScreen({ userId }: { userId: number }) {
       tone: isSuccess(response) ? 'success' : 'error',
       text: response?.message || 'Stock adjustment completed.'
     })
+    if(isSuccess(response))window.dispatchEvent(new Event('pos:form-saved'))
     if (!isSuccess(response)) return
     intent.current = null
     setQuantityChange(0)
@@ -130,7 +131,7 @@ export function StockScreen({ userId }: { userId: number }) {
   }
 
   return (
-    <section className="flex h-full min-h-0 flex-col gap-4 p-4">
+    <section data-edit className="flex h-full min-h-0 flex-col gap-4 p-4">
       <div className="grid grid-cols-5 gap-4">
         <StatCard label="All SKUs" value={products.length} icon={Boxes} />
         <StatCard label="Active Units" value={stockSummary.units} icon={TrendingDown} tone="cyan" />
@@ -146,9 +147,9 @@ export function StockScreen({ userId }: { userId: number }) {
               <h2 className="text-xl font-semibold">Stock Levels</h2>
               <p className="text-sm font-bold text-slate-500">{inactiveProducts.length} inactive SKU{inactiveProducts.length === 1 ? '' : 's'} hidden from checkout</p>
             </div>
-            <input className="h-11 w-80 rounded-xl border border-slate-200 bg-slate-50 px-4" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search stock..." />
+            <input className="h-11 w-80 rounded-xl border border-slate-200 bg-slate-50 px-4" value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Search stock..." placeholder="Search stock..." />
           </div>
-          <div className="h-full overflow-auto">
+          <div tabIndex={0} className="h-full overflow-auto">
             <table className="w-full min-w-[980px] text-left text-sm">
               <thead className="sticky top-0 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                 <tr>
@@ -169,7 +170,7 @@ export function StockScreen({ userId }: { userId: number }) {
                     className={`cursor-pointer hover:bg-cyan-50 ${selectedProductId === product.productId ? 'bg-cyan-50' : ''} ${!product.isActive ? 'text-slate-400' : ''}`}
                   >
                     <td className="px-4 py-3">
-                      <p className="font-semibold">{product.productName}</p>
+                      <button className="link" aria-pressed={selectedProductId===product.productId} onClick={()=>setSelectedProductId(product.productId)}>{product.productName}</button>
                       <p className="text-xs text-slate-500">{product.categoryName}{product.brand ? ` · ${product.brand}` : ''}{!product.isActive ? ' · hidden from checkout' : ''}</p>
                     </td>
                     <td className="px-4 py-3 text-right font-semibold">{product.stockQuantity}</td>
@@ -191,10 +192,11 @@ export function StockScreen({ userId }: { userId: number }) {
         <div className="rounded-xl border border-white bg-white p-5 shadow-sm">
           <h3 className="mb-4 flex items-center gap-2 text-lg font-semibold"><Wrench className="h-5 w-5 text-indigo-600" />Stock Adjustment</h3>
           <div className="grid gap-3">
-            <select className="h-11 rounded-xl border border-slate-200 px-3" value={selectedProductId} onChange={(event) => setSelectedProductId(event.target.value ? Number(event.target.value) : '')}>
+            <select aria-label="Stock product" className="h-11 rounded-xl border border-slate-200 px-3" value={selectedProductId} onChange={(event) => setSelectedProductId(event.target.value ? Number(event.target.value) : '')}>
               <option value="">Choose product</option>
               {products.map((product) => <option key={product.productId} value={product.productId}>{product.productName}{product.isActive ? '' : ' (inactive)'}</option>)}
             </select>
+            {selected&&<StockHistory key={selected.productId} product={selected.productId} snapshots={snapshots}/>}
             {selected && (
               <div className="rounded-xl bg-slate-50 p-3 text-sm font-bold text-slate-600">
                 <div className="flex items-start justify-between gap-3">
@@ -224,8 +226,8 @@ export function StockScreen({ userId }: { userId: number }) {
                 </div>
               </div>
             )}
-            <input className="h-11 rounded-xl border border-slate-200 px-3 disabled:bg-slate-100 disabled:text-slate-400" type="number" value={quantityChange} onChange={(event) => setQuantityChange(Number(event.target.value))} placeholder="+10 or -3" disabled={busy || !selected || !selected.isActive} />
-            <textarea className="min-h-24 rounded-xl border border-slate-200 p-3 disabled:bg-slate-100 disabled:text-slate-400" value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Reason is required for audit log..." disabled={busy || !selected || !selected.isActive} />
+{adjustAllowed&&<>            <input className="h-11 rounded-xl border border-slate-200 px-3" type="number" value={quantityChange} onChange={(event) => setQuantityChange(Number(event.target.value))} aria-label="Quantity change" placeholder="+10 or -3" disabled={busy || !selected || !selected.isActive} />
+            <textarea className="min-h-24 rounded-xl border border-slate-200 p-3" value={reason} onChange={(event) => setReason(event.target.value)} aria-label="Adjustment reason" placeholder="Reason is required for audit log..." disabled={busy || !selected || !selected.isActive} />
             {adjustmentPreview && (
               <div className={`rounded-xl border p-3 text-sm font-bold ${adjustmentPreview.nextStock < 0 ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-cyan-200 bg-cyan-50 text-slate-700'}`}>
                 <div className="flex justify-between gap-3"><span>New stock</span><strong>{adjustmentPreview.nextStock}</strong></div>
@@ -233,11 +235,11 @@ export function StockScreen({ userId }: { userId: number }) {
                 <div className="flex justify-between gap-3"><span>New stock cost</span><strong>{compactMoney(adjustmentPreview.nextCost)}</strong></div>
               </div>
             )}
-            <button onClick={() => { void run(adjust) }} disabled={busy || !selected || !selected.isActive} className="h-11 rounded-xl bg-indigo-600 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40">Apply Adjustment</button>
-            <div className="grid grid-cols-2 gap-2">
+            <button onClick={() => { void run(adjust) }} disabled={busy || !selected || !selected.isActive} className="h-11 rounded-xl bg-indigo-600 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40">Apply Adjustment</button></>}
+{editAllowed&&<>            <div className="grid grid-cols-2 gap-2">
               <button onClick={() => { void run(activateSelected) }} disabled={busy || !selected || selected.isActive} className="h-11 rounded-xl border border-emerald-200 bg-emerald-50 font-semibold text-emerald-700 disabled:cursor-not-allowed disabled:opacity-40">Activate</button>
               <button onClick={() => { void run(deactivateSelected) }} disabled={busy || !selected || !selected.isActive} className="h-11 rounded-xl border border-rose-200 bg-rose-50 font-semibold text-rose-700 disabled:cursor-not-allowed disabled:opacity-40">Deactivate</button>
-            </div>
+            </div></>}
           </div>
         </div>
       </div>
@@ -245,3 +247,22 @@ export function StockScreen({ userId }: { userId: number }) {
   )
 }
 
+
+import {Button,Dialog,DataGrid} from '../../design/primitives'
+function StockHistory({product,snapshots}:{product:number;snapshots:boolean}){
+  const [open,show]=useState(false)
+  const [list,set]=useState<any[]>([])
+  const [message,status]=useState('')
+  async function fetchRows(){
+    show(true);status('Loading history…')
+    try{
+      const movements=unwrap<any[]>(await window.api?.getStockHistory?.(product),[])
+      const revisions=snapshots?unwrap<any[]>(await window.api?.getProductBackups?.(product),[]):[]
+      set([...movements.map(m=>[m.createdAt,m.transactionType,m.quantityChange,m.newStock,m.reason||'—']),
+        ...revisions.map(r=>[r.createdAt,'Snapshot · '+r.action,'—','—','—'])].sort((a,b)=>String(b[0]).localeCompare(a[0])))
+      status('')
+    }catch{status('History unavailable. Check access and try again.')}
+  }
+  return <><Button variant="quiet" onClick={()=>void fetchRows()}>View history</Button>
+  {open&&<Dialog drawer title="Stock history" close={()=>show(false)}>{message?<p role="status">{message}</p>:<DataGrid caption="Movement log" headers={['Time','Event','Change','Balance','Reason']} rows={list}/>}</Dialog>}</>
+}

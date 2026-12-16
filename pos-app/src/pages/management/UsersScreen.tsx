@@ -4,8 +4,10 @@ import type { User } from '../../../shared/types'
 
 import { Notice, unwrap, isSuccess, StatCard, NoticeBar } from './shared'
 
+import {Confirm} from '../../design/primitives'
 export function UsersScreen({ userId }: { userId: number }) {
   const [busy, setBusy] = useState(false)
+  const [review,ask]=useState<User|null>(null)
   const [users, setUsers] = useState<User[]>([])
   const [roles, setRoles] = useState<any[]>([])
   const [notice, setNotice] = useState<Notice | null>(null)
@@ -55,6 +57,7 @@ export function UsersScreen({ userId }: { userId: number }) {
     const response = await window.api?.createUser?.(form, userId)
     setNotice({ tone: isSuccess(response) ? 'success' : 'error', text: response?.message || 'User saved.' })
     if (isSuccess(response)) {
+      window.dispatchEvent(new Event('pos:form-saved'))
       const cashierRole = roles.find((role) => String(role.RoleName ?? role.roleName) === 'Cashier')
       setForm({
         username: '',
@@ -73,7 +76,7 @@ export function UsersScreen({ userId }: { userId: number }) {
   }
 
   return (
-    <section className="flex h-full min-h-0 flex-col gap-4 p-4">
+    <section data-edit className="flex h-full min-h-0 flex-col gap-4 p-4">
       <div className="grid grid-cols-4 gap-4">
         <StatCard label="Users" value={users.length} icon={Users} />
         <StatCard label="Active" value={users.filter((u) => u.status === 'Active').length} icon={CheckCircle2} tone="emerald" />
@@ -81,10 +84,11 @@ export function UsersScreen({ userId }: { userId: number }) {
         <StatCard label="Roles" value={roles.length} icon={Shield} tone="cyan" />
       </div>
       <NoticeBar notice={notice} onClose={() => setNotice(null)} />
+      {review&&<Confirm title="Change account access?" action="Confirm access" cancel={()=>ask(null)} confirm={()=>{ask(null);void perform(()=>toggleStatus(review))}}>{review.fullName} · {review.status==='Active'?'Deactivate':'Activate'}</Confirm>}
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_360px] gap-4">
         <div className="overflow-hidden rounded-xl border border-white bg-white shadow-sm">
           <h2 className="border-b border-slate-100 p-5 text-xl font-semibold">User Management</h2>
-          <div className="overflow-auto">
+          <div tabIndex={0} className="overflow-auto">
             <table className="w-full text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-4 py-3">User</th><th className="px-4 py-3">Role</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Action</th></tr></thead>
               <tbody className="divide-y divide-slate-100">
@@ -93,9 +97,10 @@ export function UsersScreen({ userId }: { userId: number }) {
                     <td className="px-4 py-3"><p className="font-semibold">{user.fullName}</p><p className="text-xs text-slate-500">{user.username}</p></td>
                     <td className="px-4 py-3">{user.roleName}</td>
                     <td className="px-4 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${user.status === 'Active' ? 'bg-emerald-100 text-emerald-700' : user.status === 'Locked' ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600'}`}>{user.status}</span></td>
-                    <td className="px-4 py-3">{user.status !== 'Locked' && <button disabled={busy || user.userId === userId} onClick={() => { void perform(() => toggleStatus(user)) }} className="mr-2 rounded-lg border border-slate-200 px-3 py-1.5 font-semibold">{user.status === 'Active' ? 'Deactivate' : 'Activate'}</button>}{user.status === 'Locked' && <button disabled={busy} onClick={() => { void perform(() => unlock(user.userId)) }} className="rounded-xl border border-emerald-200 px-3 py-1.5 font-bold text-emerald-700">Unlock</button>}</td>
+                    <td className="px-4 py-3">{user.status !== 'Locked' && <button disabled={busy || user.userId === userId} onClick={() => { ask(user) }} className="mr-2 rounded-lg border border-slate-200 px-3 py-1.5 font-semibold">{user.status === 'Active' ? 'Deactivate' : 'Activate'}</button>}{user.status === 'Locked' && <button disabled={busy} onClick={() => { void perform(() => unlock(user.userId)) }} className="rounded-xl border border-emerald-200 px-3 py-1.5 font-bold text-emerald-700">Unlock</button>}</td>
                   </tr>
                 ))}
+                {!users.length&&<tr><td colSpan={4}>No local accounts. Shared accounts appear in Access.</td></tr>}
               </tbody>
             </table>
           </div>
@@ -103,10 +108,10 @@ export function UsersScreen({ userId }: { userId: number }) {
         <div className="rounded-xl border border-white bg-white p-5 shadow-sm">
           <h3 className="mb-4 flex items-center gap-2 text-lg font-semibold"><UserPlus className="h-5 w-5 text-indigo-600" />Create User</h3>
           <div className="grid gap-3">
-            <input className="h-11 rounded-xl border border-slate-200 px-3" placeholder="Username" value={form.username} onChange={(event) => setForm({ ...form, username: event.target.value })} />
-            <input className="h-11 rounded-xl border border-slate-200 px-3" placeholder="Full name" value={form.fullName} onChange={(event) => setForm({ ...form, fullName: event.target.value })} />
-            <input className="h-11 rounded-xl border border-slate-200 px-3" type="password" placeholder="Temporary password" value={form.plainPassword} onChange={(event) => setForm({ ...form, plainPassword: event.target.value })} />
-            <select className="h-11 rounded-xl border border-slate-200 px-3" value={form.roleId} onChange={(event) => setForm({ ...form, roleId: Number(event.target.value) })}>
+            <input className="h-11 rounded-xl border border-slate-200 px-3" aria-label="Username" placeholder="Username" value={form.username} onChange={(event) => setForm({ ...form, username: event.target.value })} />
+            <input className="h-11 rounded-xl border border-slate-200 px-3" aria-label="Full name" placeholder="Full name" value={form.fullName} onChange={(event) => setForm({ ...form, fullName: event.target.value })} />
+            <input className="h-11 rounded-xl border border-slate-200 px-3" type="password" aria-label="Temporary password" placeholder="Temporary password" value={form.plainPassword} onChange={(event) => setForm({ ...form, plainPassword: event.target.value })} />
+            <select aria-label="Assign role" className="h-11 rounded-xl border border-slate-200 px-3" value={form.roleId} onChange={(event) => setForm({ ...form, roleId: Number(event.target.value) })}>
               {roles.map((role) => <option key={role.RoleID ?? role.roleId} value={role.RoleID ?? role.roleId}>{role.RoleName ?? role.roleName}</option>)}
             </select>
             <button disabled={busy} onClick={() => { void perform(create) }} className="h-11 rounded-xl bg-indigo-600 font-semibold text-white">Create User</button>

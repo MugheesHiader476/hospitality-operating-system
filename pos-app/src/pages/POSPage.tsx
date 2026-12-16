@@ -1,3 +1,11 @@
+import {Field,Button,Confirm} from '../design/primitives'
+import {Access} from '../features/Access'
+import {Shell} from '../features/Shell'
+import {Overview} from '../features/Overview'
+import {Catalogue} from '../features/Catalogue'
+import {Administration} from '../features/Administration'
+import {NoticeBar} from './management/shared'
+import {LayoutDashboard, Building2, Fingerprint, Boxes, Laptop, ScrollText, ArrowRight} from 'lucide-react'
 import { BillView, currency } from './Receipt'
 import { printReceipt } from './printReceipt'
 import { cents, rate, totals } from '../../shared/money'
@@ -5,12 +13,8 @@ import { AccountScreen } from './management/AccountScreen'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   BarChart3,
-  CheckCircle2,
   ChevronRight,
-  Clock,
   CreditCard,
-  LogIn,
-  LogOut,
   Minus,
   Package,
   Plus,
@@ -19,12 +23,9 @@ import {
   Settings,
   ShieldCheck,
   ShoppingCart,
-  Sparkles,
-  Tag,
   Trash2,
   Users,
   ArchiveRestore,
-  XCircle
 } from 'lucide-react'
 import type {
   CompleteSaleRequest,
@@ -111,14 +112,19 @@ const defaultStoreSettings: StoreSettings = {
 
 
 const navItems = [
+  { id:'overview',icon:LayoutDashboard,label:'Overview',adminOnly:true },
   { id: 'checkout', icon: ShoppingCart, label: 'Checkout', adminOnly: false },
   { id: 'products', icon: Package, label: 'Products', adminOnly: true },
-  { id: 'stock', icon: Package, label: 'Stock', adminOnly: true },
+  { id: 'stock', icon: Boxes, label: 'Stock', adminOnly: true },
   { id: 'backups', icon: ArchiveRestore, label: 'Backups', adminOnly: true },
   { id: 'debts', icon: CreditCard, label: 'Debts', adminOnly: true },
   { id: 'reports', icon: BarChart3, label: 'Reports', adminOnly: true },
   { id: 'users', icon: Users, label: 'Users', adminOnly: true },
   { id: 'settings', icon: Settings, label: 'Settings', adminOnly: true },
+  { id:'business',icon:Building2,label:'Business',adminOnly:true },
+  { id:'access',icon:Fingerprint,label:'Access',adminOnly:true },
+  { id:'devices',icon:Laptop,label:'Devices',adminOnly:true },
+  { id:'audit',icon:ScrollText,label:'Audit',adminOnly:true },
   { id: 'account', icon: ShieldCheck, label: 'My Account', adminOnly: false }
 ]
 
@@ -174,15 +180,6 @@ function validateCartAvailability(cart: CartLine[], activeProducts: ProductCard[
   return null
 }
 
-function initials(user?: User | null) {
-  if (!user?.fullName) return 'SS'
-  return user.fullName
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join('')
-}
-
 function isInteractiveElement(element: Element | null) {
   if (!element) return false
   if (element instanceof HTMLElement && element.isContentEditable) return true
@@ -202,21 +199,22 @@ function findScrollableAncestor(element: Element | null) {
 
 export default function POSPage() {
   const [selected,setSelected]=useState<User|null>(null)
-  return <Terminal key={selected?.activeScope?.branchId??'initial'} initial={selected} onSwitch={setSelected}/>
+  const [generation,reset]=useState(0)
+  const [expired,mark]=useState(false)
+  return <Terminal key={generation} initial={selected} expired={expired} onSwitch={(next,ended=false)=>{mark(ended);setSelected(next);reset(n=>n+1)}}/>
 }
 
-// A valid scope change replaces every mounted view and its pending cart and report state.
-function Terminal({initial,onSwitch}:{initial:User|null;onSwitch:(user:User)=>void}){
+function Terminal({initial,onSwitch,expired}:{initial:User|null;onSwitch:(user:User|null,ended?:boolean)=>void;expired:boolean}){
   const [user, setUser] = useState<User | null>(initial)
   const [switching,setSwitching]=useState(false)
   async function switchBranch(branchId:number){
-    const target=user?.scopes?.find(entry=>entry.branchId===branchId)
+    const target=(choices??user?.scopes)?.find(entry=>entry.branchId===branchId)
     if(!target||switching||saleInFlight.current)return
-    if(cart.length&&!window.confirm('Discard this cart and switch branches?'))return
+
     setSwitching(true)
     try{
       const result=await window.api?.switchScope({branchId,tenantId:target.tenantId})
-      if(result?.success&&result.user?.activeScope?.branchId===branchId)onSwitch(result.user)
+      if(result?.success&&result.user?.activeScope?.tenantId===target.tenantId&&result.user.activeScope.branchId===branchId)onSwitch(result.user)
       else setNotice({tone:'error',text:result?.message||'Branch access denied.'})
     }catch{setNotice({tone:'error',text:'Unable to switch branches. Sign in again.'})}
     finally{setSwitching(false)}
@@ -226,7 +224,7 @@ function Terminal({initial,onSwitch}:{initial:User|null;onSwitch:(user:User)=>vo
   const [isSigningIn, setIsSigningIn] = useState(false)
   const intent = useRef<{payload:string,id:string} | null>(null)
   const saleInFlight = useRef(false)
-  const [loginMessage, setLoginMessage] = useState('')
+  const [loginMessage, setLoginMessage] = useState(expired?'Your session ended. Sign in to continue.':'')
   const [loginMessageTone, setLoginMessageTone] = useState<'success' | 'error'>('error')
   const [setupChecked, setSetupChecked] = useState(false)
   const [setupRequired, setSetupRequired] = useState(false)
@@ -263,14 +261,32 @@ function Terminal({initial,onSwitch}:{initial:User|null;onSwitch:(user:User)=>vo
   const searchRef = useRef<HTMLDivElement>(null)
   const screenScrollRef = useRef<HTMLDivElement>(null)
   const checkoutScrollRef = useRef<HTMLElement>(null)
+  const [choices,choose]=useState(initial?.scopes)
+  const [loading,setLoading]=useState(true)
+  const [pending,promptAction]=useState<{title:string;message:string;run:()=>void}|null>(null)
+  const dirty=useRef(false)
+  useEffect(()=>{
+    const saved=()=>{dirty.current=false}
+    window.addEventListener('pos:form-saved',saved)
+    return ()=>window.removeEventListener('pos:form-saved',saved)
+  },[])
+  const guard=(title:string,run:()=>void,session=false)=>{
+    if(dirty.current||session&&(cart.length||amountPaid||customerName||discountPercent)){
+      promptAction({title,message:session?'Your current cart and unsaved changes will be discarded.':'Leave this screen and discard unsaved changes?',run})
+    }else run()
+  }
   const isAdmin = user?.roleName === 'Admin'
   const accessibleNavItems = useMemo(()=>{
-    const permission:Record<ScreenId,string>={checkout:'sales.create',account:'self',products:'products.edit',
+    const permission:Record<ScreenId,string>={overview:'reports.view',business:'branch.manage',access:'membership.manage',devices:'device.manage',audit:'audit.view',checkout:'sales.create',account:'self',products:'products.edit',
       stock:'stock.view',backups:'backup.manage',debts:'accounts.view',reports:'reports.view',users:'users.manage',settings:'settings.manage'}
-    return navItems.filter(item=>user?.permissions?user.permissions.includes(permission[item.id]):!item.adminOnly||isAdmin)
+    return navItems.filter(item=>{
+      if(['business','access','devices'].includes(item.id)&&!user?.activeScope)return false
+      return user?.permissions?user.permissions.includes(permission[item.id]):!item.adminOnly||isAdmin
+    })
   },[user,isAdmin])
   const visible=(id:ScreenId)=>accessibleNavItems.some(item=>item.id===id)
 
+  const allowed=(grant:string)=>user?.permissions?.includes(grant)??isAdmin
   const gross = cart.reduce((sum,item) => sum + cents(item.price)*item.quantity,0)
   const subtotal = gross/100
   const preview = useMemo(() => {
@@ -309,7 +325,7 @@ function Terminal({initial,onSwitch}:{initial:User|null;onSwitch:(user:User)=>vo
   const scrollElement = (element: HTMLElement | null, direction: 'up' | 'down') => {
     element?.scrollBy({
       top: direction === 'down' ? 420 : -420,
-      behavior: 'smooth'
+      behavior: 'auto'
     })
   }
 
@@ -327,21 +343,26 @@ function Terminal({initial,onSwitch}:{initial:User|null;onSwitch:(user:User)=>vo
     return modalScroll || screenScrollRef.current || checkoutScrollRef.current
   }, [])
 
+  const revision=useRef(0)
   const loadProducts = useCallback(async () => {
+    const latest=++revision.current
     try {
-      if (window.api?.getProducts) {
+      if ((!user?.permissions||user.permissions.includes('products.view')) && window.api?.getProducts) {
         const response = await window.api.getProducts()
+        if(latest!==revision.current)return
         if (!response?.success) throw new Error(response?.message || 'Could not load products.')
         setProducts(normalizeProducts(response, []))
       }
 
-      if (user?.roleName === 'Admin' && window.api?.getDashboard) {
+      if ((user?.permissions?.includes('reports.view')??user?.roleName==='Admin') && window.api?.getDashboard) {
         const response = await window.api.getDashboard()
+        if(latest!==revision.current)return
         setDashboard(unwrapData<DashboardData | null>(response, null))
       }
 
-      if (window.api?.getSettings) {
+      if ((!user?.permissions||user.permissions.includes('settings.view')) && window.api?.getSettings) {
         const response = await window.api.getSettings()
+        if(latest!==revision.current)return
         const nextSettings = { ...defaultStoreSettings, ...unwrapData<Record<string, string>>(response, {}) }
         setStoreSettings(nextSettings)
         const nextTax = Number(nextSettings.TaxPercent ?? 0)
@@ -349,8 +370,8 @@ function Terminal({initial,onSwitch}:{initial:User|null;onSwitch:(user:User)=>vo
       }
     } catch (error: any) {
       setNotice({ tone: 'error', text: error?.message ?? 'Could not load product data.' })
-    }
-  }, [user?.roleName])
+    } finally {if(latest===revision.current)setLoading(false)}
+  }, [user])
 
   useEffect(() => {
     let mounted = true
@@ -384,11 +405,12 @@ function Terminal({initial,onSwitch}:{initial:User|null;onSwitch:(user:User)=>vo
 
   useEffect(() => {
     if (!user) return
-    void loadProducts()
     const refresh=(event:Event)=>{
       const {products,settings,dashboard,branchId}=(event as CustomEvent).detail
       if(branchId!==user.activeScope?.branchId)return
-      if(user.roleName==="Admin" && dashboard) setDashboard(dashboard)
+      revision.current++
+      setLoading(false)
+      if((user.permissions?.includes('reports.view')??user.roleName==='Admin') && dashboard) setDashboard(dashboard)
       setProducts(normalizeProducts({success:true,data:products},[]))
       const updated={...defaultStoreSettings,...settings}
       setStoreSettings(updated)
@@ -405,16 +427,23 @@ function Terminal({initial,onSwitch}:{initial:User|null;onSwitch:(user:User)=>vo
   }, [accessibleNavItems, activeScreen, user])
 
   useEffect(() => {
-    if (user && activeScreen === 'checkout') {
+    if (user && ['checkout','overview'].includes(activeScreen)) {
       loadProducts()
     }
   }, [activeScreen, loadProducts, user])
 
-  useEffect(() => {
-    if (!user) return
-    const timer = window.setInterval(() => { void window.api?.getSessionStatus?.() }, 15_000)
-    return () => window.clearInterval(timer)
-  }, [user])
+  useEffect(()=>{
+    dirty.current=false
+    screenScrollRef.current?.scrollTo(0,0)
+    const shortcut=(e:KeyboardEvent)=>{
+      if(user&&activeScreen==='checkout'&&purchaseStep==='closed'&&e.key==='F2'){
+        e.preventDefault()
+        searchRef.current?.querySelector('input')?.focus()
+      }
+    }
+    window.addEventListener('keydown',shortcut)
+    return ()=>window.removeEventListener('keydown',shortcut)
+  },[activeScreen,user,purchaseStep])
 
   useEffect(() => {
     const timer = window.setInterval(() => setClock(new Date()), 30_000)
@@ -439,19 +468,19 @@ function Terminal({initial,onSwitch}:{initial:User|null;onSwitch:(user:User)=>vo
 
       if (event.key === 'Home') {
         event.preventDefault()
-        target.scrollTo({ top: 0, behavior: 'smooth' })
+        target.scrollTo({ top: 0, behavior: 'auto' })
         return
       }
 
       if (event.key === 'End') {
         event.preventDefault()
-        target.scrollTo({ top: target.scrollHeight, behavior: 'smooth' })
+        target.scrollTo({ top: target.scrollHeight, behavior: 'auto' })
         return
       }
 
       if (top !== 0) {
         event.preventDefault()
-        target.scrollBy({ top, behavior: 'smooth' })
+        target.scrollBy({ top, behavior: 'auto' })
       }
     }
 
@@ -488,7 +517,6 @@ function Terminal({initial,onSwitch}:{initial:User|null;onSwitch:(user:User)=>vo
         setPassword('')
         setUser(response.user)
         setActiveScreen('checkout')
-        await loadProducts()
         return
       }
 
@@ -535,45 +563,22 @@ function Terminal({initial,onSwitch}:{initial:User|null;onSwitch:(user:User)=>vo
     }
   }
 
-  const handleLogout = async () => {
-    try { await window.api?.logout?.() } catch { /* Clear local session even if the bridge fails. */ }
-    setUser(null)
-    setAmountPaid('')
-    setDiscountPercent(0)
-    setTaxPercent(0)
-    setStoreSettings(defaultStoreSettings)
-    setSearchQuery('')
-    intent.current=null
-    searchSequence.current++
-    setDashboard(null)
-    setProducts([])
-    setSearchResults([])
-    setPassword('')
-    setReceipt(null)
-    setPurchaseStep('closed')
-    setCustomerName('')
-    setCustomerFatherName('')
-    setCustomerPhone('')
-    setCustomerAccountNumber('')
-    setCart([])
-    setNotice(null)
-    setLastInvoice(null)
-    setActiveScreen('checkout')
+  const handleLogout = () => {
+    onSwitch(null)
+    void window.api?.logout?.().catch(()=>{})
   }
 
   useEffect(() => {
-    const expire = () => {
-      void handleLogout()
-      setLoginMessageTone('error')
-      setLoginMessage('Your session ended. Sign in to continue.')
-    }
+    const expire = () => {if(user)onSwitch(null,true)}
     window.addEventListener('pos:session-expired', expire)
     return () => window.removeEventListener('pos:session-expired', expire)
-  }, [])
+  }, [user])
 
   useEffect(() => {
     if (purchaseStep === 'closed') return
+    const work=document.querySelectorAll<HTMLElement>('.terminal > :is(main,aside)')
     const previous = document.activeElement as HTMLElement | null
+    work.forEach(element=>element.inert=true)
     const modal = document.querySelector<HTMLElement>('[role="dialog"]')
     const focusable = () => Array.from(modal?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select, [tabindex="0"]') ?? [])
     focusable()[0]?.focus()
@@ -586,7 +591,7 @@ function Terminal({initial,onSwitch}:{initial:User|null;onSwitch:(user:User)=>vo
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
     }
     document.addEventListener('keydown', keydown)
-    return () => { document.removeEventListener('keydown', keydown); previous?.focus() }
+    return () => { document.removeEventListener('keydown', keydown); work.forEach(element=>element.inert=false);previous?.focus() }
   }, [purchaseStep])
 
   const searchProducts = useCallback(
@@ -637,6 +642,7 @@ function Terminal({initial,onSwitch}:{initial:User|null;onSwitch:(user:User)=>vo
       return [...existingCart, { ...product, quantity: 1 }]
     })
 
+    searchSequence.current++
     setSearchQuery('')
     setSearchResults([])
     setShowSearchResults(false)
@@ -693,11 +699,9 @@ function Terminal({initial,onSwitch}:{initial:User|null;onSwitch:(user:User)=>vo
       return
     }
 
-    if (!amountPaid.trim()) {
-      setAmountPaid(total.toFixed(2))
-    }
+    if(!hasValidPaidAmount){setNotice({tone:'error',text:'Enter a valid amount received or choose Exact.'});return}
 
-    setReceipt(null)
+    setNotice(null)
     setPurchaseStep('customer')
   }
 
@@ -851,267 +855,82 @@ function Terminal({initial,onSwitch}:{initial:User|null;onSwitch:(user:User)=>vo
     }
   }
 
-  if (!user) {
-    const showSetup = setupChecked && setupRequired
-
-    return (
-      <div className="min-h-screen bg-slate-100 p-6 text-slate-900">
-        <div className="mx-auto flex min-h-[calc(100vh-3rem)] max-w-6xl items-center justify-center">
-          <section className="w-full max-w-md overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-            {!setupChecked ? (
-              <div className="p-8 text-center text-slate-900 md:p-10">
-                <ShieldCheck className="mx-auto mb-4 h-10 w-10 text-indigo-600" />
-                <h2 className="text-3xl font-semibold">Preparing</h2>
-              </div>
-            ) : showSetup ? (
-              <form
-                className="p-8 text-slate-900 md:p-10"
-                onSubmit={(event) => {
-                  event.preventDefault()
-                  handleInitialSetup()
-                }}
-              >
-                <div className="mb-8 text-center">
-                  <ShieldCheck className="mx-auto mb-3 h-10 w-10 text-indigo-600" />
-                  <h2 className="text-3xl font-semibold">Create admin</h2>
-                </div>
-
-                <label className="mb-4 block">
-                  <span className="mb-2 block text-sm font-semibold text-slate-900">Username</span>
-                  <input
-                    className="h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-slate-900 outline-none ring-emerald-400 transition placeholder:text-slate-400 focus:border-emerald-300 focus:ring-4 focus:ring-emerald-200/25"
-                    value={setupForm.username}
-                    onChange={(event) => setSetupForm({ ...setupForm, username: event.target.value })}
-                    autoComplete="username"
-                  />
-                </label>
-
-                <label className="mb-4 block">
-                  <span className="mb-2 block text-sm font-semibold text-slate-900">Full name</span>
-                  <input
-                    className="h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-slate-900 outline-none ring-emerald-400 transition placeholder:text-slate-400 focus:border-emerald-300 focus:ring-4 focus:ring-emerald-200/25"
-                    value={setupForm.fullName}
-                    onChange={(event) => setSetupForm({ ...setupForm, fullName: event.target.value })}
-                    autoComplete="name"
-                  />
-                </label>
-
-                <label className="mb-4 block">
-                  <span className="mb-2 block text-sm font-semibold text-slate-900">Password</span>
-                  <input
-                    className="h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-slate-900 outline-none ring-emerald-400 transition placeholder:text-slate-400 focus:border-emerald-300 focus:ring-4 focus:ring-emerald-200/25"
-                    type="password"
-                    value={setupForm.plainPassword}
-                    onChange={(event) => setSetupForm({ ...setupForm, plainPassword: event.target.value })}
-                    autoComplete="new-password"
-                  />
-                </label>
-
-                <label className="mb-4 block">
-                  <span className="mb-2 block text-sm font-semibold text-slate-900">Confirm password</span>
-                  <input
-                    className="h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-slate-900 outline-none ring-emerald-400 transition placeholder:text-slate-400 focus:border-emerald-300 focus:ring-4 focus:ring-emerald-200/25"
-                    type="password"
-                    value={setupForm.confirmPassword}
-                    onChange={(event) => setSetupForm({ ...setupForm, confirmPassword: event.target.value })}
-                    autoComplete="new-password"
-                  />
-                </label>
-
-                {setupMessage && (
-                  <p role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-medium text-rose-700">
-                    {setupMessage}
-                  </p>
-                )}
-
-                <button disabled={isSettingUp} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 font-bold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-60">
-                  <ShieldCheck className="h-5 w-5" />
-                  {isSettingUp ? 'Creating admin...' : 'Create admin'}
-                </button>
-              </form>
-            ) : (
-              <form
-                className="p-8 text-slate-900 md:p-10"
-                onSubmit={(event) => {
-                  event.preventDefault()
-                  handleLogin()
-                }}
-              >
-                <div className="mb-8 text-center">
-                  <p className="mb-2 text-sm font-semibold text-indigo-600">SecureStore POS</p>
-                  <h2 className="text-3xl font-semibold">Sign in</h2>
-                  <p className="mt-2 text-sm text-slate-500">Manage your shop and serve your customers.</p>
-                </div>
-
-                <label className="mb-4 block">
-                  <span className="mb-2 block text-sm font-semibold text-slate-900">Username</span>
-                  <input
-                    className="h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-slate-900 outline-none ring-emerald-400 transition placeholder:text-slate-400 focus:border-emerald-300 focus:ring-4 focus:ring-emerald-200/25"
-                    value={username}
-                    onChange={(event) => setUsername(event.target.value)}
-                    autoComplete="username"
-                  />
-                </label>
-
-                <label className="mb-4 block">
-                  <span className="mb-2 block text-sm font-semibold text-slate-900">Password</span>
-                  <input
-                    className="h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-slate-900 outline-none ring-emerald-400 transition placeholder:text-slate-400 focus:border-emerald-300 focus:ring-4 focus:ring-emerald-200/25"
-                    type="password"
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    autoComplete="current-password"
-                  />
-                </label>
-
-                {loginMessage && (
-                  <p role="alert" className={`mb-4 rounded-xl border p-3 text-sm font-medium ${
-                    loginMessageTone === 'success'
-                      ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                      : 'border-rose-200 bg-rose-50 text-rose-700'
-                  }`}>
-                    {loginMessage}
-                  </p>
-                )}
-
-                <button disabled={isSigningIn} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 font-bold text-white shadow-sm transition hover:bg-indigo-700">
-                  <LogIn className="h-5 w-5" />
-                  {isSigningIn ? 'Signing in…' : 'Sign in'}
-                </button>
-              </form>
-            )}
-          </section>
-        </div>
-      </div>
-    )
-  }
+  if(!user)return <Access setup={setupRequired}>
+    {!setupChecked?<p role="status">Checking installation…</p>:setupRequired?
+    <form onSubmit={e=>{e.preventDefault();void handleInitialSetup()}}>
+      <Field required label="Username" autoComplete="username" value={setupForm.username} onChange={e=>setSetupForm({...setupForm,username:e.target.value})}/>
+      <Field required label="Full name" autoComplete="name" value={setupForm.fullName} onChange={e=>setSetupForm({...setupForm,fullName:e.target.value})}/>
+      <Field required label="Password" type="password" autoComplete="new-password" value={setupForm.plainPassword} onChange={e=>setSetupForm({...setupForm,plainPassword:e.target.value})}/>
+      <small className="hint">At least 12 characters, up to 72 UTF-8 bytes.</small>
+      <Field required label="Confirm password" type="password" autoComplete="new-password" value={setupForm.confirmPassword} onChange={e=>setSetupForm({...setupForm,confirmPassword:e.target.value})}/>
+      {setupMessage&&<p role="alert">{setupMessage}</p>}
+      <Button type="submit" disabled={isSettingUp}>{isSettingUp?'Creating…':'Create admin'}<ArrowRight/></Button>
+    </form>:
+    <form onSubmit={e=>{e.preventDefault();void handleLogin()}}>
+      <Field required label="Username" autoComplete="username" value={username} onChange={e=>setUsername(e.target.value)}/>
+      <Field required label="Password" type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)}/>
+      {loginMessage&&<p role={loginMessageTone==='error'?'alert':'status'}>{loginMessage}</p>}
+      <Button type="submit" disabled={isSigningIn}>{isSigningIn?'Signing in…':'Sign in'}<ArrowRight/></Button>
+    </form>}
+  </Access>
 
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-100 text-slate-950">
-      <aside className="no-print flex w-56 flex-col bg-slate-950 px-4 py-6 text-white shadow-sm">
-        <div className="mb-8 flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-600 shadow-sm">
-            <Sparkles className="h-6 w-6" />
-          </div>
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-wide text-cyan-200">SecureStore</p>
-            <p className="text-xs font-semibold text-slate-400">POS System</p>
-          </div>
-        </div>
-
-        <nav className="flex flex-1 flex-col gap-2">
-          {accessibleNavItems.map((item) => (
-            <button
-              key={item.label}
-              aria-current={activeScreen === item.id ? 'page' : undefined}
-              onClick={() => setActiveScreen(item.id)}
-              className={`flex h-12 items-center gap-3 rounded-xl px-3 text-left transition ${
-                activeScreen === item.id
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:bg-white/10 hover:text-white'
-              }`}
-              title={item.label}
-            >
-              <item.icon className="h-5 w-5" />
-              <span className="text-sm font-semibold">{item.label}</span>
-            </button>
-          ))}
-        </nav>
-
-        <button
-          className="flex h-12 items-center gap-3 rounded-xl px-3 text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-300"
-          onClick={handleLogout}
-          title="Sign out"
-        >
-          <LogOut className="h-5 w-5" />
-          <span className="text-sm font-semibold">Sign out</span>
-        </button>
-      </aside>
-
-      <main className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <header className="no-print flex h-20 items-center justify-between border-b border-slate-200 bg-white px-6">
-          <div>
-            <div className="flex items-center gap-3">
-              <h1 className="text-2xl font-semibold tracking-tight">
-                {accessibleNavItems.find((item) => item.id === activeScreen)?.label || 'Point of Sale'}
-              </h1>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1 text-sm font-bold text-cyan-700">
-                <Clock className="h-3.5 w-3.5" />
-                {clock.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-              </span>
-            </div>
-            <p className="mt-1 text-sm text-slate-500">
-              {dashboard
-                ? `${dashboard.todayTransactions} sales today · ${currency.format(dashboard.todayRevenue)} received · ${currency.format(dashboard.todayNetSales ?? dashboard.todayRevenue)} net sales${dashboard.todayOutstanding ? ` · ${currency.format(dashboard.todayOutstanding)} due` : ''}`
-                : 'Ready for checkout'}
-            </p>
-          </div>
-
-            <div className="flex items-center gap-3">
-              <div className="rounded-full bg-emerald-50 px-3 py-1.5 text-sm font-bold text-emerald-700">
-                {user.scopes && user.scopes.length>1 ?
-                  <select aria-label="Business and branch" disabled={switching||isProcessing} value={user.activeScope?.branchId}
-                    className="max-w-52 bg-transparent" onChange={e=>void switchBranch(Number(e.target.value))}>
-                    {user.scopes.map(entry=><option key={entry.branchId} value={entry.branchId}>{entry.business} · {entry.branch}</option>)}
-                  </select> : user.activeScope ? user.activeScope.business+' · '+user.activeScope.branch : 'Local workspace'}
-              </div>
-              <div className="flex rounded-full border border-slate-200 bg-slate-50 p-1">
-                <button
-                  onClick={() => scrollActiveScreen('up')}
-                  className="rounded-full px-3 py-1 text-sm font-semibold text-slate-600 hover:bg-white"
-                >
-                  Up
-                </button>
-                <button
-                  onClick={() => scrollActiveScreen('down')}
-                  className="rounded-full px-3 py-1 text-sm font-semibold text-slate-600 hover:bg-white"
-                >
-                  Down
-                </button>
-              </div>
-              {activeScreen === 'checkout' && visible('products') && (
-                <button
-                  onClick={() => setActiveScreen('products')}
-                  className="rounded-full bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
-                >
-                  Add / Manage Products
-                </button>
-              )}
-              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-indigo-600 font-semibold text-white">
-                {initials(user)}
-              </div>
-          </div>
-        </header>
-
+    <div className="terminal">
+      <Shell user={{...user,scopes:choices??user.scopes}} nav={accessibleNavItems} active={activeScreen} clock={clock} scroll={scrollActiveScreen}
+        onSelect={id=>{if(activeScreen!==id)guard('Discard edits?',()=>{setNotice(null);setActiveScreen(id)})}}
+        onSwitch={id=>guard('Switch branch?',()=>void switchBranch(id),true)}
+        onLogout={()=>guard('Sign out?',handleLogout,true)} locked={isProcessing||switching}>
+        {pending&&<Confirm title={pending.title} action="Discard and continue" cancel={()=>promptAction(null)}
+          confirm={()=>{promptAction(null);pending.run()}}>{pending.message}</Confirm>}
+        {switching?<div className="skeleton" role="status">Opening branch…</div>:<>
+        {purchaseStep==='closed'&&<NoticeBar notice={notice} onClose={()=>setNotice(null)}/>}
         <div
+          onChangeCapture={e=>{if(activeScreen!=='checkout'&&e.target instanceof HTMLElement&&e.target.closest('form,[data-edit]')&&!e.target.matches('[type=search],[placeholder^=Search],[aria-label="Stock product"],.gridview input'))dirty.current=true}}
           ref={screenScrollRef}
           data-scroll-region="screen"
           tabIndex={0}
           className="min-h-0 flex-1 overflow-y-auto outline-none"
         >
+        {visible('overview')&&activeScreen==='overview'&&<Overview data={dashboard} loading={loading}/>}
+        {['business','devices','audit','access'].includes(activeScreen)&&visible(activeScreen)&&<Administration key={activeScreen} page={activeScreen} user={user} changed={async()=>{dirty.current=false;const response=await window.api?.workspace('SCOPES');if(response?.success)choose(response.data as User['scopes'])}}/>}
         {activeScreen === 'account' && <AccountScreen user={user} />}
-        {visible('products') && activeScreen === 'products' && <ProductsScreen userId={user.userId} />}
-        {visible('stock') && activeScreen === 'stock' && <StockScreen userId={user.userId} />}
-        {visible('debts') && activeScreen === 'debts' && <DebtsScreen />}
-        {visible('reports') && activeScreen === 'reports' && <ReportsScreen />}
-        {visible('backups') && activeScreen === 'backups' && <BackupScreen userId={user.userId} scoped={!!user.activeScope} />}
+        {visible('products') && activeScreen === 'products' && <ProductsScreen createAllowed={allowed('products.create')} categoriesAllowed={!!user.activeScope&&allowed('catalogue.manage')} userId={user.userId} />}
+        {visible('stock') && activeScreen === 'stock' && <StockScreen adjustAllowed={allowed('stock.adjust')} editAllowed={allowed('products.edit')} snapshots={allowed('backup.manage')} userId={user.userId} />}
+        {visible('debts') && activeScreen === 'debts' && <DebtsScreen repay={allowed('accounts.repay')} />}
+        {visible('reports') && activeScreen === 'reports' && <ReportsScreen invoices={allowed('sales.view')} exportAllowed={allowed('reports.export')} />}
+        {visible('backups') && activeScreen === 'backups' && <BackupScreen exportAllowed={allowed('reports.export')} userId={user.userId} scoped={!!user.activeScope} />}
         {visible('users') && activeScreen === 'users' && <UsersScreen userId={user.userId} />}
-        {visible('settings') && activeScreen === 'settings' && <SettingsScreen userId={user.userId} />}
+        {visible('settings') && activeScreen === 'settings' && <SettingsScreen scoped={!!user.activeScope} backupAllowed={allowed('backup.manage')} userId={user.userId} />}
 
         {visible('checkout') && activeScreen === 'checkout' && (
-        <section ref={checkoutScrollRef} data-scroll-region="checkout" className="p-4">
-        <div className="grid min-h-[780px] grid-cols-[minmax(0,1fr)_430px] gap-4">
+        <section ref={checkoutScrollRef} data-scroll-region="checkout" className="checkout">
+        <div className="till">
           <div className="flex min-w-0 flex-col gap-4">
             <div className="no-print flex gap-3">
-              <div ref={searchRef} className="relative flex-1">
+              <div ref={searchRef} className="finder relative flex-1">
                 <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
                 <input
                   className="h-14 w-full rounded-xl border-2 border-white bg-white pl-12 pr-4 text-base font-medium shadow-sm outline-none transition focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100"
-                  placeholder="Search products by name, brand, or category..."
+                  aria-label="Search products" placeholder="Search products or scan barcode"
+                  onKeyDown={e=>{
+                    if(e.key==='Escape')setShowSearchResults(false)
+                    if(e.key==='Enter'&&searchQuery.trim()){
+                      e.preventDefault()
+                      const value=searchQuery.trim()
+                      const seq=++searchSequence.current
+                      void window.api?.searchProducts?.(value).then(result=>{
+                        if(seq!==searchSequence.current)return
+                        const found=normalizeProducts(result)
+                        if(found.length===1)addToCart(found[0])
+                        else {setSearchResults(found);setShowSearchResults(true)}
+                      }).catch(()=>setNotice({tone:'error',text:'Search unavailable.'}))
+                    }
+                  }}
                   value={searchQuery}
                   onChange={(event) => searchProducts(event.target.value)}
                 />
 
+                <kbd>F2</kbd>
                 {showSearchResults && (
                   <div className="absolute left-0 right-0 top-full z-40 mt-2 max-h-80 overflow-auto rounded-xl border border-slate-200 bg-white shadow-sm">
                     {searchResults.length === 0 ? (
@@ -1146,67 +965,14 @@ function Terminal({initial,onSwitch}:{initial:User|null;onSwitch:(user:User)=>vo
 
             </div>
 
-            {notice && (
-              <div
-                role="status" aria-live="polite" className={`no-print flex items-center justify-between rounded-xl border px-4 py-3 text-sm font-semibold ${
-                  notice.tone === 'success'
-                    ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                    : notice.tone === 'error'
-                      ? 'border-rose-200 bg-rose-50 text-rose-800'
-                      : 'border-indigo-200 bg-indigo-50 text-indigo-800'
-                }`}
-              >
-                <span>{notice.text}</span>
-                <button onClick={() => setNotice(null)} className="rounded-lg p-1 hover:bg-black/5">
-                  <XCircle className="h-4 w-4" />
-                </button>
-              </div>
-            )}
-
-            <div className="min-h-0 flex-1 overflow-hidden rounded-xl border border-white bg-white shadow-sm">
-              <div className="no-print flex items-center justify-between border-b border-slate-100 bg-slate-50 p-5">
-                <h2 className="flex items-center gap-2 text-lg font-semibold">
-                  <Tag className="h-5 w-5 text-indigo-600" />
-                  Quick Pick Items
-                </h2>
-                <span className="rounded-full bg-slate-100 px-3 py-1 text-sm font-bold text-slate-600">
-                  {products.length} products loaded
-                </span>
-              </div>
-
-              <div className="grid h-full grid-cols-2 gap-3 overflow-auto p-4 md:grid-cols-3 xl:grid-cols-4">
-                {products.slice(0, 12).map((product) => (
-                  <button
-                    key={product.id}
-                    className="group relative flex min-h-44 flex-col rounded-xl border-2 border-slate-100 bg-white p-4 text-left transition hover:border-indigo-300 hover:shadow-sm"
-                    onClick={() => addToCart(product)}
-                  >
-                    <span className="absolute right-3 top-3 rounded-full border border-indigo-100 bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700">
-                      {product.category}
-                    </span>
-                    <span className="mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-slate-50 text-slate-500 transition  group-hover:text-indigo-600">
-                      <Package className="h-7 w-7" />
-                    </span>
-                    <span className="block min-h-12 pr-12 text-sm font-semibold leading-snug">{product.name}</span>
-                    <span className="mt-1 block truncate text-xs font-semibold text-slate-500">
-                      {product.brand || 'General item'}
-                    </span>
-                    <span className="mt-auto flex items-end justify-between pt-4">
-                      <span className="text-xl font-semibold text-indigo-600">{currency.format(product.price)}</span>
-                      <span className="text-xs font-bold text-slate-500">{product.stock} left</span>
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
+            <Catalogue products={products} loading={loading} add={addToCart} manage={visible('products')?()=>setActiveScreen('products'):undefined}/>
           </div>
-
-          <aside className="flex min-h-0 flex-col gap-4">
+          <aside className="ticket">
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-white bg-white shadow-sm">
               <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50 p-5">
                 <h2 className="flex items-center gap-2 text-lg font-semibold">
                   <ShoppingCart className="h-5 w-5 text-indigo-600" />
-                  Shopping Cart
+                  Current sale
                 </h2>
                 <span className="rounded-full bg-indigo-600 px-3 py-1 text-sm font-semibold text-white">
                   {cartCount} items
@@ -1215,7 +981,7 @@ function Terminal({initial,onSwitch}:{initial:User|null;onSwitch:(user:User)=>vo
 
               <div className="min-h-0 flex-1 overflow-auto">
                 {cart.length === 0 ? (
-                  <div className="flex h-full min-h-56 flex-col items-center justify-center p-8 text-center text-slate-400">
+                  <div className="flex h-full min-h-32 flex-col items-center justify-center p-8 text-center text-slate-400">
                     <ShoppingCart className="mb-4 h-12 w-12 opacity-40" />
                     <p className="font-bold">Cart is empty</p>
                     <p className="mt-1 text-sm">Search or select a product to start a sale.</p>
@@ -1274,191 +1040,32 @@ function Terminal({initial,onSwitch}:{initial:User|null;onSwitch:(user:User)=>vo
               </div>
             </div>
 
-            <div className="rounded-xl border border-white bg-white p-5 shadow-sm">
-              <div className="space-y-3 text-sm">
-                <div className="flex justify-between">
-                  <span className="font-semibold text-slate-500">Subtotal</span>
-                  <span className="font-semibold">{currency.format(subtotal)}</span>
-                </div>
-                <div className="flex items-center justify-between gap-3">
-                  <span className="font-semibold text-slate-500">Discount</span>
-                  <div className="flex items-center gap-2">
-                    <input
-                      className="h-9 w-20 rounded-xl border border-slate-200 bg-slate-50 px-2 text-center font-bold outline-none focus:border-indigo-400"
-                      type="number"
-                      min="0"
-                      max="100"
-                      aria-label="Discount percent"
-                      step="0.01"
-                      value={discountPercent || ''}
-                      onChange={(event) =>
-                        setDiscountPercent(Math.min(100, Math.max(0, Number(event.target.value))))
-                      }
-                    />
-                    <span className="font-bold text-slate-500">%</span>
-                    <span className="w-20 text-right font-semibold text-emerald-600">
-                      -{currency.format(discountAmount)}
-                    </span>
-                  </div>
-                </div>
-                <div className="flex items-center justify-between gap-3">
-                  <span className="font-semibold text-slate-500">Tax</span>
-                  <div className="flex items-center gap-2">
-                    <input
-                      className="h-9 w-20 rounded-xl border border-slate-200 bg-slate-50 px-2 text-center font-bold outline-none focus:border-cyan-400"
-                      type="number"
-                      min="0"
-                      max="100"
-                      value={taxPercent || ''}
-                      readOnly title="Tax is set by the administrator"
-                    />
-                    <span className="font-bold text-slate-500">%</span>
-                    <span className="w-20 text-right font-semibold">{currency.format(taxAmount)}</span>
-                  </div>
-                </div>
-                <div className="h-px bg-slate-100" />
-                <div className="flex items-center justify-between">
-                  <span className="text-lg font-semibold">Total</span>
-                  <span className="text-indigo-700 text-3xl font-semibold">
-                    {currency.format(total)}
-                  </span>
-                </div>
+            <div className="settle">
+              <div className="row">Subtotal <b>{currency.format(subtotal)}</b></div>
+              <div className="row"><label>Discount <input type="number" min="0" max="100" step="0.01" aria-label="Discount percent" value={discountPercent||''} placeholder="0" onChange={e=>setDiscountPercent(Math.min(100,Math.max(0,Number(e.target.value))))}/> %</label><b>− {currency.format(discountAmount)}</b></div>
+              <div className="row">Tax · {taxPercent}% <b>{currency.format(taxAmount)}</b></div>
+              <div className="row due">Total <strong>{currency.format(total)}</strong></div>
+              {cart.length>0&&<>
+                <div className="cash"><input aria-label="Amount received" placeholder="Amount received" type="number" min="0" step=".01" value={amountPaid} onChange={e=>setAmountPaid(e.target.value)}/>
+                <Button variant="quiet" onClick={()=>setAmountPaid(total.toFixed(2))}>Exact</Button></div>
+                <div className="row" role="status">{isDebtSale?'Outstanding':'Change due'}<b>{currency.format(isDebtSale?amountDue:changeDue)}</b></div>
+              </>}
+              <div className="cash">
+                <Button disabled={!cart.length||isProcessing} onClick={()=>{
+                  if(!hasValidPaidAmount||isDebtSale)startPurchaseFlow()
+                  else {setNotice(null);setPurchaseStep('bill')}
+                }}>Review Bill <ArrowRight/></Button>
+                <Button variant="quiet" disabled={!receipt} onClick={printReceipt} title="Print last receipt"><Printer/> Receipt</Button>
               </div>
-            </div>
-
-            <div className="rounded-xl border border-white bg-white p-5 shadow-sm">
-              <div className="mb-4 rounded-xl bg-slate-50 p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-indigo-500">Purchase flow</p>
-                <p className="mt-2 text-sm font-semibold text-slate-600">
-                  Start a purchase, enter customer details, review the bill, then print the receipt.
-                </p>
-                {cart.length === 0 && (
-                  <p className="mt-3 rounded-xl bg-amber-100 px-3 py-2 text-xs font-semibold text-amber-800">
-                    Add a product to the cart first. The Purchase button will then open customer details.
-                  </p>
-                )}
-              </div>
-              {lastInvoice && (
-                <div className="mb-4 rounded-xl border border-indigo-100 bg-indigo-50 p-3 text-sm font-bold text-indigo-800">
-                  Last invoice: {lastInvoice}
-                </div>
-              )}
-
-              {cart.length > 0 && (
-                <div className="mb-4 grid gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3">
-                  <p className="text-sm font-semibold text-slate-700">Payment</p>
-                  <div className="flex h-10 items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-sm font-semibold text-emerald-800">
-                    <span>Cash only</span>
-                    <span>Payment history is still recorded as Cash</span>
-                  </div>
-                  <div className="grid grid-cols-[1fr_auto] gap-2">
-                    <input
-                      className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-lg font-semibold outline-none focus:border-emerald-400"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={amountPaid}
-                      onChange={(event) => setAmountPaid(event.target.value)}
-                      placeholder="Amount received"
-                    />
-                    <button
-                      onClick={() => setAmountPaid(total.toFixed(2))}
-                      className="h-11 rounded-xl bg-emerald-100 px-3 text-sm font-semibold text-emerald-700"
-                    >
-                      Exact
-                    </button>
-                  </div>
-                  <div className={`flex justify-between rounded-xl px-3 py-2 text-sm font-semibold ${isDebtSale ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'}`}>
-                    <span>{isDebtSale ? 'To be paid' : 'Change due'}</span>
-                    <span>{currency.format(isDebtSale ? amountDue : changeDue)}</span>
-                  </div>
-                  {isDebtSale && (
-                    <div className="grid gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3">
-                      <div>
-                        <p className="text-sm font-semibold text-amber-900">Open customer account</p>
-                        <p className="mt-1 text-xs font-bold text-amber-800">
-                          Existing accounts are matched by Account ID or mobile number. New accounts receive a system ID automatically.
-                        </p>
-                      </div>
-                      <input
-                        className="h-10 rounded-xl border border-amber-200 bg-white px-3 text-sm font-semibold uppercase outline-none focus:border-indigo-400"
-                        value={customerAccountNumber}
-                        onChange={(event) => setCustomerAccountNumber(event.target.value.toUpperCase())}
-                        placeholder="Existing Account ID optional"
-                      />
-                      <input
-                        className="h-10 rounded-xl border border-amber-200 bg-white px-3 text-sm font-semibold outline-none focus:border-indigo-400"
-                        value={customerName}
-                        onChange={(event) => setCustomerName(event.target.value)}
-                        placeholder="Customer name"
-                      />
-                      <input
-                        className="h-10 rounded-xl border border-amber-200 bg-white px-3 text-sm font-semibold outline-none focus:border-indigo-400"
-                        value={customerFatherName}
-                        onChange={(event) => setCustomerFatherName(event.target.value)}
-                        placeholder="Father name"
-                      />
-                      <input
-                        className="h-10 rounded-xl border border-amber-200 bg-white px-3 text-sm font-semibold outline-none focus:border-indigo-400"
-                        value={customerPhone}
-                        onChange={(event) => setCustomerPhone(event.target.value)}
-                        placeholder="Mobile number"
-                      />
-                    </div>
-                  )}
-                  <div className={`rounded-xl border p-3 text-xs font-bold ${missingBillItems.length === 0 ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-amber-200 bg-amber-50 text-amber-800'}`}>
-                    <p className="mb-2 font-semibold">{missingBillItems.length === 0 ? 'Bill is ready to review.' : 'Missing before bill review:'}</p>
-                    {missingBillItems.length === 0 ? (
-                      <p>All required purchase details are complete.</p>
-                    ) : (
-                      <ul className="grid gap-1">
-                        {missingBillItems.map((item) => (
-                          <li key={item}>- {item}</li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              <div className="grid grid-cols-[auto_1fr] gap-2">
-                <button
-                  className="flex h-12 items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-                  disabled={!receipt}
-                  onClick={printReceipt}
-                >
-                  <Printer className="h-5 w-5" />
-                  Receipt
-                </button>
-                <button
-                  className="flex h-12 items-center justify-center gap-2 rounded-xl bg-indigo-600 font-semibold text-white shadow-sm transition hover:opacity-95"
-                  onClick={() => {
-                    if (cart.length === 0) {
-                      startPurchaseFlow()
-                      return
-                    }
-                    if (!hasValidPaidAmount) {
-                      setNotice({ tone: 'error', text: 'Enter a valid amount received.' })
-                      return
-                    }
-                    if (missingBillItems.length > 0) {
-                      setNotice({ tone: 'error', text: missingBillItems[0] })
-                      return
-                    }
-                    setPurchaseStep('bill')
-                  }}
-                >
-                  <CheckCircle2 className="h-5 w-5" />
-                  {cart.length === 0 ? 'Add Products First' : 'Review Bill'}
-                </button>
-              </div>
+              <span className="hint">{lastInvoice?'Last invoice · '+lastInvoice:'Cash payments only'}</span>
             </div>
           </aside>
         </div>
         </section>
         )}
         </div>
-      </main>
+        </>}
+      </Shell>
 
       {receipt && <div className="print-receipt"><BillView {...receipt} storeSettings={storeSettings} title="Sale receipt" /></div>}
 
@@ -1487,6 +1094,7 @@ function Terminal({initial,onSwitch}:{initial:User|null;onSwitch:(user:User)=>vo
             </div>
 
             <div data-scroll-region="modal" tabIndex={0} className="max-h-[calc(92vh-96px)] overflow-auto p-5 outline-none">
+              {notice?.tone==='error'&&<NoticeBar notice={notice} onClose={()=>setNotice(null)}/>}
               {purchaseStep === 'customer' && (
                 <div className="grid gap-4">
                   <div className="rounded-xl bg-slate-50 p-4">
@@ -1501,7 +1109,7 @@ function Terminal({initial,onSwitch}:{initial:User|null;onSwitch:(user:User)=>vo
                       <span>Recorded in payment history</span>
                     </div>
                   </div>
-                  <label className="grid gap-2 text-sm font-bold text-slate-600">
+                  <div className="grid gap-2 text-sm font-bold text-slate-600">
                     Amount received
                     <div className="grid grid-cols-[1fr_auto] gap-2">
                       <input
@@ -1511,7 +1119,7 @@ function Terminal({initial,onSwitch}:{initial:User|null;onSwitch:(user:User)=>vo
                         step="0.01"
                         value={amountPaid}
                         onChange={(event) => setAmountPaid(event.target.value)}
-                        placeholder="0.00"
+                        aria-label="Amount received" placeholder="0.00"
                       />
                       <button
                         onClick={() => setAmountPaid(total.toFixed(2))}
@@ -1520,7 +1128,7 @@ function Terminal({initial,onSwitch}:{initial:User|null;onSwitch:(user:User)=>vo
                         Exact
                       </button>
                     </div>
-                  </label>
+                  </div>
                   <div className={`flex items-center justify-between rounded-xl border p-4 ${isDebtSale ? 'border-amber-100 bg-amber-50' : 'border-emerald-100 bg-emerald-50'}`}>
                     <span className={`font-semibold ${isDebtSale ? 'text-amber-700' : 'text-emerald-700'}`}>{isDebtSale ? 'To be paid' : 'Change due'}</span>
                     <span className={`text-2xl font-semibold ${isDebtSale ? 'text-amber-700' : 'text-emerald-700'}`}>
@@ -1534,25 +1142,25 @@ function Terminal({initial,onSwitch}:{initial:User|null;onSwitch:(user:User)=>vo
                         className="h-11 rounded-xl border border-amber-200 bg-white px-4 text-base font-semibold uppercase text-slate-950 outline-none focus:border-indigo-400"
                         value={customerAccountNumber}
                         onChange={(event) => setCustomerAccountNumber(event.target.value.toUpperCase())}
-                        placeholder="Existing Account ID optional"
+                        aria-label="Existing Account ID optional" placeholder="Existing Account ID optional"
                       />
                       <input
                         className="h-11 rounded-xl border border-amber-200 bg-white px-4 text-base font-semibold text-slate-950 outline-none focus:border-indigo-400"
                         value={customerName}
                         onChange={(event) => setCustomerName(event.target.value)}
-                        placeholder="Customer name"
+                        aria-label="Customer name" placeholder="Customer name"
                       />
                       <input
                         className="h-11 rounded-xl border border-amber-200 bg-white px-4 text-base font-semibold text-slate-950 outline-none focus:border-indigo-400"
                         value={customerFatherName}
                         onChange={(event) => setCustomerFatherName(event.target.value)}
-                        placeholder="Father name"
+                        aria-label="Father name" placeholder="Father name"
                       />
                       <input
                         className="h-11 rounded-xl border border-amber-200 bg-white px-4 text-base font-semibold text-slate-950 outline-none focus:border-indigo-400"
                         value={customerPhone}
                         onChange={(event) => setCustomerPhone(event.target.value)}
-                        placeholder="Mobile number"
+                        aria-label="Mobile number" placeholder="Mobile number"
                       />
                     </div>
                   )}
@@ -1566,6 +1174,7 @@ function Terminal({initial,onSwitch}:{initial:User|null;onSwitch:(user:User)=>vo
                         setNotice({ tone: 'error', text: missingBillItems[0] })
                         return
                       }
+                      setNotice(null)
                       setPurchaseStep('bill')
                     }}
                     className="h-12 rounded-xl bg-indigo-600 font-semibold text-white"
@@ -1599,7 +1208,7 @@ function Terminal({initial,onSwitch}:{initial:User|null;onSwitch:(user:User)=>vo
                     amountDue={amountDue}
                     paymentStatus={isDebtSale ? 'Pending' : 'Completed'}
                   />
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="decision grid grid-cols-2 gap-3">
                     <button
                       onClick={() => setPurchaseStep('customer')}
                       className="h-12 rounded-xl border border-slate-200 font-semibold text-slate-700 hover:bg-slate-50"
@@ -1643,7 +1252,7 @@ function Terminal({initial,onSwitch}:{initial:User|null;onSwitch:(user:User)=>vo
                     amountDue={receipt.amountDue}
                     paymentStatus={receipt.paymentStatus}
                   />
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="decision grid grid-cols-2 gap-3">
                     <button
                       disabled={isProcessing} onClick={() => setPurchaseStep('closed')}
                       className="h-12 rounded-xl border border-slate-200 font-semibold text-slate-700 hover:bg-slate-50"

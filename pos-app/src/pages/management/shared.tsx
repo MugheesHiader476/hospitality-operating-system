@@ -39,27 +39,7 @@ export function StatCard({
   icon: typeof Package
   tone?: 'indigo' | 'emerald' | 'amber' | 'rose' | 'cyan'
 }) {
-  const tones = {
-    indigo: 'from-indigo-50 text-indigo-700 bg-indigo-100',
-    emerald: 'from-emerald-50 text-emerald-700 bg-emerald-100',
-    amber: 'from-amber-50 text-amber-700 bg-amber-100',
-    rose: 'from-rose-50 text-rose-700 bg-rose-100',
-    cyan: 'from-cyan-50 text-cyan-700 bg-cyan-100'
-  }
-
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="flex items-center gap-4">
-        <span className={`flex h-12 w-12 items-center justify-center rounded-xl ${tones[tone].split(' ').slice(1).join(' ')}`}>
-          <Icon className="h-6 w-6" />
-        </span>
-        <div>
-          <p className="text-sm font-bold text-slate-500">{label}</p>
-          <p className="text-2xl font-semibold text-slate-950">{value}</p>
-        </div>
-      </div>
-    </div>
-  )
+  return <div className="metric" data-tone={tone}><div>{label}<Icon size={17} aria-hidden="true"/></div><strong>{value}</strong></div>
 }
 
 export function NoticeBar({ notice, onClose }: { notice: Notice | null; onClose: () => void }) {

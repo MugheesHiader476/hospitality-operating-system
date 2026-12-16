@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { IPC } from '../shared/types'
+import { IPC,managementIPC,type ManagementOperation } from '../shared/types'
 if (!process.sandboxed || !process.contextIsolated) throw new Error('Renderer security requirements unmet.')
 
 async function invoke(channel: string, ...args: unknown[]) {
@@ -10,6 +10,10 @@ async function invoke(channel: string, ...args: unknown[]) {
 
 ipcRenderer.on('pos:refresh',(_event,detail)=>window.dispatchEvent(new CustomEvent('pos:refresh',{detail})))
 export const api = {
+  workspace:(operation:ManagementOperation,input:Record<string,unknown>={})=>{
+    if(!Object.hasOwn(managementIPC,operation))throw new Error('Unknown workspace command')
+    return invoke(managementIPC[operation],input)
+  },
   // Auth
   switchScope: (scope:{tenantId:number;branchId:number})=>invoke(IPC.SCOPE_SWITCH,scope),
   getSessionStatus: () => invoke(IPC.AUTH_SESSION_STATUS),

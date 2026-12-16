@@ -1,7 +1,32 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useRef, useCallback, useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, BarChart3, Boxes, CreditCard, Package, RefreshCcw, Search, TrendingDown, TrendingUp, Users } from 'lucide-react'
 
 import { Notice, unwrap, isSuccess, StatCard, NoticeBar, dateOnly, formatDateTime, moneyTone, compactMoney } from './shared'
+
+import {Dialog,DataGrid} from '../../design/primitives'
+import type {Sale} from '../../../shared/types'
+
+function History({invoice,close}:{invoice:string;close:()=>void}){
+  const [sale,show]=useState<Sale>()
+  const [error,fail]=useState(false)
+  useEffect(()=>{
+    let live=true
+    async function read(){
+      try{
+        const result=await window.api?.getSaleByInvoice?.(invoice)
+        if(!result?.success||result.data?.invoiceNumber!==invoice)throw Error()
+        if(live)show(result.data)
+      }catch{if(live)fail(true)}
+    }
+    void read()
+    return ()=>{live=false}
+  },[invoice])
+  return <Dialog drawer title="Payment history" close={close}>
+    <p className="my-4">{invoice}</p>
+    {error?<p role="alert">Invoice unavailable for this account.</p>:!sale?<p role="status">Loading invoice…</p>:
+    <DataGrid caption={sale.paymentStatus} headers={['Date','Method','Amount']} rows={(sale.payments||[]).map(p=>[formatDateTime(p.paymentDate),p.paymentMethod,compactMoney(p.amount)])}/>}
+  </Dialog>
+}
 
 type ReportTab = 'daily' | 'products' | 'sales' | 'cashiers'
 
@@ -68,7 +93,10 @@ type DetailedSaleRow = {
   grossProfit: number
 }
 
-export function ReportsScreen() {
+import {Bars} from '../../features/Overview'
+export function ReportsScreen({exportAllowed,invoices}:{exportAllowed:boolean;invoices:boolean}) {
+  const [invoice,open]=useState('')
+  const [ascending,sort]=useState(false)
   const [from, setFrom] = useState(() => dateOnly(new Date(Date.now() - 6 * 86400000)))
   const [to, setTo] = useState(() => dateOnly(new Date()))
   const [daily, setDaily] = useState<DailyReportRow[]>([])
@@ -81,7 +109,10 @@ export function ReportsScreen() {
   const [loading, setLoading] = useState(false)
   const [exporting, setExporting] = useState(false)
 
+  const sequence=useRef(0)
   const load = useCallback(async () => {
+    const current=++sequence.current
+    setLoading(false)
     if (!from || !to) {
       setNotice({ tone: 'error', text: 'Select a start and end date.' })
       return
@@ -100,6 +131,7 @@ export function ReportsScreen() {
         window.api?.getSalesRange?.(from, to)
       ])
 
+      if(current!==sequence.current)return
       const failed = [dailyResponse, productResponse, cashierResponse, salesResponse]
         .find((response) => response?.success === false)
       if (failed) throw new Error(failed.message || 'Could not load reports.')
@@ -112,7 +144,7 @@ export function ReportsScreen() {
     } catch (error: any) {
       setNotice({ tone: 'error', text: error?.message || 'Could not load reports.' })
     } finally {
-      setLoading(false)
+      if(current===sequence.current)setLoading(false)
     }
   }, [from, to])
 
@@ -208,7 +240,7 @@ export function ReportsScreen() {
   const tabButton = (tab: ReportTab, label: string) => (
     <button
       key={tab}
-      onClick={() => setActiveTab(tab)}
+      aria-pressed={activeTab===tab} onClick={() => setActiveTab(tab)}
       className={`h-10 rounded-xl px-4 text-sm font-semibold transition ${
         activeTab === tab ? 'bg-slate-950 text-white' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
       }`}
@@ -230,18 +262,20 @@ export function ReportsScreen() {
           <button onClick={() => setPreset(1)} className="h-10 rounded-xl border border-slate-200 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">Today</button>
           <button onClick={() => setPreset(7)} className="h-10 rounded-xl border border-slate-200 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">7 Days</button>
           <button onClick={() => setPreset(30)} className="h-10 rounded-xl border border-slate-200 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">30 Days</button>
-          <input className="h-10 rounded-xl border border-slate-200 px-3 text-sm font-bold" type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
-          <input className="h-10 rounded-xl border border-slate-200 px-3 text-sm font-bold" type="date" value={to} onChange={(event) => setTo(event.target.value)} />
+          <input className="h-10 rounded-xl border border-slate-200 px-3 text-sm font-bold" aria-label="From date" type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
+          <input className="h-10 rounded-xl border border-slate-200 px-3 text-sm font-bold" aria-label="To date" type="date" value={to} onChange={(event) => setTo(event.target.value)} />
           <button onClick={() => { void load().catch(error => setNotice({ tone: 'error', text: error.message })) }} disabled={loading} className="flex h-10 items-center gap-2 rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white disabled:opacity-50">
             <RefreshCcw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             Refresh
           </button>
-          <button onClick={exportPdf} disabled={exporting || loading} className="h-10 rounded-xl bg-slate-950 px-4 text-sm font-semibold text-white disabled:opacity-50">
+          {exportAllowed&&<button onClick={exportPdf} disabled={exporting || loading} className="h-10 rounded-xl bg-slate-950 px-4 text-sm font-semibold text-white disabled:opacity-50">
             {exporting ? 'Saving PDF...' : 'Save PDF'}
-          </button>
+          </button>}
         </div>
       </div>
 
+      <details className="panel"><summary>Daily net sales · trend</summary><Bars label="Daily net sales · most recent 14 reported days" rows={[...daily].sort((a,b)=>a.date.localeCompare(b.date)).slice(-14).map(r=>({title:r.date,value:r.netRevenue}))}/></details>
+      {invoice&&<History invoice={invoice} close={()=>open('')}/>}
       <NoticeBar notice={notice} onClose={() => setNotice(null)} />
 
       <div className="grid grid-cols-4 gap-4">
@@ -273,12 +307,12 @@ export function ReportsScreen() {
                 className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3 text-sm font-semibold outline-none focus:border-indigo-400"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search report data..."
+                aria-label="Search report data..." placeholder="Search report data..."
               />
             </div>
           </div>
 
-          <div className="min-h-0 flex-1 overflow-auto">
+          <div tabIndex={0} className="min-h-0 flex-1 overflow-auto">
             {activeTab === 'products' && (
               <table className="w-full text-left text-sm">
                 <thead className="sticky top-0 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
@@ -337,7 +371,7 @@ export function ReportsScreen() {
                   ) : filteredSales.map((sale) => (
                     <tr key={sale.saleId} className="hover:bg-cyan-50/40">
                       <td className="px-4 py-3">
-                        <p className="font-semibold text-indigo-700">{sale.invoiceNumber}</p>
+                        {invoices?<button className="link" onClick={()=>open(sale.invoiceNumber)}>{sale.invoiceNumber}</button>:<p>{sale.invoiceNumber}</p>}
                         <p className="text-xs font-semibold text-slate-500">{formatDateTime(sale.saleDate)}</p>
                         <p className="text-xs font-semibold text-slate-500">{sale.cashierName}</p>
                       </td>
@@ -363,6 +397,7 @@ export function ReportsScreen() {
               </table>
             )}
 
+            {activeTab==='daily'&&<button className="btn quiet" onClick={()=>sort(!ascending)}>Date {ascending?'↑':'↓'}</button>}
             {activeTab === 'daily' && (
               <table className="w-full text-left text-sm">
                 <thead className="sticky top-0 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
@@ -382,7 +417,7 @@ export function ReportsScreen() {
                 <tbody className="divide-y divide-slate-100">
                   {daily.length === 0 ? (
                     <tr><td className="px-4 py-8 text-slate-500" colSpan={10}>No daily sales for this date range.</td></tr>
-                  ) : daily.map((day) => (
+                  ) : [...daily].sort((a,b)=>(ascending?1:-1)*a.date.localeCompare(b.date)).map((day) => (
                     <tr key={day.date} className="hover:bg-slate-50">
                       <td className="px-4 py-3 font-semibold">{day.date}</td>
                       <td className="px-4 py-3 text-right font-bold">{day.transactionCount}</td>
@@ -466,7 +501,7 @@ export function ReportsScreen() {
             )}
           </div>
 
-          <div className="min-h-0 flex-1 overflow-auto rounded-xl border border-white bg-white p-5 shadow-sm">
+          <div tabIndex={0} className="min-h-0 flex-1 overflow-auto rounded-xl border border-white bg-white p-5 shadow-sm">
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Latest Matching Sale</p>
             {selectedSale ? (
               <div className="mt-3 text-sm">

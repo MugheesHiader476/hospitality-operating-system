@@ -1,0 +1,22 @@
+:root,[data-theme=dark]{
+  color-scheme:dark;
+  --canvas:#121210; --surface:#1c1c19; --raised:#262520; --hover:#333029;
+  --text:#f7f1e6; --secondary:#d7d0c4; --muted:#b1aa9e; --line:#3b3932; --control:#80796b;
+  --ember:#ff7845; --ink:#20150f; --accent:#ff9369; --tint:#40281d; --gold:#dbbc8c;
+  --success:#92ddb0; --info:#98d3ff; --warning:#ffc76e; --error:#ffa099; --critical:#ffb3ce;
+  --focus:#ffd095; --disabled:#908878; --shadow:0 20px 64px #0005;
+  --display:'Oswald',Impact,sans-serif; --body:'DM Sans',system-ui,sans-serif;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s8:32px;
+  --radius:8px; --small:5px; --touch:44px; --glyph:18px; --rail:208px; --compact:72px;
+  --quick:130ms; --enter:210ms; --ease:cubic-bezier(.2,.7,.1,1);
+  --uncertain:var(--warning); --offline:var(--error); --stale:var(--muted);
+  --occupied:var(--accent); --available:var(--success); --reserved:var(--gold);
+  --cleaning:var(--info); --delayed:var(--critical); --kitchen-ready:var(--success); --camera-health:var(--info);
+}
+[data-theme=light]{
+  color-scheme:light;
+  --canvas:#f5f2eb; --surface:#fffefa; --raised:#f2eee6; --hover:#eee8dc;
+  --text:#211f1a; --secondary:#454139; --muted:#665f54; --line:#dcd5c9; --control:#8c8171;
+  --accent:#a4370a; --tint:#ffe7d6; --gold:#795527; --success:#15623d; --info:#175a81;
+  --warning:#805000; --error:#a02a25; --critical:#9c1246; --focus:#963200; --disabled:#756d60; --shadow:0 18px 56px #37260720;
+}

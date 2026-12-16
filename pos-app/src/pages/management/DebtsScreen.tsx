@@ -4,7 +4,10 @@ import type { DebtSummary } from '../../../shared/types'
 
 import { Notice, currency, unwrap, StatCard, NoticeBar } from './shared'
 
-export function DebtsScreen() {
+import {Confirm} from '../../design/primitives'
+export function DebtsScreen({repay}:{repay:boolean}) {
+  const [review,ask]=useState(false)
+  const locked=useRef(false)
   const [debts, setDebts] = useState<DebtSummary[]>([])
   const [paymentCustomer, setPaymentCustomer] = useState('')
   const [paymentAmount, setPaymentAmount] = useState('')
@@ -23,22 +26,24 @@ export function DebtsScreen() {
     load().catch((error) => setNotice({ tone: 'error', text: error.message }))
   }, [load])
 
-  const recordPayment = async (event: React.FormEvent) => {
-    event.preventDefault()
-    if (saving) return
+  const recordPayment = async () => {
+    if (locked.current) return
+    locked.current=true
+    ask(false)
     setSaving(true)
     try {
       const payload = JSON.stringify([Number(paymentCustomer),Number(paymentAmount)])
       if (intent.current?.payload !== payload) intent.current = {payload,id:crypto.randomUUID()}
       const result = await window.api?.recordDebtPayment?.(Number(paymentCustomer), Number(paymentAmount),intent.current.id)
       if (!result?.success) throw new Error(result?.message || 'Payment service unavailable.')
+      window.dispatchEvent(new Event('pos:form-saved'))
       intent.current = null
       setPaymentAmount('')
       setNotice({ tone: 'success', text: result.message })
       await load()
     } catch (error: any) {
       setNotice({ tone: 'error', text: error.message || 'Payment failed.' })
-    } finally { setSaving(false) }
+    } finally { locked.current=false;setSaving(false) }
   }
 
   const filtered = debts.filter((debt) =>
@@ -59,7 +64,10 @@ export function DebtsScreen() {
         <StatCard label="Total Bill" value={currency.format(totalBill)} icon={BarChart3} tone="cyan" />
         <StatCard label="To Be Paid" value={currency.format(totalDue)} icon={TrendingUp} tone="rose" />
       </div>
-      <form onSubmit={recordPayment} className="flex items-end gap-4 rounded-xl border border-slate-200 bg-white p-4">
+      {review&&<Confirm title="Confirm repayment" action="Confirm payment" cancel={()=>ask(false)} confirm={()=>void recordPayment()}>
+        {debts.find(d=>String(d.customerId)===paymentCustomer)?.customerName} · {currency.format(Number(paymentAmount))} cash
+      </Confirm>}
+      {repay&&<form onSubmit={e=>{e.preventDefault();ask(true)}} className="flex items-end gap-4 rounded-xl border border-slate-200 bg-white p-4">
         <label className="flex-1 text-sm font-medium">Receive account payment
           <select required value={paymentCustomer} onChange={e => setPaymentCustomer(e.target.value)} className="mt-2 block h-11 w-full rounded-lg border border-slate-300 bg-white px-3">
             <option value="">Choose customer account</option>
@@ -70,7 +78,7 @@ export function DebtsScreen() {
           <input required type="number" min="0.01" step="0.01" value={paymentAmount} onChange={e => setPaymentAmount(e.target.value)} className="mt-2 block h-11 w-40 rounded-lg border border-slate-300 px-3" />
         </label>
         <button disabled={saving || !paymentCustomer} className="h-11 rounded-lg bg-indigo-600 px-4 font-semibold text-white">{saving ? 'Saving…' : 'Record Payment'}</button>
-      </form>
+      </form>}
       <p className="text-xs text-slate-500">Payments settle the oldest outstanding bills first. Enter the exact cash received; overpayments are rejected.</p>
       <NoticeBar notice={notice} onClose={() => setNotice(null)} />
 
@@ -87,7 +95,7 @@ export function DebtsScreen() {
                 className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3 outline-none focus:border-indigo-400"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search customer, account, phone..."
+                aria-label="Search customer, account, phone..." placeholder="Search customer, account, phone..."
               />
             </div>
             <button onClick={() => { void load().catch(error => setNotice({ tone: 'error', text: error.message })) }} className="flex h-11 items-center gap-2 rounded-xl bg-slate-950 px-4 font-semibold text-white">
@@ -97,7 +105,7 @@ export function DebtsScreen() {
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-auto">
+        <div tabIndex={0} className="min-h-0 flex-1 overflow-auto">
           <table className="w-full text-left text-sm">
             <thead className="sticky top-0 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
               <tr>

@@ -1,4 +1,2142 @@
 {
+  "TENANT_INFO": {
+    "channel": "workspace:tenant_info",
+    "useCase": "TENANT_INFO",
+    "method": "GET",
+    "path": "/v1/branches/local/organization",
+    "permission": "self",
+    "access": "authenticated",
+    "scope": "active tenant",
+    "ownership": "session owner",
+    "events": "none",
+    "filter": "projected response schema",
+    "input": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "displayName": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "pattern": "^[^\\0]*$"
+            },
+            "legalName": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "pattern": "^[^\\0]*$"
+            },
+            "contact": {
+              "type": "string",
+              "maxLength": 120,
+              "pattern": "^[^\\0]*$"
+            },
+            "config": {
+              "type": "object",
+              "properties": {
+                "receiptLanguage": {
+                  "type": "string",
+                  "maxLength": 20,
+                  "allOf": [
+                    {
+                      "pattern": "^[^\\0]*$"
+                    },
+                    {
+                      "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$"
+                    }
+                  ]
+                },
+                "retentionDays": {
+                  "type": "integer",
+                  "minimum": 365,
+                  "maximum": 36500
+                },
+                "timeFormat": {
+                  "type": "string",
+                  "enum": [
+                    "12h",
+                    "24h"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            },
+            "tenantId": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "code": {
+              "type": "string",
+              "maxLength": 30,
+              "allOf": [
+                {
+                  "pattern": "^[^\\0]*$"
+                },
+                {
+                  "pattern": "^[A-Z0-9-]{2,30}$"
+                }
+              ]
+            },
+            "profile": {
+              "type": "string",
+              "enum": [
+                "retail",
+                "restaurant",
+                "hotel",
+                "cafe"
+              ]
+            },
+            "currency": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "active",
+                "suspended"
+              ]
+            }
+          },
+          "required": [
+            "displayName",
+            "legalName",
+            "contact",
+            "config",
+            "tenantId",
+            "code",
+            "profile",
+            "currency",
+            "status"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "authorized read",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "store data",
+    "audit": "request metadata and authorization denials",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce self, return projected result or safe rejection"
+  },
+  "TENANT_EDIT": {
+    "channel": "workspace:tenant_edit",
+    "useCase": "TENANT_EDIT",
+    "method": "PATCH",
+    "path": "/v1/branches/local/organization",
+    "permission": "tenant.manage",
+    "access": "administrator",
+    "scope": "active tenant",
+    "ownership": "active tenant",
+    "events": "audit only",
+    "filter": "projected response schema",
+    "input": {
+      "type": "object",
+      "properties": {
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[^\\0]*$"
+        },
+        "legalName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[^\\0]*$"
+        },
+        "contact": {
+          "type": "string",
+          "maxLength": 120,
+          "pattern": "^[^\\0]*$"
+        },
+        "config": {
+          "type": "object",
+          "properties": {
+            "receiptLanguage": {
+              "type": "string",
+              "maxLength": 20,
+              "allOf": [
+                {
+                  "pattern": "^[^\\0]*$"
+                },
+                {
+                  "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$"
+                }
+              ]
+            },
+            "retentionDays": {
+              "type": "integer",
+              "minimum": 365,
+              "maximum": 36500
+            },
+            "timeFormat": {
+              "type": "string",
+              "enum": [
+                "12h",
+                "24h"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "displayName",
+        "legalName",
+        "contact",
+        "config"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "success"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "transactional identity change",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "store data",
+    "audit": "domain audit and request metadata",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce tenant.manage, return projected result or safe rejection"
+  },
+  "PROPERTIES_LIST": {
+    "channel": "workspace:properties_list",
+    "useCase": "PROPERTIES_LIST",
+    "method": "GET",
+    "path": "/v1/branches/local/properties",
+    "permission": "branch.manage",
+    "access": "administrator",
+    "scope": "active tenant",
+    "ownership": "active tenant",
+    "events": "none",
+    "filter": "projected response schema",
+    "input": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "pattern": "^[^\\0]*$"
+              },
+              "address": {
+                "type": "string",
+                "maxLength": 240,
+                "pattern": "^[^\\0]*$"
+              },
+              "config": {
+                "type": "object",
+                "properties": {
+                  "receiptLanguage": {
+                    "type": "string",
+                    "maxLength": 20,
+                    "allOf": [
+                      {
+                        "pattern": "^[^\\0]*$"
+                      },
+                      {
+                        "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$"
+                      }
+                    ]
+                  },
+                  "retentionDays": {
+                    "type": "integer",
+                    "minimum": 365,
+                    "maximum": 36500
+                  },
+                  "timeFormat": {
+                    "type": "string",
+                    "enum": [
+                      "12h",
+                      "24h"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              },
+              "propertyId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "suspended"
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "address",
+              "config",
+              "propertyId",
+              "status"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "authorized read",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "store data",
+    "audit": "request metadata and authorization denials",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce branch.manage, return projected result or safe rejection"
+  },
+  "PROPERTY_ADD": {
+    "channel": "workspace:property_add",
+    "useCase": "PROPERTY_ADD",
+    "method": "POST",
+    "path": "/v1/branches/local/properties",
+    "permission": "branch.manage",
+    "access": "administrator",
+    "scope": "active tenant",
+    "ownership": "active tenant",
+    "events": "audit only",
+    "filter": "projected response schema",
+    "input": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[^\\0]*$"
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 240,
+          "pattern": "^[^\\0]*$"
+        },
+        "config": {
+          "type": "object",
+          "properties": {
+            "receiptLanguage": {
+              "type": "string",
+              "maxLength": 20,
+              "allOf": [
+                {
+                  "pattern": "^[^\\0]*$"
+                },
+                {
+                  "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$"
+                }
+              ]
+            },
+            "retentionDays": {
+              "type": "integer",
+              "minimum": 365,
+              "maximum": 36500
+            },
+            "timeFormat": {
+              "type": "string",
+              "enum": [
+                "12h",
+                "24h"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "name",
+        "address",
+        "config"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "propertyId": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          },
+          "required": [
+            "propertyId"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "transactional identity change",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "store data",
+    "audit": "domain audit and request metadata",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce branch.manage, return projected result or safe rejection"
+  },
+  "PROPERTY_EDIT": {
+    "channel": "workspace:property_edit",
+    "useCase": "PROPERTY_EDIT",
+    "method": "PATCH",
+    "path": "/v1/branches/local/properties/{id}",
+    "permission": "branch.manage",
+    "access": "administrator",
+    "scope": "active tenant",
+    "ownership": "active tenant",
+    "events": "audit only",
+    "filter": "projected response schema",
+    "input": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[^\\0]*$"
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 240,
+          "pattern": "^[^\\0]*$"
+        },
+        "config": {
+          "type": "object",
+          "properties": {
+            "receiptLanguage": {
+              "type": "string",
+              "maxLength": 20,
+              "allOf": [
+                {
+                  "pattern": "^[^\\0]*$"
+                },
+                {
+                  "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$"
+                }
+              ]
+            },
+            "retentionDays": {
+              "type": "integer",
+              "minimum": 365,
+              "maximum": 36500
+            },
+            "timeFormat": {
+              "type": "string",
+              "enum": [
+                "12h",
+                "24h"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "suspended"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "address",
+        "config",
+        "id",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "success"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "transactional identity change",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "store data",
+    "audit": "domain audit and request metadata",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce branch.manage, return projected result or safe rejection"
+  },
+  "BRANCH_LIST": {
+    "channel": "workspace:branch_list",
+    "useCase": "BRANCH_LIST",
+    "method": "GET",
+    "path": "/v1/branches/local/outlets",
+    "permission": "branch.manage",
+    "access": "administrator",
+    "scope": "active tenant",
+    "ownership": "active tenant",
+    "events": "none",
+    "filter": "projected response schema",
+    "input": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "maxLength": 30,
+                "allOf": [
+                  {
+                    "pattern": "^[^\\0]*$"
+                  },
+                  {
+                    "pattern": "^[A-Z0-9-]{2,30}$"
+                  }
+                ]
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "pattern": "^[^\\0]*$"
+              },
+              "propertyId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "zone": {
+                "type": "string",
+                "maxLength": 64,
+                "allOf": [
+                  {
+                    "pattern": "^[^\\0]*$"
+                  },
+                  {
+                    "pattern": "^[A-Za-z0-9_+/-]{1,64}$"
+                  }
+                ]
+              },
+              "locale": {
+                "type": "string",
+                "maxLength": 20,
+                "allOf": [
+                  {
+                    "pattern": "^[^\\0]*$"
+                  },
+                  {
+                    "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$"
+                  }
+                ]
+              },
+              "contact": {
+                "type": "string",
+                "maxLength": 120,
+                "pattern": "^[^\\0]*$"
+              },
+              "config": {
+                "type": "object",
+                "properties": {
+                  "receiptLanguage": {
+                    "type": "string",
+                    "maxLength": 20,
+                    "allOf": [
+                      {
+                        "pattern": "^[^\\0]*$"
+                      },
+                      {
+                        "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$"
+                      }
+                    ]
+                  },
+                  "retentionDays": {
+                    "type": "integer",
+                    "minimum": 365,
+                    "maximum": 36500
+                  },
+                  "timeFormat": {
+                    "type": "string",
+                    "enum": [
+                      "12h",
+                      "24h"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              },
+              "branchId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "suspended"
+                ]
+              }
+            },
+            "required": [
+              "code",
+              "name",
+              "propertyId",
+              "zone",
+              "locale",
+              "contact",
+              "config",
+              "branchId",
+              "status"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "authorized read",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "store data",
+    "audit": "request metadata and authorization denials",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce branch.manage, return projected result or safe rejection"
+  },
+  "BRANCH_ADD": {
+    "channel": "workspace:branch_add",
+    "useCase": "BRANCH_ADD",
+    "method": "POST",
+    "path": "/v1/branches/local/outlets",
+    "permission": "branch.manage",
+    "access": "administrator",
+    "scope": "active tenant",
+    "ownership": "active tenant",
+    "events": "audit only",
+    "filter": "projected response schema",
+    "input": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "maxLength": 30,
+          "allOf": [
+            {
+              "pattern": "^[^\\0]*$"
+            },
+            {
+              "pattern": "^[A-Z0-9-]{2,30}$"
+            }
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[^\\0]*$"
+        },
+        "propertyId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "zone": {
+          "type": "string",
+          "maxLength": 64,
+          "allOf": [
+            {
+              "pattern": "^[^\\0]*$"
+            },
+            {
+              "pattern": "^[A-Za-z0-9_+/-]{1,64}$"
+            }
+          ]
+        },
+        "locale": {
+          "type": "string",
+          "maxLength": 20,
+          "allOf": [
+            {
+              "pattern": "^[^\\0]*$"
+            },
+            {
+              "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$"
+            }
+          ]
+        },
+        "contact": {
+          "type": "string",
+          "maxLength": 120,
+          "pattern": "^[^\\0]*$"
+        },
+        "config": {
+          "type": "object",
+          "properties": {
+            "receiptLanguage": {
+              "type": "string",
+              "maxLength": 20,
+              "allOf": [
+                {
+                  "pattern": "^[^\\0]*$"
+                },
+                {
+                  "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$"
+                }
+              ]
+            },
+            "retentionDays": {
+              "type": "integer",
+              "minimum": 365,
+              "maximum": 36500
+            },
+            "timeFormat": {
+              "type": "string",
+              "enum": [
+                "12h",
+                "24h"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "code",
+        "name",
+        "propertyId",
+        "zone",
+        "locale",
+        "contact",
+        "config"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "branchId": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          },
+          "required": [
+            "branchId"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "transactional identity change",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "store data",
+    "audit": "domain audit and request metadata",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce branch.manage, return projected result or safe rejection"
+  },
+  "BRANCH_EDIT": {
+    "channel": "workspace:branch_edit",
+    "useCase": "BRANCH_EDIT",
+    "method": "PATCH",
+    "path": "/v1/branches/local/outlets/{id}",
+    "permission": "branch.manage",
+    "access": "administrator",
+    "scope": "active tenant",
+    "ownership": "active tenant",
+    "events": "audit only",
+    "filter": "projected response schema",
+    "input": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "maxLength": 30,
+          "allOf": [
+            {
+              "pattern": "^[^\\0]*$"
+            },
+            {
+              "pattern": "^[A-Z0-9-]{2,30}$"
+            }
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[^\\0]*$"
+        },
+        "propertyId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "zone": {
+          "type": "string",
+          "maxLength": 64,
+          "allOf": [
+            {
+              "pattern": "^[^\\0]*$"
+            },
+            {
+              "pattern": "^[A-Za-z0-9_+/-]{1,64}$"
+            }
+          ]
+        },
+        "locale": {
+          "type": "string",
+          "maxLength": 20,
+          "allOf": [
+            {
+              "pattern": "^[^\\0]*$"
+            },
+            {
+              "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$"
+            }
+          ]
+        },
+        "contact": {
+          "type": "string",
+          "maxLength": 120,
+          "pattern": "^[^\\0]*$"
+        },
+        "config": {
+          "type": "object",
+          "properties": {
+            "receiptLanguage": {
+              "type": "string",
+              "maxLength": 20,
+              "allOf": [
+                {
+                  "pattern": "^[^\\0]*$"
+                },
+                {
+                  "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$"
+                }
+              ]
+            },
+            "retentionDays": {
+              "type": "integer",
+              "minimum": 365,
+              "maximum": 36500
+            },
+            "timeFormat": {
+              "type": "string",
+              "enum": [
+                "12h",
+                "24h"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "suspended"
+          ]
+        }
+      },
+      "required": [
+        "code",
+        "name",
+        "propertyId",
+        "zone",
+        "locale",
+        "contact",
+        "config",
+        "id",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "success"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "transactional identity change",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "store data",
+    "audit": "domain audit and request metadata",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce branch.manage, return projected result or safe rejection"
+  },
+  "MEMBERSHIPS": {
+    "channel": "workspace:memberships",
+    "useCase": "MEMBERSHIPS",
+    "method": "GET",
+    "path": "/v1/branches/local/memberships",
+    "permission": "membership.manage",
+    "access": "administrator",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "none",
+    "filter": "projected response schema",
+    "input": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "userId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "username": {
+                "type": "string"
+              },
+              "role": {
+                "type": "string",
+                "maxLength": 48,
+                "allOf": [
+                  {
+                    "pattern": "^[^\\0]*$"
+                  },
+                  {
+                    "pattern": "^[A-Za-z][A-Za-z0-9 _-]{1,47}$"
+                  }
+                ]
+              },
+              "active": {
+                "type": "boolean"
+              },
+              "owner": {
+                "type": "boolean"
+              },
+              "denied": {
+                "maxItems": 48,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "pattern": "^[^\\0]*$"
+                }
+              }
+            },
+            "required": [
+              "userId",
+              "username",
+              "role",
+              "active",
+              "owner",
+              "denied"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "authorized read",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "store data",
+    "audit": "request metadata and authorization denials",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce membership.manage, return projected result or safe rejection"
+  },
+  "MEMBERSHIP_SET": {
+    "channel": "workspace:membership_set",
+    "useCase": "MEMBERSHIP_SET",
+    "method": "PUT",
+    "path": "/v1/branches/local/memberships",
+    "permission": "membership.manage",
+    "access": "administrator",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "scoped transactional facts on state change",
+    "filter": "projected response schema",
+    "input": {
+      "type": "object",
+      "properties": {
+        "username": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50,
+          "pattern": "^[^\\0]*$"
+        },
+        "role": {
+          "type": "string",
+          "maxLength": 48,
+          "allOf": [
+            {
+              "pattern": "^[^\\0]*$"
+            },
+            {
+              "pattern": "^[A-Za-z][A-Za-z0-9 _-]{1,47}$"
+            }
+          ]
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "denied": {
+          "maxItems": 48,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[^\\0]*$"
+          }
+        }
+      },
+      "required": [
+        "username",
+        "role",
+        "active",
+        "denied"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "success"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "transactional identity change",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "store data",
+    "audit": "domain audit and request metadata",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce membership.manage, return projected result or safe rejection"
+  },
+  "PERMISSIONS": {
+    "channel": "workspace:permissions",
+    "useCase": "PERMISSIONS",
+    "method": "GET",
+    "path": "/v1/branches/local/permissions",
+    "permission": "role.assign",
+    "access": "administrator",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "none",
+    "filter": "projected response schema",
+    "input": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "maxItems": 48,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[^\\0]*$"
+          }
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "authorized read",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "store data",
+    "audit": "request metadata and authorization denials",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce role.assign, return projected result or safe rejection"
+  },
+  "ACCESS_ROLES": {
+    "channel": "workspace:access_roles",
+    "useCase": "ACCESS_ROLES",
+    "method": "GET",
+    "path": "/v1/branches/local/access-roles",
+    "permission": "role.assign",
+    "access": "administrator",
+    "scope": "active tenant",
+    "ownership": "active tenant",
+    "events": "none",
+    "filter": "projected response schema",
+    "input": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 48,
+                "allOf": [
+                  {
+                    "pattern": "^[^\\0]*$"
+                  },
+                  {
+                    "pattern": "^[A-Za-z][A-Za-z0-9 _-]{1,47}$"
+                  }
+                ]
+              },
+              "grants": {
+                "maxItems": 48,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "pattern": "^[^\\0]*$"
+                }
+              }
+            },
+            "required": [
+              "name",
+              "grants"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "authorized read",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "store data",
+    "audit": "request metadata and authorization denials",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce role.assign, return projected result or safe rejection"
+  },
+  "ROLE_SAVE": {
+    "channel": "workspace:role_save",
+    "useCase": "ROLE_SAVE",
+    "method": "PUT",
+    "path": "/v1/branches/local/access-roles",
+    "permission": "role.assign",
+    "access": "administrator",
+    "scope": "active tenant",
+    "ownership": "active tenant",
+    "events": "scoped transactional facts on state change",
+    "filter": "projected response schema",
+    "input": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 48,
+          "allOf": [
+            {
+              "pattern": "^[^\\0]*$"
+            },
+            {
+              "pattern": "^[A-Za-z][A-Za-z0-9 _-]{1,47}$"
+            }
+          ]
+        },
+        "grants": {
+          "maxItems": 48,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[^\\0]*$"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "grants"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "success"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "transactional identity change",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "store data",
+    "audit": "domain audit and request metadata",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce role.assign, return projected result or safe rejection"
+  },
+  "CONFIG": {
+    "channel": "workspace:config",
+    "useCase": "CONFIG",
+    "method": "GET",
+    "path": "/v1/branches/local/configuration",
+    "permission": "self",
+    "access": "authenticated",
+    "scope": "active tenant and branch",
+    "ownership": "session owner",
+    "events": "none",
+    "filter": "projected response schema",
+    "input": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "receiptLanguage": {
+              "type": "string",
+              "maxLength": 20,
+              "allOf": [
+                {
+                  "pattern": "^[^\\0]*$"
+                },
+                {
+                  "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$"
+                }
+              ]
+            },
+            "retentionDays": {
+              "type": "integer",
+              "minimum": 365,
+              "maximum": 36500
+            },
+            "timeFormat": {
+              "type": "string",
+              "enum": [
+                "12h",
+                "24h"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "authorized read",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "store data",
+    "audit": "request metadata and authorization denials",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce self, return projected result or safe rejection"
+  },
+  "PREFERENCES": {
+    "channel": "workspace:preferences",
+    "useCase": "PREFERENCES",
+    "method": "PUT",
+    "path": "/v1/branches/local/preferences",
+    "permission": "self",
+    "access": "authenticated",
+    "scope": "active tenant and branch",
+    "ownership": "session owner",
+    "events": "audit only",
+    "filter": "projected response schema",
+    "input": {
+      "type": "object",
+      "properties": {
+        "receiptLanguage": {
+          "type": "string",
+          "maxLength": 20,
+          "allOf": [
+            {
+              "pattern": "^[^\\0]*$"
+            },
+            {
+              "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$"
+            }
+          ]
+        },
+        "timeFormat": {
+          "type": "string",
+          "enum": [
+            "12h",
+            "24h"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "success"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "transactional identity change",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "store data",
+    "audit": "domain audit and request metadata",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce self, return projected result or safe rejection"
+  },
+  "DEVICES": {
+    "channel": "workspace:devices",
+    "useCase": "DEVICES",
+    "method": "GET",
+    "path": "/v1/branches/local/devices",
+    "permission": "device.manage",
+    "access": "administrator",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "none",
+    "filter": "projected response schema",
+    "input": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "pos",
+                  "manager",
+                  "waiter",
+                  "kitchen",
+                  "edge",
+                  "gateway",
+                  "camera"
+                ]
+              },
+              "label": {
+                "type": "string"
+              },
+              "lastSeen": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "revokedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "config": {
+                "type": "object",
+                "properties": {
+                  "receiptLanguage": {
+                    "type": "string",
+                    "maxLength": 20,
+                    "allOf": [
+                      {
+                        "pattern": "^[^\\0]*$"
+                      },
+                      {
+                        "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$"
+                      }
+                    ]
+                  },
+                  "retentionDays": {
+                    "type": "integer",
+                    "minimum": 365,
+                    "maximum": 36500
+                  },
+                  "timeFormat": {
+                    "type": "string",
+                    "enum": [
+                      "12h",
+                      "24h"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "label",
+              "lastSeen",
+              "revokedAt",
+              "config"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "authorized read",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "store data",
+    "audit": "request metadata and authorization denials",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce device.manage, return projected result or safe rejection"
+  },
+  "DEVICE_ADD": {
+    "channel": "workspace:device_add",
+    "useCase": "DEVICE_ADD",
+    "method": "POST",
+    "path": "/v1/branches/local/devices",
+    "permission": "device.manage",
+    "access": "administrator",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "scoped transactional facts on state change",
+    "filter": "projected response schema",
+    "input": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "pos",
+            "manager",
+            "waiter",
+            "kitchen",
+            "edge",
+            "gateway",
+            "camera"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[^\\0]*$"
+        },
+        "config": {
+          "type": "object",
+          "properties": {
+            "receiptLanguage": {
+              "type": "string",
+              "maxLength": 20,
+              "allOf": [
+                {
+                  "pattern": "^[^\\0]*$"
+                },
+                {
+                  "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$"
+                }
+              ]
+            },
+            "retentionDays": {
+              "type": "integer",
+              "minimum": 365,
+              "maximum": 36500
+            },
+            "timeFormat": {
+              "type": "string",
+              "enum": [
+                "12h",
+                "24h"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "kind",
+        "label",
+        "config"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "transactional identity change",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "store data",
+    "audit": "domain audit and request metadata",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce device.manage, return projected result or safe rejection"
+  },
+  "DEVICE_REVOKE": {
+    "channel": "workspace:device_revoke",
+    "useCase": "DEVICE_REVOKE",
+    "method": "POST",
+    "path": "/v1/branches/local/devices/revoke",
+    "permission": "device.manage",
+    "access": "administrator",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "scoped transactional facts on state change",
+    "filter": "projected response schema",
+    "input": {
+      "type": "object",
+      "properties": {
+        "deviceId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      },
+      "required": [
+        "deviceId"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "success"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "transactional identity change",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "store data",
+    "audit": "domain audit and request metadata",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce device.manage, return projected result or safe rejection"
+  },
+  "DEVICE_SEEN": {
+    "channel": "workspace:device_seen",
+    "useCase": "DEVICE_SEEN",
+    "method": "POST",
+    "path": "/v1/branches/local/devices/seen",
+    "permission": "device.manage",
+    "access": "administrator",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "audit only",
+    "filter": "projected response schema",
+    "input": {
+      "type": "object",
+      "properties": {
+        "deviceId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      },
+      "required": [
+        "deviceId"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "success"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "transactional identity change",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "store data",
+    "audit": "domain audit and request metadata",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce device.manage, return projected result or safe rejection"
+  },
+  "CATALOGUE": {
+    "channel": "workspace:catalogue",
+    "useCase": "CATALOGUE",
+    "method": "GET",
+    "path": "/v1/branches/local/catalogue",
+    "permission": "catalogue.manage",
+    "access": "administrator",
+    "scope": "active tenant",
+    "ownership": "active tenant",
+    "events": "none",
+    "filter": "projected response schema",
+    "input": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "catalogueId": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "name": {
+                "type": "string"
+              },
+              "categoryId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              }
+            },
+            "required": [
+              "catalogueId",
+              "name",
+              "categoryId"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "authorized read",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "store data",
+    "audit": "request metadata and authorization denials",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce catalogue.manage, return projected result or safe rejection"
+  },
+  "CATEGORY_CREATE": {
+    "channel": "workspace:category_create",
+    "useCase": "CATEGORY_CREATE",
+    "method": "POST",
+    "path": "/v1/branches/local/categories",
+    "permission": "catalogue.manage",
+    "access": "administrator",
+    "scope": "active tenant",
+    "ownership": "active tenant",
+    "events": "audit only",
+    "filter": "projected response schema",
+    "input": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[^\\0]*$"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "categoryId": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          },
+          "required": [
+            "categoryId"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "transactional identity change",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "store data",
+    "audit": "domain audit and request metadata",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce catalogue.manage, return projected result or safe rejection"
+  },
+  "SCOPES": {
+    "channel": "workspace:scopes",
+    "useCase": "SCOPES",
+    "method": "GET",
+    "path": "/v1/sessions/current/scopes",
+    "permission": "self",
+    "access": "authenticated",
+    "scope": "authenticated memberships",
+    "ownership": "session owner",
+    "events": "none",
+    "filter": "projected response schema",
+    "input": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "tenantId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "branchId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "business": {
+                "type": "string"
+              },
+              "branch": {
+                "type": "string"
+              },
+              "role": {
+                "type": "string"
+              },
+              "zone": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "tenantId",
+              "branchId",
+              "business",
+              "branch",
+              "role",
+              "zone"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "success",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "authorized read",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "store data",
+    "audit": "request metadata and authorization denials",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce self, return projected result or safe rejection"
+  },
   "SCOPE_SWITCH": {
     "channel": "auth:switch-scope",
     "useCase": "SCOPE_SWITCH",

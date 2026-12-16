@@ -3,7 +3,7 @@ import { ArchiveRestore, Database } from 'lucide-react'
 
 import { Notice, isSuccess, NoticeBar } from './shared'
 
-export function BackupScreen({ userId,scoped }: { userId: number; scoped?:boolean }) {
+export function BackupScreen({ userId,scoped,exportAllowed }: { userId: number; scoped?:boolean;exportAllowed:boolean }) {
   const [notice, setNotice] = useState<Notice | null>(null)
   const [backingUp, setBackingUp] = useState(false)
   const [exporting, setExporting] = useState(false)
@@ -66,7 +66,7 @@ export function BackupScreen({ userId,scoped }: { userId: number; scoped?:boolea
             </button>
           </div>
 
-          <div className="rounded-xl border border-white bg-white p-6 shadow-sm">
+{exportAllowed&&<>          <div className="rounded-xl border border-white bg-white p-6 shadow-sm">
             <div className="flex items-start gap-4">
               <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
                 <Database className="h-6 w-6" />
@@ -81,7 +81,7 @@ export function BackupScreen({ userId,scoped }: { userId: number; scoped?:boolea
             <button onClick={exportExcel} disabled={backingUp || exporting} className="mt-6 flex h-12 w-full items-center justify-center rounded-xl bg-emerald-600 font-semibold text-white hover:bg-emerald-700 disabled:opacity-50">
               {exporting ? 'Exporting Excel...' : 'Export Excel File'}
             </button>
-          </div>
+          </div></>}
         </div>
       </div>
     </section>

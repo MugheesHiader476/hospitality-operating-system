@@ -373,7 +373,33 @@ export interface DiscountReport {
 }
 
 // ── IPC Channel names (type-safe contract) ───────────────────────────────────
+export const managementIPC = {
+  TENANT_INFO:'workspace:tenant_info',
+  TENANT_EDIT:'workspace:tenant_edit',
+  PROPERTIES_LIST:'workspace:properties_list',
+  PROPERTY_ADD:'workspace:property_add',
+  PROPERTY_EDIT:'workspace:property_edit',
+  BRANCH_LIST:'workspace:branch_list',
+  BRANCH_ADD:'workspace:branch_add',
+  BRANCH_EDIT:'workspace:branch_edit',
+  MEMBERSHIPS:'workspace:memberships',
+  MEMBERSHIP_SET:'workspace:membership_set',
+  PERMISSIONS:'workspace:permissions',
+  ACCESS_ROLES:'workspace:access_roles',
+  ROLE_SAVE:'workspace:role_save',
+  CONFIG:'workspace:config',
+  PREFERENCES:'workspace:preferences',
+  DEVICES:'workspace:devices',
+  DEVICE_ADD:'workspace:device_add',
+  DEVICE_REVOKE:'workspace:device_revoke',
+  DEVICE_SEEN:'workspace:device_seen',
+  CATALOGUE:'workspace:catalogue',
+  CATEGORY_CREATE:'workspace:category_create',
+  SCOPES:'workspace:scopes',
+} as const
+export type ManagementOperation=keyof typeof managementIPC
 export const IPC = {
+  ...managementIPC,
   SCOPE_SWITCH:'auth:switch-scope',
   AUTH_SESSION_STATUS: 'auth:session-status',
   AUTH_SETUP_STATUS: 'auth:setupStatus',

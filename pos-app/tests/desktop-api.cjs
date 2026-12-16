@@ -11,7 +11,7 @@ async function run(){
     const [{ready}]=await once(backend,'message',{signal:AbortSignal.timeout(20000)})
     assert.match(ready,/^http:\/\/127\.0\.0\.1:\d+$/)
     const ui=spawn('node_modules/.bin/electron',['tests/ui-smoke.cjs'],{
-      env:{...process.env,POS_API_URL:ready},stdio:'inherit',timeout:110000
+      env:{...process.env,POS_API_URL:ready},stdio:'inherit',timeout:process.env.POS_VISUAL==='1'?136000:110000
     })
     const [code]=await once(ui,'exit')
     assert.equal(code,0)

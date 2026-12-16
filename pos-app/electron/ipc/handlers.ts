@@ -1,7 +1,7 @@
 import {recorded} from '../../packages/api-client/journal'
 import {app,dialog,ipcMain,type BrowserWindow} from 'electron'
 import {randomUUID} from 'node:crypto'
-import {IPC} from '../../shared/types'
+import {IPC,managementIPC} from '../../shared/types'
 import {financial,mutations} from '../../packages/contracts/routes'
 import {Problem,invalid,denied} from '../../packages/contracts/problems'
 import type {Transport} from '../../packages/api-client/client'
@@ -29,6 +29,7 @@ function bounded(args: unknown[]) {
 type Channel=keyof typeof IPC
 function translate(op:Channel,args:any[]):Record<string,unknown> {
   const [first,second,third]=args
+  if(Object.hasOwn(managementIPC,op))return first??{}
   switch(op){
     case 'SCOPE_SWITCH':case 'AUTH_CREATE_INITIAL_ADMIN':case 'AUTH_LOGIN':case 'SETTINGS_SET':case 'USERS_CREATE':return first
     case 'AUTH_CHANGE_PASSWORD':return {currentPlain:second,newPlain:third}
@@ -63,6 +64,7 @@ function translate(op:Channel,args:any[]):Record<string,unknown> {
   }
 }
 async function dispatch(client:Transport,window:BrowserWindow,op:Channel,args:any[]) {
+  if(client.mode!=='api' && Object.hasOwn(managementIPC,op))throw denied()
   let input=translate(op,args)
   if (op==='BACKUP_RESTORE_FROM_FILE') {
     if (client.mode!=='legacy') throw denied()

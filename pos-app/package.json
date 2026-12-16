@@ -1,7 +1,7 @@
 {
   "name": "securestore-pos",
   "version": "1.0.0",
-  "description": "SecureStore POS \u2014 Professional Point of Sale System",
+  "description": "SecureStore POS — Professional Point of Sale System",
   "author": {
     "name": "SecureStore POS",
     "email": "support@securestore-pos.local"
@@ -9,6 +9,9 @@
   "homepage": "https://securestore-pos.local",
   "main": "out/main/main.js",
   "scripts": {
+    "studio": "node showcase/build.mjs",
+    "test:visual": "POS_VISUAL=1 npm run test:desktop-api && node tests/visual-verify.cjs",
+    "test:studio": "npm run studio && env -u ELECTRON_RUN_AS_NODE electron tests/showcase.cjs",
     "dev": "env -u ELECTRON_RUN_AS_NODE electron-vite dev",
     "build": "electron-vite build",
     "start": "env -u ELECTRON_RUN_AS_NODE electron .",
@@ -45,6 +48,8 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@fontsource-variable/dm-sans": "5.3.1",
+    "@fontsource-variable/oswald": "5.3.1",
     "@types/bcryptjs": "^2.4.6",
     "@types/node": "^20.14.0",
     "@types/pg": "^8.23.1",
@@ -53,6 +58,7 @@
     "@types/ws": "8.18.2",
     "@vitejs/plugin-react": "^4.3.0",
     "autoprefixer": "^10.5.0",
+    "axe-core": "4.14.1",
     "electron": "45.7.0",
     "electron-builder": "^26.8.1",
     "electron-vite": "^5.0.0",
@@ -90,7 +96,11 @@
   },
   "overrides": {
     "tar": "8.0.2",
-    "app-builder-lib": {"semver@7": "7.8.6"},
-    "simple-update-notifier": {"semver": "7.8.6"}
+    "app-builder-lib": {
+      "semver@7": "7.8.6"
+    },
+    "simple-update-notifier": {
+      "semver": "7.8.6"
+    }
   }
 }

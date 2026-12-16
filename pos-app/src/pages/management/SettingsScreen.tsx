@@ -3,7 +3,7 @@ import { ArchiveRestore, Database, Save, Settings } from 'lucide-react'
 
 import { useAsyncAction, Notice, currency, unwrap, isSuccess, NoticeBar } from './shared'
 
-export function SettingsScreen({ userId }: { userId: number }) {
+export function SettingsScreen({ userId,scoped,backupAllowed }: { userId: number;scoped:boolean;backupAllowed:boolean }) {
   const [settings, setSettings] = useState<Record<string, string>>({})
   const [backups, setBackups] = useState<any[]>([])
   const [notice, setNotice] = useState<Notice | null>(null)
@@ -37,8 +37,8 @@ export function SettingsScreen({ userId }: { userId: number }) {
 
   const load = useCallback(async () => {
     setSettings(unwrap<Record<string, string>>(await window.api?.getSettings?.(), {}))
-    setBackups(unwrap<any[]>(await window.api?.getBackupHistory?.(), []))
-  }, [])
+    if(backupAllowed)setBackups(unwrap<any[]>(await window.api?.getBackupHistory?.(), []))
+  }, [backupAllowed])
 
   useEffect(() => { load().catch((error) => setNotice({ tone: 'error', text: error.message })) }, [load])
 
@@ -66,6 +66,7 @@ export function SettingsScreen({ userId }: { userId: number }) {
     const response = await window.api?.updateSettings?.(filledSettings, userId)
     setSaving(false)
     setNotice({ tone: isSuccess(response) ? 'success' : 'error', text: response?.message || 'Settings saved.' })
+    if(isSuccess(response))window.dispatchEvent(new Event('pos:form-saved'))
     if (isSuccess(response)) await load()
   }
 
@@ -108,10 +109,10 @@ export function SettingsScreen({ userId }: { userId: number }) {
   }
 
   return (
-    <section className="flex h-full min-h-0 flex-col gap-4 p-4">
+    <section data-edit className="flex h-full min-h-0 flex-col gap-4 p-4">
       <NoticeBar notice={notice} onClose={() => setNotice(null)} />
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_420px] gap-4">
-        <div className="min-h-0 overflow-auto rounded-xl border border-white bg-white p-5 shadow-sm">
+        <div tabIndex={0} className="min-h-0 overflow-auto rounded-xl border border-white bg-white p-5 shadow-sm">
           <div className="mb-5 flex items-center justify-between gap-3">
             <div>
               <h2 className="flex items-center gap-2 text-xl font-semibold"><Settings className="h-5 w-5 text-indigo-600" />Store Settings</h2>
@@ -201,7 +202,7 @@ export function SettingsScreen({ userId }: { userId: number }) {
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-100 p-4">
+{!scoped&&<>            <div className="rounded-xl border border-slate-100 p-4">
               <h3 className="mb-4 text-base font-semibold text-slate-950">Backup</h3>
               <div className="grid grid-cols-[1fr_auto_180px] gap-4">
                 <label className="grid gap-2 text-sm font-bold text-slate-600">
@@ -217,12 +218,12 @@ export function SettingsScreen({ userId }: { userId: number }) {
                   <input className="h-11 rounded-xl border border-slate-200 px-3 font-semibold text-slate-950" type="number" min="7" max="3650" step="1" value={filledSettings.BackupRetentionDays} onChange={(event) => update('BackupRetentionDays', event.target.value)} />
                 </label>
               </div>
-            </div>
+            </div></>}
           </div>
         </div>
         <div className="flex min-h-0 flex-col gap-4">
         <div className="rounded-xl border border-white bg-white p-5 shadow-sm">
-          <h3 className="mb-4 text-lg font-semibold">Receipt Preview</h3>
+          <h3 className="mb-4 text-lg font-semibold">Receipt preview · sample</h3>
           <div className="rounded-xl border border-slate-200 p-4 text-sm">
             <div className="border-b border-slate-100 pb-3 text-center">
               <p className="text-lg font-semibold text-slate-950">{filledSettings.ShopName}</p>
@@ -240,20 +241,20 @@ export function SettingsScreen({ userId }: { userId: number }) {
           </div>
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-white bg-white shadow-sm">
+{backupAllowed&&<>        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-white bg-white shadow-sm">
           <div className="border-b border-slate-100 p-5">
-            <h3 className="flex items-center gap-2 text-lg font-semibold"><Database className="h-5 w-5 text-cyan-600" />Backup & Recovery</h3>
+            <h3 className="flex items-center gap-2 text-lg font-semibold"><Database className="h-5 w-5 text-cyan-600" />{scoped?'Branch export history':'Backup & Recovery'}</h3>
             <button onClick={() => { void run(async () => { try { await backup() } finally { setBackingUp(false) } }) }} disabled={busy || backingUp || restoring} className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-slate-950 font-semibold text-white disabled:opacity-50">
-              <ArchiveRestore className="h-4 w-4" /> {backingUp ? 'Creating Backup...' : 'Create Manual Backup'}
+              <ArchiveRestore className="h-4 w-4" /> {backingUp ? 'Creating Backup...' : scoped?'Create branch export':'Create Manual Backup'}
             </button>
-            <button onClick={() => { void run(async () => { try { await restoreFromFile() } finally { setRestoring(false) } }) }} disabled={busy || backingUp || restoring} className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white font-semibold text-slate-900 disabled:opacity-50">
+{!scoped&&<>            <button onClick={() => { void run(async () => { try { await restoreFromFile() } finally { setRestoring(false) } }) }} disabled={busy || backingUp || restoring} className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white font-semibold text-slate-900 disabled:opacity-50">
               <ArchiveRestore className="h-4 w-4" /> {restoring ? 'Restoring...' : 'Stage From Backup File'}
-            </button>
+            </button></>}
             <p className="mt-3 rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">
-              Verify checks the PostgreSQL archive listing and SHA-256. Staging requires a separate empty recovery database and does not switch the active database.
+              {scoped?'Verify checks the branch file checksum. Full restoration requires an infrastructure operator.':'Verify checks the PostgreSQL archive listing and SHA-256. Staging requires a separate empty recovery database and does not switch the active database.'}
             </p>
           </div>
-          <div className="min-h-0 flex-1 overflow-auto p-4">
+          <div tabIndex={0} className="min-h-0 flex-1 overflow-auto p-4">
             {backups.length === 0 ? <p className="text-sm font-semibold text-slate-500">No backups logged yet.</p> : backups.map((backupRow) => (
               <div key={backupRow.BackupID ?? backupRow.backupId} className="mb-3 rounded-xl border border-slate-100 p-3">
                 <p className="truncate font-semibold">{backupRow.BackupPath ?? backupRow.backupPath}</p>
@@ -271,14 +272,14 @@ export function SettingsScreen({ userId }: { userId: number }) {
                   <button onClick={() => { void run(async () => { try { await verifyBackup(backupRow.BackupPath ?? backupRow.backupPath) } finally { setVerifyingPath('') } }) }} disabled={busy || verifyingPath === (backupRow.BackupPath ?? backupRow.backupPath) || restoring} className="h-9 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 disabled:opacity-50">
                     {verifyingPath === (backupRow.BackupPath ?? backupRow.backupPath) ? 'Checking...' : 'Verify'}
                   </button>
-                  <button onClick={() => { void run(async () => { try { await restoreBackup(backupRow.BackupPath ?? backupRow.backupPath) } finally { setRestoring(false) } }) }} disabled={busy || (backupRow.Status ?? backupRow.status) !== 'Success' || restoring || backingUp} className="h-9 rounded-xl bg-amber-500 text-xs font-semibold text-white disabled:opacity-50">
+{!scoped&&<>                  <button onClick={() => { void run(async () => { try { await restoreBackup(backupRow.BackupPath ?? backupRow.backupPath) } finally { setRestoring(false) } }) }} disabled={busy || (backupRow.Status ?? backupRow.status) !== 'Success' || restoring || backingUp} className="h-9 rounded-xl bg-amber-500 text-xs font-semibold text-white disabled:opacity-50">
                     Stage
-                  </button>
+                  </button></>}
                 </div>
               </div>
             ))}
           </div>
-        </div>
+        </div></>}
         </div>
       </div>
     </section>

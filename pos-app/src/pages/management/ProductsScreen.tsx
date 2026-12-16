@@ -4,7 +4,7 @@ import type { Category, Product } from '../../../shared/types'
 
 import { useAsyncAction, Notice, currency, unwrap, isSuccess, StatCard, NoticeBar } from './shared'
 
-export function ProductsScreen({ userId }: { userId: number }) {
+export function ProductsScreen({userId,createAllowed,categoriesAllowed}:{userId:number;createAllowed:boolean;categoriesAllowed:boolean}) {
   const [products, setProducts] = useState<Product[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [query, setQuery] = useState('')
@@ -22,6 +22,7 @@ export function ProductsScreen({ userId }: { userId: number }) {
     isActive: true
   })
 
+  const [categoryName,category]=useState('')
   const load = useCallback(async () => {
     const [productResponse, categoryResponse] = await Promise.all([
       window.api?.getStockProducts?.() ?? window.api?.getProducts?.(),
@@ -128,6 +129,7 @@ export function ProductsScreen({ userId }: { userId: number }) {
       return
     }
 
+      window.dispatchEvent(new Event('pos:form-saved'))
     setNotice({ tone: 'success', text: response?.message || 'Product saved.' })
     reset()
     await load()
@@ -162,7 +164,7 @@ export function ProductsScreen({ userId }: { userId: number }) {
   }
 
   return (
-    <section className="flex h-full min-h-0 flex-col gap-4 p-4">
+    <section data-edit className="flex h-full min-h-0 flex-col gap-4 p-4">
       <div className="grid grid-cols-4 gap-4">
         <StatCard label="Products" value={products.length} icon={Package} />
         <StatCard label="Active" value={activeProducts.length} icon={CheckCircle2} tone="emerald" />
@@ -177,10 +179,10 @@ export function ProductsScreen({ userId }: { userId: number }) {
             <h2 className="text-xl font-semibold">Product Management</h2>
             <div className="relative w-80">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3 outline-none focus:border-indigo-400" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by name, brand, or category..." />
+              <input className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3 outline-none focus:border-indigo-400" value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Search by name, brand, or category..." placeholder="Search by name, brand, or category..." />
             </div>
           </div>
-          <div className="min-h-0 flex-1 overflow-auto">
+          <div tabIndex={0} className="min-h-0 flex-1 overflow-auto">
             <table className="w-full text-left text-sm">
               <thead className="sticky top-0 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                 <tr>
@@ -232,8 +234,15 @@ export function ProductsScreen({ userId }: { userId: number }) {
           </div>
         </div>
 
-        <div className="overflow-auto rounded-xl border border-white bg-white p-5 shadow-sm">
-          <h3 className="mb-4 flex items-center gap-2 text-lg font-semibold">
+        <div tabIndex={0} className="overflow-auto rounded-xl border border-white bg-white p-5 shadow-sm">
+          {categoriesAllowed&&<details className="mb-4"><summary>New business category</summary>
+            <div className="cash"><input aria-label="New category" value={categoryName} onChange={e=>category(e.target.value)}/>
+            <button className="btn quiet" disabled={busy||!categoryName.trim()} onClick={()=>void run(async()=>{
+              const response=await window.api?.workspace('CATEGORY_CREATE',{name:categoryName.trim()})
+              if(!response?.success)throw Error(response?.message||'Unable to create category')
+              category('');await load()
+            })}>Add category</button></div></details>}
+{(editing||createAllowed)&&<>          <h3 className="mb-4 flex items-center gap-2 text-lg font-semibold">
             <Plus className="h-5 w-5 text-indigo-600" />
             {editing ? 'Edit Product' : 'Add Product'}
           </h3>
@@ -261,11 +270,11 @@ export function ProductsScreen({ userId }: { userId: number }) {
           <div className="grid gap-3">
             <label className="grid gap-1.5 text-sm font-bold text-slate-600">
               Product name
-              <input className="h-11 rounded-xl border border-slate-200 px-3 font-semibold text-slate-950" placeholder="Example: Roundup Herbicide 1L" value={form.productName} onChange={(event) => setForm({ ...form, productName: event.target.value })} />
+              <input className="h-11 rounded-xl border border-slate-200 px-3 font-semibold text-slate-950" placeholder="Enter product name" value={form.productName} onChange={(event) => setForm({ ...form, productName: event.target.value })} />
             </label>
             <label className="grid gap-1.5 text-sm font-bold text-slate-600">
               Brand / supplier
-              <input className="h-11 rounded-xl border border-slate-200 px-3 font-semibold text-slate-950" placeholder="Example: Bayer, Syngenta, Local" value={form.brand} onChange={(event) => setForm({ ...form, brand: event.target.value })} />
+              <input className="h-11 rounded-xl border border-slate-200 px-3 font-semibold text-slate-950" placeholder="Optional brand" value={form.brand} onChange={(event) => setForm({ ...form, brand: event.target.value })} />
             </label>
             <label className="grid gap-1.5 text-sm font-bold text-slate-600">
               Category
@@ -290,7 +299,7 @@ export function ProductsScreen({ userId }: { userId: number }) {
               </label>
               <label className="grid gap-1.5 text-sm font-bold text-slate-600">
                 Reorder level
-                <input className="h-11 rounded-xl border border-slate-200 px-3 font-semibold text-slate-950" type="number" min="0" step="1" placeholder="10" value={form.reorderLevel} onChange={(event) => setForm({ ...form, reorderLevel: Number(event.target.value) })} />
+                <input className="h-11 rounded-xl border border-slate-200 px-3 font-semibold text-slate-950" type="number" min="0" step="1" aria-label="10" placeholder="10" value={form.reorderLevel} onChange={(event) => setForm({ ...form, reorderLevel: Number(event.target.value) })} />
               </label>
             </div>
             {editing && (
@@ -319,7 +328,7 @@ export function ProductsScreen({ userId }: { userId: number }) {
               </button>
               <button onClick={reset} className="h-11 rounded-xl border border-slate-200 font-semibold">Clear</button>
             </div>
-          </div>
+          </div></>}
         </div>
       </div>
     </section>
