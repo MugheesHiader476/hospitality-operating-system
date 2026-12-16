@@ -28,7 +28,7 @@ async function bootstrap() {
   logger.info('Bootstrapping application...')
 
   if (process.env.POS_MODE==='api') {
-    if (Object.keys(process.env).some(k=>k.startsWith('POS_PG_') || k.startsWith('POS_ARCHIVE_') || k.startsWith('POS_INITIAL_') || k==='PGPASSWORD' || k==='DATABASE_URL'))
+    if (Object.keys(process.env).some(k=>k.startsWith('POS_CONTROL_') || k==='POS_RUNTIME_PASSWORD' || k.startsWith('POS_PG_') || k.startsWith('POS_ARCHIVE_') || k.startsWith('POS_INITIAL_') || k==='PGPASSWORD' || k==='DATABASE_URL'))
       throw new Error('Remove database credentials from the desktop process')
     const client=new ApiClient(process.env.POS_API_URL??'',process.env.POS_BOOTSTRAP_SECRET)
     delete process.env.POS_BOOTSTRAP_SECRET

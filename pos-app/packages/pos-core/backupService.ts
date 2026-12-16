@@ -1,3 +1,4 @@
+import {execution} from '../database/context'
 import pg from 'pg'
 import {extraRelations} from '../database/v3'
 import { verifyInstalledSchema } from '../database/migrations'
@@ -28,7 +29,8 @@ async function getBackupDir() {
   const row = await get("SELECT settingvalue FROM settings WHERE settingkey='BackupFolderPath'")
   const name = row?.settingvalue || 'Backups'
   if (!/^[a-zA-Z0-9_-]{1,64}$/.test(name)) throw new PublicError('Review backup subfolder configuration.')
-  const dir = path.join(storageRoot(),name)
+  const ctx=execution.getStore()
+  const dir = path.join(storageRoot(),ctx?.branchId?'tenant-'+ctx.tenantId+'-branch-'+ctx.branchId:'',name)
   fs.mkdirSync(dir,{recursive:true,mode:0o700})
   if (fs.lstatSync(dir).isSymbolicLink()) throw new PublicError('Invalid backup directory.')
   fs.chmodSync(dir,0o700)
@@ -175,17 +177,38 @@ async function stage(file: string, userId?: number) {
   } finally { await recovery.end() }
 }
 
+async function exportBranch(userId:number){
+  const ctx=execution.getStore()!
+  const file=path.join(await getBackupDir(),'BranchExport_'+crypto.randomUUID()+'.db')
+  const tables=await withTx(async tx=>{
+    const records:Record<string,unknown>={}
+    for(const table of ['products','categories','sales','saleitems','customers','payments','inventorytransactions','settings'])
+      records[table]=await tx.all(`SELECT * FROM ${table}`)
+    return records
+  },'snapshot')
+  writeJsonAtomic(file,{format:'branch-export-v1',tenantId:ctx.tenantId,branchId:ctx.branchId,tables})
+  const checksumSha256=await archiveHash(file),fileSizeBytes=fs.statSync(file).size
+  await withTx(async tx=>{
+    await tx.run(`INSERT INTO backuplogs(backuppath,filesizebytes,createdbyuserid,checksumsha256,branch_export)
+      VALUES($1,$2,$3,$4,true)`,[file,fileSizeBytes,userId,checksumSha256])
+    await auditService.log('BRANCH_EXPORTED','Backup','Private branch export created',userId,undefined,tx)
+  })
+  return {backupPath:path.basename(file),fileSizeBytes,checksumSha256}
+}
 export const backupService = {
   isRestoring: () => restoring,
   isBusy: () => operationInProgress,
   createBackup: (userId?: number, automatic=false) => exclusive(false,async () => ({
-    success:true, data:await dump(userId,automatic), message:'Archive created, listed and SHA-256 recorded.'
+    success:true, data:execution.getStore()?.branchId?await exportBranch(userId!):await dump(userId,automatic), message:execution.getStore()?.branchId?'Branch JSON export saved. Infrastructure restore requires maintenance.':'Archive created, listed and SHA-256 recorded.'
   })),
   verifyBackup: (name: string) => exclusive(false,async () => {
     const file = await registeredFile(name)
-    await inspect(file)
+    if(execution.getStore()?.branchId){
+      const row=await get('SELECT checksumsha256 FROM backuplogs WHERE branch_export AND backuppath=$1',[file])
+      if(!row||!fs.lstatSync(file).isFile()||await archiveHash(file)!==row.checksumsha256)throw new PublicError('Invalid branch export.')
+    }else await inspect(file)
     await run('UPDATE backuplogs SET verifiedat=$1 WHERE backuppath=$2',[new Date().toISOString(),file])
-    return {success:true,message:'Archive listing and SHA-256 verified. Restore not tested.'}
+    return {success:true,message:execution.getStore()?.branchId?'Branch export checksum verified.':'Archive listing and SHA-256 verified. Restore not tested.'}
   }),
   restoreBackup: (name: string,userId?: number) => exclusive(true,async () => stage(await registeredFile(name),userId)),
   restoreFromFile: (userId: number, file: string) => exclusive(true,async () => {
@@ -205,7 +228,7 @@ export const backupService = {
   getHistory: async () => {
     const rows = await all(`SELECT backupid AS "backupId", backuppath AS "backupPath", filesizebytes AS "fileSizeBytes",
       backupdate AS "backupDate", status, isautomatic AS "isAutomatic", checksumsha256 AS "checksumSha256",
-      verifiedat AS "verifiedAt", lastrestoredat AS "lastRestoredAt" FROM backuplogs ORDER BY backupid DESC LIMIT 50`)
+      verifiedat AS "verifiedAt", lastrestoredat AS "lastRestoredAt" FROM backuplogs ${execution.getStore()?.branchId?'WHERE branch_export':''} ORDER BY backupid DESC LIMIT 50`)
     return {success:true,message:'',data:rows.map(row=>({...row,backupPath:path.basename(row.backupPath)}))}
   },
   getProductBackups: async (productId?:number) => {

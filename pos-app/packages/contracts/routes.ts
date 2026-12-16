@@ -19,11 +19,12 @@ const byId=strict({id})
 const name=text(50).min(1)
 const pass=text(128).min(1)
 const bootstrap=strict({username:name,fullName:label,plainPassword:pass})
-const user=z.object({userId:id,username:str,fullName:str,roleId:id,roleName:z.enum(['Admin','Cashier']),
+const access=z.object({tenantId:id,branchId:id,business:str,branch:str,role:str,zone:str})
+const user=z.object({activeScope:access.optional(),scopes:access.array().optional(),permissions:str.array().optional(),userId:id,username:str,fullName:str,roleId:id,roleName:z.enum(['Admin','Cashier']),
   status:str,failedLoginAttempts:i,lastLoginAt:time.nullish(),createdAt:time})
 const item={productName:text(200).min(1),categoryId:id,barcode:text(100).nullish(),brand:text(100).nullish(),
   purchasePrice:money,sellingPrice:money,stockQuantity:i.min(0).max(100000000),reorderLevel:i.min(0).max(100000000)}
-const product=z.object({productId:id,productName:str,categoryId:id.optional(),categoryName:str.nullish(),
+const product=z.object({catalogueId:z.uuid().optional(),productId:id,productName:str,categoryId:id.optional(),categoryName:str.nullish(),
   sellingPrice:n,stockQuantity:i,brand:str.nullish(),barcode:str.nullish(),isActive:b.optional(),isLowStock:b.optional(),
   reorderLevel:i.optional(),purchasePrice:n.optional(),stockCost:n.optional(),stockRetailValue:n.optional(),
   stockProfitPotential:n.optional(),version:str.optional(),createdAt:time.optional(),updatedAt:time.optional()})
@@ -63,7 +64,49 @@ const archiveList=data(backup.extend({backupId:id,backupDate:time,status:str,isA
 const dashboard=z.object({todayTransactions:i,todayRevenue:n,todayNetSales:n,
     todayOutstanding:n,totalProducts:i,lowStockCount:i,recentSales:z.array(z.object({invoiceNumber:str,cashierName:str,saleDate:time,netTotal:n})),
     lowStockItems:z.array(z.object({productName:str,categoryName:str.nullable(),stockQuantity:i,reorderLevel:i}))})
+const profile=z.enum(['retail','restaurant','hotel','cafe'])
+const code=text(30).regex(/^[A-Z0-9-]{2,30}$/)
+const zone=text(64).regex(/^[A-Za-z0-9_+/-]{1,64}$/)
+const contact=text(120)
+const locale=text(20).regex(/^[a-z]{2,3}(-[A-Z]{2})?$/)
+const config=strict({receiptLanguage:locale.optional(),retentionDays:i.min(365).max(36500).optional(),timeFormat:z.enum(['12h','24h']).optional()})
+const property={name:label,address:text(240),config}
+const branch={code,name:label,propertyId:id,zone,locale,contact,config}
+const tenant={displayName:label,legalName:label,contact,config}
+const identity={tenantId:id,branchId:id}
+const roleName=text(48).regex(/^[A-Za-z][A-Za-z0-9 _-]{1,47}$/)
+const grants=text(64).array().max(48)
+const deviceKind=z.enum(['pos','manager','waiter','kitchen','edge','gateway','camera'])
+const device=z.object({id:z.uuid(),kind:deviceKind,label:str,lastSeen:time.nullable(),revokedAt:time.nullable(),config})
+const state=z.enum(['active','suspended'])
+const registry={
+  TENANT_REGISTER:route('POST','/v1/tenants','bootstrap',strict({...tenant,code,profile,zone,locale,owner:bootstrap}),data(z.object(identity))),
+  TENANT_INFO:route('GET','/organization','self',none,data(z.object({...tenant,tenantId:id,code,profile,currency:str,status:state}))),
+  TENANT_EDIT:route('PATCH','/organization','tenant.manage',strict(tenant),ok),
+  PROPERTIES_LIST:route('GET','/properties','branch.manage',none,data(z.object({...property,propertyId:id,status:state}).array())),
+  PROPERTY_ADD:route('POST','/properties','branch.manage',strict(property),data(z.object({propertyId:id}))),
+  PROPERTY_EDIT:route('PATCH','/properties/:id','branch.manage',strict({...property,id,status:state}),ok),
+  BRANCH_LIST:route('GET','/outlets','branch.manage',none,data(z.object({...branch,branchId:id,status:state}).array())),
+  BRANCH_ADD:route('POST','/outlets','branch.manage',strict(branch),data(z.object({branchId:id}))),
+  BRANCH_EDIT:route('PATCH','/outlets/:id','branch.manage',strict({...branch,id,status:state}),ok),
+  MEMBERSHIPS:route('GET','/memberships','membership.manage',none,data(z.object({userId:id,username:str,role:roleName,active:b,owner:b,denied:grants}).array())),
+  MEMBERSHIP_SET:route('PUT','/memberships','membership.manage',strict({username:name,role:roleName,active:b,denied:grants}),ok),
+  PERMISSIONS:route('GET','/permissions','role.assign',none,data(grants)),
+  ACCESS_ROLES:route('GET','/access-roles','role.assign',none,data(z.object({name:roleName,grants}).array())),
+  ROLE_SAVE:route('PUT','/access-roles','role.assign',strict({name:roleName,grants}),ok),
+  CONFIG:route('GET','/configuration','self',none,data(config)),
+  PREFERENCES:route('PUT','/preferences','self',strict({receiptLanguage:locale.optional(),timeFormat:z.enum(['12h','24h']).optional()}),ok),
+  DEVICES:route('GET','/devices','device.manage',none,data(device.array())),
+  DEVICE_ADD:route('POST','/devices','device.manage',strict({kind:deviceKind,label,config}),data(z.object({id:z.uuid()}))),
+  DEVICE_REVOKE:route('POST','/devices/revoke','device.manage',strict({deviceId:z.uuid()}),ok),
+  DEVICE_SEEN:route('POST','/devices/seen','device.manage',strict({deviceId:z.uuid()}),ok),
+  CATALOGUE:route('GET','/catalogue','catalogue.manage',none,data(z.object({catalogueId:z.uuid(),name:str,categoryId:id}).array())),
+  CATEGORY_CREATE:route('POST','/categories','catalogue.manage',strict({name:label}),data(z.object({categoryId:id}))),
+  SCOPES:route('GET','/v1/sessions/current/scopes','self',none,data(access.array())),
+  SCOPE_SWITCH:route('POST','/v1/sessions/current/scope','self',strict(identity),z.object({...envelope,user}))
+}
 export const routes={
+  ...registry,
   AUTH_SETUP_STATUS:route('GET','/v1/provisioning','public',none,data(z.object({setupRequired:b}))),
   AUTH_CREATE_INITIAL_ADMIN:route('POST','/v1/provisioning','bootstrap',bootstrap,ok),
   AUTH_LOGIN:route('POST','/v1/sessions','public',strict({username:name,password:pass}),z.object({...envelope,user})),
@@ -73,7 +116,7 @@ export const routes={
   PRODUCTS_GET_ALL:route('GET','/products','products.view',none,data(product.array())),
   PRODUCTS_SEARCH:route('GET','/products/search','products.view',strict({term:text(100)}),data(product.array())),
   PRODUCTS_GET_BY_ID:route('GET','/products/:id','products.view',byId,data(product)),
-  PRODUCTS_CREATE:route('POST','/products','products.create',strict(item),ok),
+  PRODUCTS_CREATE:route('POST','/products','products.create',strict({...item,catalogueId:z.uuid().optional()}),ok),
   PRODUCTS_UPDATE:route('PATCH','/products/:id','products.edit',strict({...item,id,expectedVersion:text(20).regex(/^\d+$/)}),ok),
   PRODUCTS_ACTIVATE:route('POST','/products/:id/activate','products.edit',byId,ok),
   PRODUCTS_DEACTIVATE:route('POST','/products/:id/deactivate','products.edit',byId,ok),
@@ -122,9 +165,9 @@ export const routes={
   COMMAND_STATUS:route('GET','/commands/:key','self',strict({key:z.uuid()}),data(z.object({operation:str,outcome:z.union([
     receipt.omit({success:true,message:true}),n,z.null()])}))),
   EXPORT_SAVED:route('POST','/exports/ack','reports.export',strict({format:z.enum(['PDF','WORKBOOK'])}),ok),
-  SYNC:route('GET','/sync','products.view',none,data(z.object({cursor:i,products:product.array(),settings,dashboard:dashboard.optional()}))),
+  SYNC:route('GET','/sync','products.view',none,data(z.object({branchId:id.optional(),cursor:i,products:product.array(),settings,dashboard:dashboard.optional()}))),
   DIAGNOSTICS:route('GET','/status','audit.view',none,data(z.object({pending:i,failed:i,oldestSeconds:n})))
-} satisfies Record<keyof typeof IPC | 'COMMAND_STATUS'|'RECONCILE'|'EXPORT_SAVED'|'SYNC'|'DIAGNOSTICS', ReturnType<typeof route>>
+} satisfies Record<keyof typeof registry|keyof typeof IPC | 'COMMAND_STATUS'|'RECONCILE'|'EXPORT_SAVED'|'SYNC'|'DIAGNOSTICS', ReturnType<typeof route>>
 
 export type Operation=keyof typeof routes
 export type Input<K extends Operation>=z.input<typeof routes[K]['input']>
@@ -133,4 +176,4 @@ export const financial:readonly Operation[]=['SALES_COMPLETE','SALES_VOID','DEBT
 export const mutations:readonly Operation[]=[...financial,'PRODUCTS_CREATE','PRODUCTS_UPDATE','PRODUCTS_ACTIVATE',
   'PRODUCTS_DEACTIVATE','SETTINGS_SET','USERS_CREATE','USERS_UPDATE','USERS_UNLOCK']
 export const operations=Object.keys(routes) as Operation[]
-export const version='1.0.0'
+export const version='1.1.0'

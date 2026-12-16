@@ -3,8 +3,9 @@ import {NestFactory} from '@nestjs/core'
 import type {NestExpressApplication} from '@nestjs/platform-express'
 import {readFileSync,mkdirSync} from 'node:fs'
 import path from 'node:path'
-import {closeDb,getDb,initDb,withTx} from '../../packages/database/database'
-import {claimAuthority,runMigrations,verifyInstalledSchema} from '../../packages/database/migrations'
+import {control,closeDb,getDb,initDb,withTx} from '../../packages/database/database'
+import {verifyV4} from '../../packages/database/v4'
+import {claimAuthority,runMigrations} from '../../packages/database/migrations'
 import {seedDatabase} from '../../packages/database/seeder'
 import {configureRuntime} from '../../packages/infrastructure/runtime'
 import {backupService} from '../../packages/pos-core/backupService'
@@ -39,9 +40,18 @@ export async function start(options:{worker?:boolean;quiet?:boolean}={}) {
   let app:NestExpressApplication|undefined
   let stopSockets:(()=>Promise<void>)|undefined
   try {
-    if (process.env.POS_ENV==='development' || (process.env.POS_ENV==='test' && !process.env.POS_PREPARED)) await prepare('api')
-    else {
-      await withTx(tx=>verifyInstalledSchema(tx))
+    if(process.env.POS_PREPARED!=='yes') throw Error('Prepare scoped database separately')
+    {
+      await withTx(verifyV4)
+      const unsafe=await getDb().query(`SELECT 1 FROM pg_roles r WHERE rolname=current_user AND
+        (rolsuper OR rolbypassrls OR rolcreaterole OR pg_has_role(current_user,(SELECT relowner FROM pg_class WHERE oid='products'::regclass),'MEMBER')
+        OR has_table_privilege('identity_audit','INSERT') OR has_schema_privilege('public','CREATE'))`)
+      if(unsafe.rowCount)throw Error('Unsafe runtime role')
+      const overprivileged=await control(()=>getDb().query(`SELECT 1 FROM pg_roles WHERE rolname=current_user AND
+        (rolsuper OR rolbypassrls OR rolcreaterole OR has_schema_privilege('public','CREATE')
+         OR has_table_privilege('sales','SELECT') OR has_table_privilege('payments','INSERT')
+         OR NOT has_table_privilege('identity_audit','INSERT'))`))
+      if(overprivileged.rowCount)throw Error('Unsafe identity service role')
       await claimAuthority('api')
     }
     app=await NestFactory.create<NestExpressApplication>(ApiModule,{logger:false,abortOnError:false,bodyParser:false,httpsOptions})
@@ -60,7 +70,7 @@ export async function start(options:{worker?:boolean;quiet?:boolean}={}) {
     const address=server.address()
     if (!address || typeof address==='string') throw new Error('Port unavailable')
     const base=(httpsOptions?'https':'http')+'://127.0.0.1:'+address.port
-    backupService.startAutoBackupScheduler()
+    // Infrastructure snapshots are managed by the maintenance operator.
     return {base,pool:getDb(),async close(){
       backupService.stopAutoBackupScheduler()
       await stopSockets?.()

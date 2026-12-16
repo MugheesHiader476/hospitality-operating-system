@@ -23,6 +23,9 @@ export class Errors implements ExceptionFilter {
     const response=host.switchToHttp().getResponse<Response>()
     const status=error?.statusCode??error?.status
     const value=error instanceof Problem?error:
+      error?.name==='PublicError'&&error.message==='Please sign in again.'?new Problem(401,'SESSION_EXPIRED','Please sign in again.'):
+      error?.code==='23505'?new Problem(409,'CONFLICT','A matching record already exists.'):
+      ['23503','23514','22P02'].includes(error?.code)?invalid():
       status===404?new Problem(404,'NOT_FOUND','Resource not found.'):
       status===413?new Problem(413,'TOO_LARGE','Request too large.'):
       status===400?new Problem(400,'MALFORMED','Invalid request body.'):
@@ -45,7 +48,7 @@ export function protections(){
     if (Date.now()-windowStart>=60000) {count=0;auth=0;expensive=0;windowStart=Date.now()}
     const location=req.path.toLowerCase().replace(/\/+$/,'')
     if (active>=48 || ++count>1200 ||
-        (req.method==='POST' && ['/v1/sessions','/v1/provisioning'].includes(location) && ++auth>30) ||
+        (req.method==='POST' && ['/v1/sessions','/v1/provisioning','/v1/tenants'].includes(location) && ++auth>30) ||
         (req.method==='POST' && /\/(backup-jobs|exports)/.test(location) && ++expensive>24))
       return problem(res,new Problem(429,'RATE_LIMIT','Too many requests.'))
     if (['POST','PUT','PATCH'].includes(req.method)&& !req.is('application/json'))
@@ -63,6 +66,7 @@ class SessionGuard implements CanActivate {
   async canActivate(execution:ExecutionContext){
     const op=actions.get(execution.getHandler())!
     const req=execution.switchToHttp().getRequest<Call>()
+    if(req.get('X-Tenant-Id')!==undefined||req.get('X-Branch-Id')!==undefined) throw denied()
     const device=req.get('X-Device')??'local'
     if (!/^[\w.-]{1,64}$/.test(device)) throw invalid()
     const token=/^Bearer ([\w-]{43})$/.exec(req.get('authorization')??'')?.[1]
@@ -116,7 +120,7 @@ for (const op of operations) {
   Res()(Endpoints.prototype,op,1)
   RequestMapping({path,method:RequestMethod[method]})(Endpoints.prototype,op,Object.getOwnPropertyDescriptor(Endpoints.prototype,op)!)
 }
-export const creation=new Set<Operation>(['AUTH_LOGIN','AUTH_CREATE_INITIAL_ADMIN','SALES_COMPLETE','PRODUCTS_CREATE','USERS_CREATE','BACKUP_CREATE'])
+export const creation=new Set<Operation>(['TENANT_REGISTER','PROPERTY_ADD','BRANCH_ADD','DEVICE_ADD','CATEGORY_CREATE','AUTH_LOGIN','AUTH_CREATE_INITIAL_ADMIN','SALES_COMPLETE','PRODUCTS_CREATE','USERS_CREATE','BACKUP_CREATE'])
 
 @Controller('/v1')
 class Health {

@@ -8,9 +8,17 @@ export interface Transport {
   readonly mode:'legacy'|'api'
 }
 
+type Scope={tenantId:number;branchId:number}
+export function shouldRefresh(message:Partial<Scope>&{type?:string;sequence?:number},scope:Scope|undefined,cursor:number) {
+  if(!scope || message.tenantId!==scope.tenantId || message.branchId!==scope.branchId)return false
+  return message.type==='ready'||(message.type==='invalidate'&&Number.isSafeInteger(message.sequence)&&(message.sequence??-1)>cursor)
+}
+
 export class ApiClient implements Transport {
   readonly mode='api'
   private token?:string
+  private scope?:Scope
+  private topics=''
   private socket?:WebSocket
   private timer?:NodeJS.Timeout
   private generation=0
@@ -29,6 +37,7 @@ export class ApiClient implements Transport {
     this.status='connected'
   }
   async call<K extends Operation>(op:K,input:Input<K>,key?:string,signal?:AbortSignal):Promise<Output<K>> {
+    const generation=this.generation
     const def=routes[op]
     if (def.method==='LOCAL') throw denied()
     const parsed=def.input.safeParse(input)
@@ -53,6 +62,7 @@ export class ApiClient implements Transport {
         const res=await fetch(url,{headers,method:def.method,redirect:'error',body:read?undefined:JSON.stringify(params),
           signal:signal?AbortSignal.any([signal,timeout]):timeout})
         const raw:any=await res.json()
+        if(this.generation!==generation)throw denied()
         this.status='connected'
         if (!res.ok) {
           if (res.status===401 && op!=='AUTH_LOGIN') this.forget()
@@ -60,11 +70,16 @@ export class ApiClient implements Transport {
         }
         const result=def.output.safeParse(raw)
         if (!result.success) throw new Problem(502,'INVALID_RESPONSE','Unexpected server response.')
-        if (op==='AUTH_LOGIN') {
+        if (op==='AUTH_LOGIN'||op==='SCOPE_SWITCH') {
           const token=res.headers.get('X-Session-Token')
           if (!token || !/^[\w-]{43}$/.test(token)) throw unavailable()
           this.forget()
           this.token=token
+          this.scope=raw.user.activeScope
+          const rights:string[]=raw.user.permissions??[]
+          this.topics=rights.includes('products.view')?['products','inventory',
+            ...(rights.includes('settings.view')?['settings']:[]),...(rights.includes('sales.view')?['sales']:[]),
+            ...(rights.includes('reports.view')?['dashboard']:[])].join(','):''
           this.connect()
         }
         if (op==='AUTH_LOGOUT'||op==='AUTH_CHANGE_PASSWORD') this.forget()
@@ -83,11 +98,12 @@ export class ApiClient implements Transport {
     if (this.token && !this.socket) this.connect()
   }
   private connect() {
-    if (!this.token||!this.listener) return
+    if (!this.token||!this.listener||!this.topics) return
     const generation=this.generation
-    const socket=new WebSocket(this.base.replace(/^http/,'ws')+'/v1/branches/local/events?topics=products,inventory,settings,sales',
+    const socket=new WebSocket(this.base.replace(/^http/,'ws')+'/v1/branches/local/events?topics='+this.topics,
       {headers:{Authorization:'Bearer '+this.token},maxPayload:4096,handshakeTimeout:5000})
     this.socket=socket
+    let catchUp:NodeJS.Timeout|undefined
     let pending=false,dirty=false
     const refresh=async()=>{
       if (pending) {dirty=true;return}
@@ -97,6 +113,7 @@ export class ApiClient implements Transport {
           dirty=false
           const {data}=await this.call('SYNC',{})
           if (this.generation!==generation || socket!==this.socket) return
+          if (data.branchId!==this.scope?.branchId)throw denied()
           if (data.cursor>=this.cursor) {
             this.cursor=data.cursor
             this.listener?.(data)
@@ -107,15 +124,23 @@ export class ApiClient implements Transport {
     socket.on('message',raw=>{
       try {
         const message=JSON.parse(raw.toString())
-        if(message.type==='ready'||(message.type==='invalidate' && message.sequence>this.cursor)) {
+        if(this.generation===generation && socket===this.socket && shouldRefresh(message,this.scope,this.cursor)) {
           this.backoff=200
+          // A restarted publisher can lag a write just after the reconnect snapshot.
+          if(message.type==='ready' && this.cursor>=0){
+            clearTimeout(catchUp)
+            catchUp=setTimeout(()=>{
+              if(this.generation===generation && socket===this.socket)void refresh()
+            },1500)
+          }
           void refresh()
         }
       } catch {socket.terminate()}
     })
     socket.on('error',()=>socket.terminate())
     socket.on('close',code=>{
-      if (this.generation!==generation) return
+      clearTimeout(catchUp)
+      if (this.generation!==generation || socket!==this.socket) return
       this.socket=undefined
       if (code===4001) {this.forget();return}
       this.status='reconnecting'
@@ -125,6 +150,7 @@ export class ApiClient implements Transport {
   }
   private forget(){
     this.generation++
+    this.scope=undefined
     this.token=undefined
     this.cursor=-1
     clearTimeout(this.timer)

@@ -1,4 +1,5 @@
-import { all, run, type Db } from '../database/database'
+import {execution} from '../database/context'
+import { all, run, scoped, control, type Db } from '../database/database'
 import { logger } from '../utils/logger'
 import { publicErrorMessage } from '../utils/safeErrors'
 
@@ -15,6 +16,12 @@ export const auditService = {
   ): Promise<void> => {
     try {
       const exec = client ? (sql: string, params: unknown[]) => client.run(sql, params) : run
+      if(scoped()&&!execution.getStore()?.branchId){
+        const save=()=>exec('INSERT INTO identity_audit(userid,action,correlation) VALUES($1,$2,$3)',[userId??null,action,execution.getStore()?.correlation])
+        if(client||execution.getStore()?.control)await save()
+        else await control(save)
+        return
+      }
       await exec(
         'INSERT INTO AuditLogs (UserID, Action, EntityName, EntityID, Description) VALUES ($1, $2, $3, $4, $5)',
         [userId ?? null, action, entityName, entityId ?? null, description]

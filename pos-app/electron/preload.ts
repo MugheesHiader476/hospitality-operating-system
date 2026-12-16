@@ -4,13 +4,14 @@ if (!process.sandboxed || !process.contextIsolated) throw new Error('Renderer se
 
 async function invoke(channel: string, ...args: unknown[]) {
   const result = await ipcRenderer.invoke(channel, ...args)
-  if (result?.code === 'SESSION_EXPIRED') window.dispatchEvent(new Event('pos:session-expired'))
+  if (channel!==IPC.AUTH_LOGOUT && result?.code === 'SESSION_EXPIRED') window.dispatchEvent(new Event('pos:session-expired'))
   return result
 }
 
 ipcRenderer.on('pos:refresh',(_event,detail)=>window.dispatchEvent(new CustomEvent('pos:refresh',{detail})))
 export const api = {
   // Auth
+  switchScope: (scope:{tenantId:number;branchId:number})=>invoke(IPC.SCOPE_SWITCH,scope),
   getSessionStatus: () => invoke(IPC.AUTH_SESSION_STATUS),
   getSetupStatus: () => invoke(IPC.AUTH_SETUP_STATUS),
   createInitialAdmin: (req: any) => invoke(IPC.AUTH_CREATE_INITIAL_ADMIN, req),

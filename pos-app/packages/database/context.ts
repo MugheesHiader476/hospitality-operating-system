@@ -5,6 +5,13 @@ export interface Context {
   source:'api'|'legacy'
   correlation:string
   scope:'local'
+  tenantId?:number
+  branchId?:number
+  zone?:string
+  proof?:string
+  authVersion?:number
+  control?:boolean
+  owner?:boolean
   actor?:User
   sessionId?:string
   device?:string

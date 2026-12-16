@@ -12,7 +12,7 @@ export async function recorded<K extends Operation>(directory:string,client:Tran
   const parsed=routes[op].input.safeParse(body)
   if (!parsed.success || !z.uuid().safeParse(key).success) throw invalid()
   const {data:user}=await client.call('AUTH_SESSION_STATUS',{})
-  const file=path.join(directory,'pending-'+user.userId+'-'+op+'.json')
+  const file=path.join(directory,'pending-'+(user.activeScope?.branchId??'legacy')+'-'+user.userId+'-'+op+'.json')
   const digest=createHash('sha256').update(JSON.stringify(parsed.data)).digest('hex')
   const raw=await readFile(file,'utf8').catch(error=>{
     if(error.code==='ENOENT') return undefined

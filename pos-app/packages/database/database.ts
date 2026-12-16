@@ -47,29 +47,45 @@ const types = {
 }
 
 let pool: pg.Pool | undefined
+let identity: pg.Pool | undefined
+export const scoped=()=>process.env.POS_MODE==='api' && process.env.POS_PREPARED==='yes'
+export function control<T>(fn:()=>Promise<T>){
+  return execution.run({scope:'local',source:'api',correlation:crypto.randomUUID(),grants:[],control:true},fn)
+}
 const scope = new AsyncLocalStorage<Db>()
 
 export function getDb(): pg.Pool {
   if (!pool) throw new Error('Database unavailable')
-  return pool
+  return execution.getStore()?.control && identity ? identity : pool
 }
 
 export function initDb() {
   if (pool) return pool
-  pool = new pg.Pool({
+  const options={
     ...configuration(), types, max: 12, connectionTimeoutMillis: 10000, idleTimeoutMillis: 30000,
     statement_timeout: 30000, idle_in_transaction_session_timeout: 30000,
     options: '-c search_path=public -c timezone=' + Intl.DateTimeFormat().resolvedOptions().timeZone
-  })
+  }
+  if(scoped()){
+    const user=process.env.POS_CONTROL_USER,password=process.env.POS_CONTROL_PASSWORD
+    if(!user||!password||user===options.user||user==='postgres'||password.length<16 ||
+      (process.env.POS_ENV==='test' && user!=='control_'+process.env.POS_TEST_ID))
+      throw Error('Independent identity service credentials required')
+    identity=new pg.Pool({...options,user,password,max:8,options:options.options+' -c join_collapse_limit=3'})
+    identity.on('error',()=>logger.error('Identity pool disconnected'))
+  }
+  pool=new pg.Pool(options)
   pool.on('connect', client => client.on('error', () => logger.error('PostgreSQL client disconnected')))
   pool.on('error', () => logger.error('PostgreSQL connection failed'))
-  return pool
+  return execution.getStore()?.control && identity ? identity : pool
 }
 
 export async function closeDb() {
   const current = pool
   pool = undefined
-  await current?.end()
+  const admin=identity
+  identity=undefined
+  await Promise.all([current?.end(),admin?.end()])
 }
 
 type Row = Record<string, any>
@@ -91,24 +107,45 @@ function executor(query: (sql: string, params: unknown[]) => Promise<pg.QueryRes
   }
 }
 const outside = executor((sql, params) => getDb().query(sql,params))
-export const all: Db['all'] = (...args) => (scope.getStore() ?? outside).all(...args)
-export const get: Db['get'] = (...args) => (scope.getStore() ?? outside).get(...args)
-export const run: Db['run'] = (...args) => (scope.getStore() ?? outside).run(...args)
+function sessionDb():Db{
+  const tx=scope.getStore()
+  if(tx) return tx
+  if(!execution.getStore()?.branchId) return outside
+  return {
+    get:(sql,params)=>withTx(client=>client.get(sql,params),'query'),
+    all:(sql,params)=>withTx(client=>client.all(sql,params),'query'),
+    run:(sql,params)=>withTx(client=>client.run(sql,params),'query')
+  }
+}
+export const all: Db['all'] = (...args) => sessionDb().all(...args)
+export const get: Db['get'] = (...args) => sessionDb().get(...args)
+export const run: Db['run'] = (...args) => sessionDb().run(...args)
 
-export async function withTx<T>(work: (tx: Db) => Promise<T>): Promise<T> {
+export async function withTx<T>(work: (tx: Db) => Promise<T>,mode:'snapshot'|'query'|'command'='command'): Promise<T> {
   if (scope.getStore()) throw new Error('Nested transaction not allowed')
   const client = await getDb().connect()
   const started=performance.now()
   let broken = false
   try {
-    await client.query('BEGIN')
+    await client.query(mode==='snapshot'?'BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY':'BEGIN')
     const tx = executor((sql,params) => client.query(sql,params))
     const context=execution.getStore()
-    if (context && (context.operationId || context.write)) {
+    if (context?.branchId) {
+      await tx.get(`SELECT set_config('pos.tenant',$1,true),set_config('pos.branch',$2,true),
+        set_config('pos.proof',$3,true),set_config('TimeZone',$4,true)`,
+        [String(context.tenantId),String(context.branchId),context.proof??'',context.zone??'UTC'])
+      if (context.sessionId) {
+        const lock=mode==='command'
+        if(lock&&context.control)await tx.get('SELECT pg_advisory_xact_lock(hashtextextended($1,8))',[context.sessionId])
+        const valid=await tx.get(lock?'SELECT pos_lock() AS value':'SELECT pos_access() AS value')
+        if(valid?.value!==(lock?context.actor?.userId:context.branchId)) throw new PublicError('Please sign in again.')
+      }
+    }
+    if (mode==='command' && context && (context.operationId || context.write)) {
       await tx.get("SELECT set_config('pos.actor',$1,true),set_config('pos.correlation',$2,true),set_config('pos.source',$3,true)",
         [String(context.actor?.userId ?? ''),context.correlation,context.source])
       if (context.receipt?.kind==='USERS_UPDATE') await tx.get('SELECT pg_advisory_xact_lock(146008,2)')
-      if (context.actor && context.sessionId) {
+      if (!context.branchId && context.actor && context.sessionId) {
         const actor=await tx.get(`SELECT 1 FROM users u JOIN pos_sessions s USING(userid)
           WHERE u.userid=$1 AND u.status='Active' AND u.auth_version=s.auth_version AND s.id=$2
           AND s.revoked_at IS NULL AND least(s.deadline,s.expires_at)>now() FOR SHARE OF u,s`,
@@ -118,10 +155,10 @@ export async function withTx<T>(work: (tx: Db) => Promise<T>): Promise<T> {
     }
     // Administrative mutations return a simple success acknowledgement. Cache that
     // acknowledgement in the same transaction. Financial commands store richer results.
-    const receipt=context?.receipt
+    const receipt=mode==='command'?context?.receipt:undefined
     let duplicate=false
     if (receipt && context?.actor) {
-      await tx.get('SELECT pg_advisory_xact_lock(hashtextextended($1,1))',[context.operationId])
+      await tx.get('SELECT pg_advisory_xact_lock(hashtextextended($1,1))',[context.branchId?context.branchId+':'+context.operationId:context.operationId])
       const previous=await tx.get('SELECT actor,kind,digest FROM command_receipts WHERE operation_id=$1',[context.operationId])
       if (previous && (previous.actor!==context.actor.userId || previous.kind!==receipt.kind || previous.digest!==receipt.digest))
         throw new PublicError('Operation ID already used with different details.')

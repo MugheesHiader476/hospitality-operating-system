@@ -27,6 +27,9 @@
     "api:build": "tsc -p services/core-api/tsconfig.json",
     "api:start": "node services/core-api/dist/services/core-api/main.js",
     "api:spec": "node services/core-api/dist/services/core-api/spec.js",
+    "schema:inventory": "npm run api:build && node tests/isolated.cjs inventory",
+    "test:evolution": "npm run api:build && node tests/isolated.cjs evolution",
+    "test:tenants": "npm run api:build && node tests/isolated.cjs tenants",
     "test:api": "npm run api:build && node tests/isolated.cjs api",
     "test:desktop-api": "npm run api:build && npm run build && node tests/isolated.cjs desktop-api",
     "test:boundaries": "npm run api:build && node services/core-api/dist/services/core-api/spec.js --check && node tests/boundaries.cjs"
@@ -86,6 +89,8 @@
     "node": ">=22.12.0 <25"
   },
   "overrides": {
-    "tar": "8.0.2"
+    "tar": "8.0.2",
+    "app-builder-lib": {"semver@7": "7.8.6"},
+    "simple-update-notifier": {"semver": "7.8.6"}
   }
 }

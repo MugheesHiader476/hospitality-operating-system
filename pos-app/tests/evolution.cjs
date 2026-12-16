@@ -1,0 +1,58 @@
+require('./guard.cjs')()
+const assert=require('node:assert/strict')
+const {randomUUID}=require('node:crypto')
+const load=name=>require('../services/core-api/dist/packages/'+name)
+const db=load('database/database')
+const {mapping}=require('./prepare.cjs')
+const {migrateOwnership,verifyV4}=load('database/v4')
+const {runMigrations,claimAuthority}=load('database/migrations')
+const {seedDatabase}=load('database/seeder')
+async function snapshot(){
+  const rows={}
+  for(const name of ['roles','users','categories','products','sales','saleitems','inventorytransactions','payments','customers','auditlogs','invoice_counters','command_receipts','settings','pos_outbox','pos_inbox','productbackups','backuplogs']){
+    const row="(to_jsonb(r)-'tenant_id'-'branch_id'-'catalogue_id'-'branch_export')::text"
+    rows[name]=await db.get(`SELECT count(*) AS n,md5(string_agg(${row},'' ORDER BY ${row})) AS digest FROM ${name} r`)
+  }
+  return rows
+}
+async function run(){
+  db.initDb()
+  await runMigrations()
+  await claimAuthority('api')
+  await seedDatabase()
+  const user=await load('pos-core/authService').authService.createInitialAdmin({username:'synthetic',plainPassword:randomUUID(),fullName:'Fixture Owner'})
+  assert.ok(user.success)
+  await db.run("INSERT INTO products(productname,categoryid,sellingprice,purchaseprice,stockquantity) SELECT 'Fixture '||n,1,10,3,6 FROM generate_series(1,1000)n")
+  await db.run("INSERT INTO inventorytransactions(productid,transactiontype,quantitychange,oldstock,newstock,userid) SELECT productid,'Purchase',6,0,6,1 FROM products")
+  const sale=await load('pos-core/saleService').saleService.completeSale({operationId:randomUUID(),userId:1,cartItems:[{productId:1,quantity:1,lineDiscount:0}],paymentMethod:'Cash',paidAmount:4,customerName:'Fixture',customerFatherName:'Parent',customerPhone:'00000000'})
+  assert.ok(sale.success,sale.message)
+  const prior=await snapshot()
+  const catalog=require('./schema.cjs')
+  const initial=await catalog.inventory(db)
+  const map={...mapping,owner:1}
+  await assert.rejects(migrateOwnership(null),/mapping/)
+  await assert.rejects(migrateOwnership(mapping),/mapping/)
+  await db.run("CREATE FUNCTION stop_test() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'phase interruption'; END $$; CREATE TRIGGER interrupt BEFORE INSERT ON schema_migrations FOR EACH ROW EXECUTE FUNCTION stop_test()")
+  await assert.rejects(migrateOwnership(map),/phase interruption/)
+  assert.equal((await db.get("SELECT to_regclass('tenants') AS t")).t,null)
+  assert.deepEqual(await snapshot(),prior)
+  await db.run('DROP TRIGGER interrupt ON schema_migrations; DROP FUNCTION stop_test()')
+  const start=performance.now()
+  await Promise.all([migrateOwnership(map),migrateOwnership(map)])
+  console.log('P3METRIC v3_to_v4_concurrent_ms '+Math.round(performance.now()-start))
+  await db.withTx(verifyV4)
+  for(const mismatch of [{code:'OTHER'},{owner:2},{zone:'Invalid'},{name:'Different'}])
+    await assert.rejects(migrateOwnership({...map,...mismatch}),/mismatch/)
+  assert.deepEqual(await snapshot(),prior)
+  assert.equal((await db.get('SELECT nettotal-paidamount FROM sales AS s'))['?column?'],6)
+  assert.equal((await db.get('SELECT stockquantity FROM products WHERE productid=1')).stockquantity,5)
+  await assert.rejects(db.run("INSERT INTO tenant_members(tenant_id,userid) VALUES(1,1)"),{code:'23505'})
+  await assert.rejects(db.run("INSERT INTO categories(categoryname) VALUES('Missing')"),{code:'23502'})
+  const evolved=await catalog.inventory(db)
+  assert.equal(initial.length,20)
+  assert.equal(evolved.length,30)
+  assert.ok(evolved.every(t=>t.constraints.every(c=>c.validated)))
+  if(process.argv[2]==='inventory')catalog.write(initial,evolved)
+  console.log('PASS exact v3 to v4, interruption, retry, concurrency, invalid owner, missing scope and unchanged histories')
+}
+run().catch(e=>{console.error(e.code||e.name,e.message.split('\n')[0],e.stack.split('\n').slice(1,5).join('\n'));process.exitCode=1}).finally(db.closeDb)

@@ -1,5 +1,6 @@
 import {createHash,randomBytes,randomUUID,timingSafeEqual} from 'node:crypto'
-import {get,withTx} from '../database/database'
+import {scopedAuth} from './access'
+import {get,withTx,scoped} from '../database/database'
 import {permissions} from '../permissions/policy'
 import {expired} from '../contracts/problems'
 import {auditService} from '../pos-core/auditService'
@@ -29,6 +30,7 @@ export async function issue(user:User,version:number,device:string) {
 
 export async function authenticate(token:string|undefined,source:Context['source'],correlation:string,touch=true):Promise<Context> {
   if (!token || !/^[a-zA-Z0-9_-]{43}$/.test(token)) throw expired()
+  if(scoped())return scopedAuth(token,correlation,touch)
   const row=await get(`SELECT s.id,s.device,s.expires_at,s.deadline,u.userid,u.username,u.fullname,u.roleid,
     r.rolename,u.createdat FROM pos_sessions s JOIN users u USING(userid) JOIN roles r USING(roleid)
     WHERE s.digest=$1 AND s.auth_version=u.auth_version AND u.status='Active' AND s.revoked_at IS NULL

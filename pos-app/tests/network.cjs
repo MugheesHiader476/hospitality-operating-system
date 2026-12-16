@@ -9,7 +9,17 @@ const db=load('database/database')
 const {ApiClient}=load('api-client/client')
 const {transactionTimes}=load('database/context')
 const {claimAuthority}=load('database/migrations')
-const {consume,publishNext,lease,event}=load('events/outbox')
+const {execution}=load('database/context')
+const outbox=load('events/outbox')
+const {consume,event}=outbox
+const worker=fn=>execution.run({...execution.getStore(),control:true},fn)
+const publishNext=fn=>worker(()=>outbox.publishNext(fn))
+const lease=()=>worker(()=>outbox.lease())
+async function begin(gate){
+  const ctx=execution.getStore()
+  await gate.query('BEGIN')
+  await gate.query("SELECT set_config('pos.tenant',$1,true),set_config('pos.branch',$2,true),set_config('pos.proof',$3,true)",[String(ctx.tenantId),String(ctx.branchId),ctx.proof])
+}
 const {get,all}=db
 const branch='/v1/branches/local'
 const wsPath=branch+'/events?topics='
@@ -28,12 +38,12 @@ async function overlap(lock,...calls){
   const gate=await db.getDb().connect()
   let results
   try {
-    await gate.query('BEGIN')
+    await begin(gate)
     await gate.query(lock)
     results=Promise.all(calls.map(fn=>fn()))
     await eventually(async()=>{
       await gate.query('SELECT pg_stat_clear_snapshot()')
-      return Number((await gate.query("SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock'")).rows[0].count)>=2
+      return Number((await gate.query("SELECT count(DISTINCT pid) FROM pg_locks WHERE NOT granted AND pid IN (SELECT pid FROM pg_stat_activity WHERE datname=current_database())")).rows[0].count)>=2
     },'two blocked PostgreSQL backends')
   } finally {await gate.query('ROLLBACK');gate.release()}
   return results
@@ -58,7 +68,7 @@ async function reconcile(){
     'SELECT FROM sales s WHERE paidamount-changeamount<>coalesce((SELECT sum(amount) FROM payments WHERE saleid=s.saleid),0)',
     "SELECT FROM sales s WHERE NOT EXISTS (SELECT FROM pos_outbox WHERE kind='sale.finalized' AND entity_id=s.saleid::text)",
     "SELECT FROM payments p WHERE NOT EXISTS (SELECT FROM pos_outbox WHERE kind='payment.allocated' AND entity_id=p.paymentid::text)",
-    'SELECT FROM pos_authority WHERE head<>(SELECT count(*) FROM pos_outbox)'
+    'SELECT FROM branch_streams WHERE head<>(SELECT count(*) FROM pos_outbox)'
   ]) assert.equal((await all(sql)).length,0,sql)
 }
 
@@ -176,7 +186,7 @@ async function run({server,login,request,credentials,admin,restart}){
   const fix=await request(admin,'POST','/v1/sessions',people[1],{},201)
   assert.ok(fix.token!==admin)
   const digest=require('node:crypto').createHash('sha256').update(fix.token).digest()
-  await db.run("UPDATE pos_sessions SET expires_at=now()-interval '1 second' WHERE digest=$1",[digest])
+  await worker(()=>db.run("UPDATE pos_sessions SET expires_at=now()-interval '1 second' WHERE digest=$1",[digest]))
   await post(fix.token,'/sales',saleBody(pid),401)
   await getApi(admin,'/products')
   await post(admin,'/v1/provisioning',{username:'forbidden',plainPassword:id(),fullName:'Test'},403)
@@ -188,7 +198,7 @@ async function run({server,login,request,credentials,admin,restart}){
     const key=id()
     const gate=await db.getDb().connect()
     try {
-      if (during) {await gate.query('BEGIN');await gate.query(lock)}
+      if (during) {await begin(gate);await gate.query(lock)}
       const req=require('node:http').request(server.base+branch+'/sales',{method:'POST',headers:{
         Authorization:'Bearer '+a,'Content-Type':'application/json',...keys(key)}})
       req.on('error',()=>{})
@@ -218,10 +228,12 @@ async function run({server,login,request,credentials,admin,restart}){
     await client.call('AUTH_LOGIN',people[0])
     await eventually(()=>snapshots.length>0,'client sync')
     const previous=snapshots.at(-1)
+    const initialCount=snapshots.length
     process.env.POS_API_PORT=new URL(server.base).port
     server=await restart({worker:false,offline:async()=>{
       await assert.rejects(client.call('SALES_COMPLETE',saleBody(pid),id()),{status:503})
     }})
+    await eventually(()=>snapshots.length>initialCount,'first snapshot on reconnect')
     await post(admin,move,{...adjustment,quantityChange:1})
     await eventually(()=>snapshots.at(-1).cursor>previous.cursor,'reconnected client full sync')
     assert.equal(snapshots.at(-1).products[0].stockQuantity,previous.products[0].stockQuantity+1)
@@ -229,7 +241,7 @@ async function run({server,login,request,credentials,admin,restart}){
   await getApi(a,'/products')
   console.log('PASS unavailable server, connection loss during execution and after commit, same-key recovery, restart and WebSocket reconciliation')
 
-  const head=async()=>(await get('SELECT head FROM pos_authority')).head
+  const head=async()=>(await get('SELECT head FROM branch_streams')).head
   const before=await head()
   await assert.rejects(db.withTx(async tx=>{
     await tx.run("INSERT INTO auditlogs(description,action,entityname,entityid) VALUES('Test','PRODUCT_CREATED','Product','1')")
@@ -242,7 +254,7 @@ async function run({server,login,request,credentials,admin,restart}){
   assert.equal(abandoned.sequence,before)
   server=await restart({worker:false})
   assert.equal(await lease(),undefined)
-  const expire=()=>db.run("UPDATE pos_outbox SET available_at=now()-interval '1 second' WHERE published_at IS NULL")
+  const expire=()=>worker(()=>db.run("UPDATE pos_outbox SET available_at=now()-interval '1 second' WHERE published_at IS NULL"))
   await expire()
   assert.equal(await publishNext(async()=>{throw Error('failed broadcast')}),false)
   assert.equal((await get('SELECT attempts FROM pos_outbox WHERE seq=$1',[before])).attempts,2)

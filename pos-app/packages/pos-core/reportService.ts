@@ -1,3 +1,4 @@
+import {execution} from '../database/context'
 import { validDate, localDate } from '../../shared/dates'
 import { all, get, withTx } from '../database/database'
 import { logger } from '../utils/logger'
@@ -24,10 +25,9 @@ const lineAllocation = `
   )`
 
 async function snapshot<T>(read: () => Promise<T>) {
-  return withTx(async tx => {
-    await tx.run('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
+  return withTx(async () => {
     return read()
-  })
+  },'snapshot')
 }
 
 const currency = new Intl.NumberFormat('en-PK', { style: 'currency', currency: 'PKR', minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -316,7 +316,7 @@ export const reportService = {
   getDashboard: async (): Promise<{ success: boolean, data?: DashboardData, message: string }> => {
     try {
       
-      const today = localDate()
+      const today = execution.getStore()?.branchId?(await get('SELECT current_date AS day'))!.day:localDate()
       
       const salesRow = await get(`
         SELECT COUNT(*) as count,
@@ -752,6 +752,7 @@ export const reportService = {
                  b.LastRestoredAt AS "lastRestoredAt"
           FROM BackupLogs b
           LEFT JOIN Users u ON b.CreatedByUserID = u.UserID
+          ${execution.getStore()?.branchId?'WHERE b.branch_export':''}
           ORDER BY b.BackupDate DESC
         `)
 

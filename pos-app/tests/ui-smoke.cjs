@@ -1,7 +1,7 @@
 require('./guard.cjs')()
 // No database settings survive the mandatory identity probe in API mode.
 if (process.env.POS_MODE==='api') {
-  for (const key of Object.keys(process.env)) if (key.startsWith('POS_PG_') || key==='POS_RECOVERY_DB') delete process.env[key]
+  for (const key of Object.keys(process.env)) if (key.startsWith('POS_CONTROL_')||key==='POS_RUNTIME_PASSWORD'||key.startsWith('POS_PG_') || key==='POS_RECOVERY_DB') delete process.env[key]
 }
 const secret = require('node:crypto').randomUUID()
 const replacement = require('node:crypto').randomUUID()
@@ -42,7 +42,10 @@ async function run(window) {
     for (let i = 0; i < 150; i++) { if (await js(code)) return; await delay(100) }
     throw new Error('UI condition not met')
   }
-  const click = text => js(`(() => { const b = [...document.querySelectorAll('button')].find(b => !b.disabled && b.textContent.trim() === ${JSON.stringify(text)}); if (!b || b.disabled) throw Error('Button unavailable: ' + ${JSON.stringify(text)}); b.click(); })()`)
+  const click = async text => {
+    await waitFor(`[...document.querySelectorAll('button')].some(b=>!b.disabled && b.textContent.trim()===${JSON.stringify(text)})`)
+    return js(`(() => { const b = [...document.querySelectorAll('button')].find(b => !b.disabled && b.textContent.trim() === ${JSON.stringify(text)}); if (!b || b.disabled) throw Error('Button unavailable: ' + ${JSON.stringify(text)}); b.click(); })()`)
+  }
   const fill = (index, value) => js(`(() => { const input = document.querySelectorAll('input')[${index}]; if (!input) throw Error('Input missing'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, ${JSON.stringify(value)}); input.dispatchEvent(new Event('input', {bubbles: true})); })()`)
   await waitFor("document.body.innerText.includes('Create admin') || document.body.innerText.includes('Sign in')")
   assert.ok(await js("document.body.innerText.includes('Create admin')"),'Fresh setup required')
@@ -56,6 +59,16 @@ async function run(window) {
   await click('Create admin')
   await waitFor("document.body.innerText.includes('Sign in') && !document.body.innerText.includes('Confirm password')")
   await fill(0, 'admin')
+  if(process.env.POS_MODE==='api'){
+    const api=process.env.POS_API_URL+'/v1/'
+    const auth=await fetch(api+'sessions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'admin',password:secret})})
+    assert.equal(auth.status,201)
+    const headers={'Content-Type':'application/json',Authorization:'Bearer '+auth.headers.get('x-session-token')}
+    const result=await fetch(api+'branches/local/outlets',{method:'POST',headers,body:JSON.stringify({
+      propertyId:1,code:'SIDE',name:'Second branch',zone:'UTC',locale:'en-PK',contact:'',config:{}})})
+    assert.equal(result.status,201)
+    await fetch(api+'sessions/current',{method:'DELETE',headers})
+  }
   await fill(1, secret)
   await click('Sign in')
   await waitFor("document.body.innerText.includes('Checkout') && document.body.innerText.includes('Products')")
@@ -107,7 +120,7 @@ async function run(window) {
   assert.equal(debt.success, true, debt.message)
   await click('Debts')
   await waitFor("document.body.innerText.includes('UI Customer')")
-  await js(`(() => { const select = document.querySelector('select'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(select,String(${debt.customerId})); select.dispatchEvent(new Event('change',{bubbles:true})); })()`)
+  await js(`(() => { const select = document.querySelector('select:not([aria-label="Business and branch"])'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(select,String(${debt.customerId})); select.dispatchEvent(new Event('change',{bubbles:true})); })()`)
   await fill(0, '40')
   await click('Record Payment')
   await waitFor("document.body.innerText.includes('Payment recorded')")
@@ -163,6 +176,14 @@ async function run(window) {
   console.log('PASS two-unit UI sale, discount, tax, change, stock and receipt attribution')
   const backup = await js('window.api.createBackup(9999)')
   assert.equal(backup.success, true, backup.message)
+  if(process.env.POS_MODE==='api'){
+    await js(`(()=>{const control=document.querySelector('select[aria-label="Business and branch"]');control.value='2';control.dispatchEvent(new Event('change',{bubbles:true}))})()`)
+    await waitFor(`document.querySelector('select[aria-label="Business and branch"]')?.value==='2' && !document.body.innerText.includes('UI Test Product')`)
+    assert.equal((await js('window.api.getProducts()')).data.length,0)
+    assert.equal((await js('window.api.getTodaySales()')).data.length,0)
+    assert.equal(await js("!!document.querySelector('.print-receipt')"),false)
+    console.log('PASS Electron branch switch removed prior products, sales and receipt')
+  }
   await click('My Account')
   await fill(0, secret)
   await fill(1, replacement)

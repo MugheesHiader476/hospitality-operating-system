@@ -1,3 +1,4 @@
+import {execution} from '../database/context'
 import { cents } from '../../shared/money'
 import { all, get, withTx, type Db } from '../database/database'
 import { auditService } from './auditService'
@@ -194,6 +195,12 @@ export const productService = {
       const product = validated.product
 
       await withTx(async (tx: Db) => {
+        const catalogueId=(req as CreateProductRequest & {catalogueId?:string}).catalogueId
+        if(catalogueId){
+          if(!execution.getStore()?.branchId||!execution.getStore()?.grants.includes('catalogue.manage')||
+            !await tx.get('SELECT 1 FROM catalogue WHERE catalogue_id=$1 AND categoryid=$2 AND name=$3',[catalogueId,product.categoryId,product.productName]))
+            throw new PublicError('Catalogue entry not found.')
+        }
         const category = await tx.get('SELECT 1 FROM Categories WHERE CategoryID = $1 AND IsActive = true', [product.categoryId])
         if (!category) throw new PublicError('Choose an active category.')
 
@@ -211,9 +218,9 @@ export const productService = {
         }
 
         const info = await tx.run(
-          `INSERT INTO Products (ProductName, CategoryID, Brand, Barcode, PurchasePrice, SellingPrice, StockQuantity, ReorderLevel)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING ProductID`,
-          [product.productName, product.categoryId, product.brand, product.barcode, product.purchasePrice, product.sellingPrice, product.stockQuantity, product.reorderLevel]
+          `INSERT INTO Products (${catalogueId?'catalogue_id,':''}ProductName, CategoryID, Brand, Barcode, PurchasePrice, SellingPrice, StockQuantity, ReorderLevel)
+           VALUES (${catalogueId?'$9,':''}$1, $2, $3, $4, $5, $6, $7, $8) RETURNING ProductID`,
+          [product.productName, product.categoryId, product.brand, product.barcode, product.purchasePrice, product.sellingPrice, product.stockQuantity, product.reorderLevel,...(catalogueId?[catalogueId]:[])]
         )
         const productId = info.rows[0].productid
 

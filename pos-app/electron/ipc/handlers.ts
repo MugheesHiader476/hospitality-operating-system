@@ -30,7 +30,7 @@ type Channel=keyof typeof IPC
 function translate(op:Channel,args:any[]):Record<string,unknown> {
   const [first,second,third]=args
   switch(op){
-    case 'AUTH_CREATE_INITIAL_ADMIN':case 'AUTH_LOGIN':case 'SETTINGS_SET':case 'USERS_CREATE':return first
+    case 'SCOPE_SWITCH':case 'AUTH_CREATE_INITIAL_ADMIN':case 'AUTH_LOGIN':case 'SETTINGS_SET':case 'USERS_CREATE':return first
     case 'AUTH_CHANGE_PASSWORD':return {currentPlain:second,newPlain:third}
     case 'PRODUCTS_SEARCH':return {term:first}
     case 'PRODUCTS_GET_BY_ID':case 'PRODUCTS_ACTIVATE':case 'PRODUCTS_DEACTIVATE':

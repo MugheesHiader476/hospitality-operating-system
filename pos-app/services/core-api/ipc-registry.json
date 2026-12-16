@@ -1,4 +1,202 @@
 {
+  "SCOPE_SWITCH": {
+    "channel": "auth:switch-scope",
+    "useCase": "SCOPE_SWITCH",
+    "method": "POST",
+    "path": "/v1/sessions/current/scope",
+    "permission": "self",
+    "access": "authenticated",
+    "scope": "authenticated memberships",
+    "ownership": "session owner",
+    "events": "audit only",
+    "filter": "projected response schema",
+    "input": {
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "branchId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        }
+      },
+      "required": [
+        "tenantId",
+        "branchId"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "const": true
+        },
+        "message": {
+          "type": "string"
+        },
+        "user": {
+          "type": "object",
+          "properties": {
+            "activeScope": {
+              "type": "object",
+              "properties": {
+                "tenantId": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2147483647
+                },
+                "branchId": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2147483647
+                },
+                "business": {
+                  "type": "string"
+                },
+                "branch": {
+                  "type": "string"
+                },
+                "role": {
+                  "type": "string"
+                },
+                "zone": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "tenantId",
+                "branchId",
+                "business",
+                "branch",
+                "role",
+                "zone"
+              ],
+              "additionalProperties": false
+            },
+            "scopes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  },
+                  "branchId": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  },
+                  "business": {
+                    "type": "string"
+                  },
+                  "branch": {
+                    "type": "string"
+                  },
+                  "role": {
+                    "type": "string"
+                  },
+                  "zone": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "tenantId",
+                  "branchId",
+                  "business",
+                  "branch",
+                  "role",
+                  "zone"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "permissions": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "userId": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "username": {
+              "type": "string"
+            },
+            "fullName": {
+              "type": "string"
+            },
+            "roleId": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "roleName": {
+              "type": "string",
+              "enum": [
+                "Admin",
+                "Cashier"
+              ]
+            },
+            "status": {
+              "type": "string"
+            },
+            "failedLoginAttempts": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "lastLoginAt": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "createdAt": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "userId",
+            "username",
+            "fullName",
+            "roleId",
+            "roleName",
+            "status",
+            "failedLoginAttempts",
+            "createdAt"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "success",
+        "user"
+      ],
+      "additionalProperties": false
+    },
+    "transaction": "transactional identity change",
+    "idempotency": "no automatic write retry",
+    "rate": "1200/min shared, 48 active",
+    "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+    "sensitive": "store data",
+    "audit": "domain audit and request metadata",
+    "tests": [
+      "tests/boundaries.cjs",
+      "tests/desktop-api.cjs",
+      "tests/network.cjs"
+    ],
+    "acceptance": "Validate DTOs, enforce self, return projected result or safe rejection"
+  },
   "AUTH_SETUP_STATUS": {
     "channel": "auth:setupStatus",
     "useCase": "AUTH_SETUP_STATUS",
@@ -6,6 +204,10 @@
     "path": "/v1/provisioning",
     "permission": "public",
     "access": "public",
+    "scope": "installation",
+    "ownership": "installation",
+    "events": "none",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {},
@@ -40,7 +242,7 @@
       ],
       "additionalProperties": false
     },
-    "transaction": "read",
+    "transaction": "authorized read",
     "idempotency": "no automatic write retry",
     "rate": "1200/min shared, 48 active",
     "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
@@ -60,6 +262,10 @@
     "path": "/v1/provisioning",
     "permission": "bootstrap",
     "access": "provisioning secret",
+    "scope": "installation",
+    "ownership": "installation",
+    "events": "audit only",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {
@@ -125,6 +331,10 @@
     "path": "/v1/sessions",
     "permission": "public",
     "access": "public",
+    "scope": "installation",
+    "ownership": "installation",
+    "events": "audit only",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {
@@ -160,6 +370,87 @@
         "user": {
           "type": "object",
           "properties": {
+            "activeScope": {
+              "type": "object",
+              "properties": {
+                "tenantId": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2147483647
+                },
+                "branchId": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2147483647
+                },
+                "business": {
+                  "type": "string"
+                },
+                "branch": {
+                  "type": "string"
+                },
+                "role": {
+                  "type": "string"
+                },
+                "zone": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "tenantId",
+                "branchId",
+                "business",
+                "branch",
+                "role",
+                "zone"
+              ],
+              "additionalProperties": false
+            },
+            "scopes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  },
+                  "branchId": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  },
+                  "business": {
+                    "type": "string"
+                  },
+                  "branch": {
+                    "type": "string"
+                  },
+                  "role": {
+                    "type": "string"
+                  },
+                  "zone": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "tenantId",
+                  "branchId",
+                  "business",
+                  "branch",
+                  "role",
+                  "zone"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "permissions": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
             "userId": {
               "type": "integer",
               "minimum": 1,
@@ -240,6 +531,10 @@
     "path": "/v1/sessions/current",
     "permission": "self",
     "access": "authenticated",
+    "scope": "active tenant and branch",
+    "ownership": "session owner",
+    "events": "audit only",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {},
@@ -281,6 +576,10 @@
     "path": "/v1/sessions/current",
     "permission": "self",
     "access": "authenticated",
+    "scope": "active tenant and branch",
+    "ownership": "session owner",
+    "events": "none",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {},
@@ -299,6 +598,87 @@
         "data": {
           "type": "object",
           "properties": {
+            "activeScope": {
+              "type": "object",
+              "properties": {
+                "tenantId": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2147483647
+                },
+                "branchId": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2147483647
+                },
+                "business": {
+                  "type": "string"
+                },
+                "branch": {
+                  "type": "string"
+                },
+                "role": {
+                  "type": "string"
+                },
+                "zone": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "tenantId",
+                "branchId",
+                "business",
+                "branch",
+                "role",
+                "zone"
+              ],
+              "additionalProperties": false
+            },
+            "scopes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  },
+                  "branchId": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  },
+                  "business": {
+                    "type": "string"
+                  },
+                  "branch": {
+                    "type": "string"
+                  },
+                  "role": {
+                    "type": "string"
+                  },
+                  "zone": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "tenantId",
+                  "branchId",
+                  "business",
+                  "branch",
+                  "role",
+                  "zone"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "permissions": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
             "userId": {
               "type": "integer",
               "minimum": 1,
@@ -359,7 +739,7 @@
       ],
       "additionalProperties": false
     },
-    "transaction": "read",
+    "transaction": "authorized read",
     "idempotency": "no automatic write retry",
     "rate": "1200/min shared, 48 active",
     "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
@@ -379,6 +759,10 @@
     "path": "/v1/sessions/current/password",
     "permission": "self",
     "access": "authenticated",
+    "scope": "active tenant and branch",
+    "ownership": "session owner",
+    "events": "scoped transactional facts on state change",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {
@@ -437,6 +821,10 @@
     "path": "/v1/branches/local/products",
     "permission": "products.view",
     "access": "authenticated",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "none",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {},
@@ -457,6 +845,11 @@
           "items": {
             "type": "object",
             "properties": {
+              "catalogueId": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
               "productId": {
                 "type": "integer",
                 "minimum": 1,
@@ -545,7 +938,7 @@
       ],
       "additionalProperties": false
     },
-    "transaction": "read",
+    "transaction": "authorized read",
     "idempotency": "no automatic write retry",
     "rate": "1200/min shared, 48 active",
     "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
@@ -565,6 +958,10 @@
     "path": "/v1/branches/local/products/search",
     "permission": "products.view",
     "access": "authenticated",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "none",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {
@@ -594,6 +991,11 @@
           "items": {
             "type": "object",
             "properties": {
+              "catalogueId": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
               "productId": {
                 "type": "integer",
                 "minimum": 1,
@@ -682,7 +1084,7 @@
       ],
       "additionalProperties": false
     },
-    "transaction": "read",
+    "transaction": "authorized read",
     "idempotency": "no automatic write retry",
     "rate": "1200/min shared, 48 active",
     "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
@@ -702,6 +1104,10 @@
     "path": "/v1/branches/local/products/{id}",
     "permission": "products.view",
     "access": "authenticated",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "none",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {
@@ -729,6 +1135,11 @@
         "data": {
           "type": "object",
           "properties": {
+            "catalogueId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
             "productId": {
               "type": "integer",
               "minimum": 1,
@@ -816,7 +1227,7 @@
       ],
       "additionalProperties": false
     },
-    "transaction": "read",
+    "transaction": "authorized read",
     "idempotency": "no automatic write retry",
     "rate": "1200/min shared, 48 active",
     "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
@@ -836,6 +1247,10 @@
     "path": "/v1/branches/local/products",
     "permission": "products.create",
     "access": "administrator",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "scoped transactional facts on state change",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {
@@ -893,6 +1308,11 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 100000000
+        },
+        "catalogueId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
         }
       },
       "required": [
@@ -941,6 +1361,10 @@
     "path": "/v1/branches/local/products/{id}",
     "permission": "products.edit",
     "access": "administrator",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "scoped transactional facts on state change",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {
@@ -1065,6 +1489,10 @@
     "path": "/v1/branches/local/products/{id}/activate",
     "permission": "products.edit",
     "access": "administrator",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "scoped transactional facts on state change",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {
@@ -1115,6 +1543,10 @@
     "path": "/v1/branches/local/products/{id}/deactivate",
     "permission": "products.edit",
     "access": "administrator",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "scoped transactional facts on state change",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {
@@ -1165,6 +1597,10 @@
     "path": "/v1/branches/local/stock/low",
     "permission": "stock.view",
     "access": "administrator",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "none",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {},
@@ -1185,6 +1621,11 @@
           "items": {
             "type": "object",
             "properties": {
+              "catalogueId": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
               "productId": {
                 "type": "integer",
                 "minimum": 1,
@@ -1273,7 +1714,7 @@
       ],
       "additionalProperties": false
     },
-    "transaction": "read",
+    "transaction": "authorized read",
     "idempotency": "no automatic write retry",
     "rate": "1200/min shared, 48 active",
     "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
@@ -1293,6 +1734,10 @@
     "path": "/v1/branches/local/categories",
     "permission": "products.view",
     "access": "authenticated",
+    "scope": "active tenant",
+    "ownership": "active tenant",
+    "events": "none",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {},
@@ -1346,7 +1791,7 @@
       ],
       "additionalProperties": false
     },
-    "transaction": "read",
+    "transaction": "authorized read",
     "idempotency": "no automatic write retry",
     "rate": "1200/min shared, 48 active",
     "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
@@ -1366,6 +1811,10 @@
     "path": "/v1/branches/local/sales",
     "permission": "sales.create",
     "access": "authenticated",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "scoped transactional facts on state change",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {
@@ -1611,6 +2060,10 @@
     "path": "/v1/branches/local/sales",
     "permission": "sales.view",
     "access": "authenticated",
+    "scope": "active tenant and branch",
+    "ownership": "issuing cashier or sales.all",
+    "events": "none",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {},
@@ -1704,7 +2157,7 @@
       ],
       "additionalProperties": false
     },
-    "transaction": "read",
+    "transaction": "authorized read",
     "idempotency": "no automatic write retry",
     "rate": "1200/min shared, 48 active",
     "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
@@ -1724,6 +2177,10 @@
     "path": "/v1/branches/local/reports/sales",
     "permission": "reports.view",
     "access": "administrator",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "none",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {
@@ -1902,7 +2359,7 @@
       ],
       "additionalProperties": false
     },
-    "transaction": "read",
+    "transaction": "authorized read",
     "idempotency": "no automatic write retry",
     "rate": "1200/min shared, 48 active",
     "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
@@ -1922,6 +2379,10 @@
     "path": "/v1/branches/local/sales/{invoice}",
     "permission": "sales.view",
     "access": "authenticated",
+    "scope": "active tenant and branch",
+    "ownership": "issuing cashier or sales.all",
+    "events": "none",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {
@@ -2085,7 +2546,7 @@
       ],
       "additionalProperties": false
     },
-    "transaction": "read",
+    "transaction": "authorized read",
     "idempotency": "no automatic write retry",
     "rate": "1200/min shared, 48 active",
     "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
@@ -2105,6 +2566,10 @@
     "path": "/v1/branches/local/sales/{id}/void",
     "permission": "sales.void",
     "access": "administrator",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "scoped transactional facts on state change",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {
@@ -2162,6 +2627,10 @@
     "path": "/v1/branches/local/accounts",
     "permission": "accounts.view",
     "access": "administrator",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "none",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {},
@@ -2248,7 +2717,7 @@
       ],
       "additionalProperties": false
     },
-    "transaction": "read",
+    "transaction": "authorized read",
     "idempotency": "no automatic write retry",
     "rate": "1200/min shared, 48 active",
     "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
@@ -2268,6 +2737,10 @@
     "path": "/v1/branches/local/accounts/{id}/repayments",
     "permission": "accounts.repay",
     "access": "administrator",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "scoped transactional facts on state change",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {
@@ -2337,6 +2810,10 @@
     "path": "/v1/branches/local/stock",
     "permission": "stock.view",
     "access": "administrator",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "none",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {},
@@ -2357,6 +2834,11 @@
           "items": {
             "type": "object",
             "properties": {
+              "catalogueId": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
               "productId": {
                 "type": "integer",
                 "minimum": 1,
@@ -2445,7 +2927,7 @@
       ],
       "additionalProperties": false
     },
-    "transaction": "read",
+    "transaction": "authorized read",
     "idempotency": "no automatic write retry",
     "rate": "1200/min shared, 48 active",
     "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
@@ -2465,6 +2947,10 @@
     "path": "/v1/branches/local/stock/{id}/movements",
     "permission": "stock.adjust",
     "access": "administrator",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "scoped transactional facts on state change",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {
@@ -2528,6 +3014,10 @@
     "path": "/v1/branches/local/stock/{id}/movements",
     "permission": "stock.view",
     "access": "administrator",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "none",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {
@@ -2642,7 +3132,7 @@
       ],
       "additionalProperties": false
     },
-    "transaction": "read",
+    "transaction": "authorized read",
     "idempotency": "no automatic write retry",
     "rate": "1200/min shared, 48 active",
     "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
@@ -2662,6 +3152,10 @@
     "path": "/v1/branches/local/reports/dashboard",
     "permission": "reports.view",
     "access": "administrator",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "none",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {},
@@ -2785,7 +3279,7 @@
       ],
       "additionalProperties": false
     },
-    "transaction": "read",
+    "transaction": "authorized read",
     "idempotency": "no automatic write retry",
     "rate": "1200/min shared, 48 active",
     "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
@@ -2805,6 +3299,10 @@
     "path": "/v1/branches/local/reports/daily",
     "permission": "reports.view",
     "access": "administrator",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "none",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {
@@ -2897,7 +3395,7 @@
       ],
       "additionalProperties": false
     },
-    "transaction": "read",
+    "transaction": "authorized read",
     "idempotency": "no automatic write retry",
     "rate": "1200/min shared, 48 active",
     "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
@@ -2917,6 +3415,10 @@
     "path": "/v1/branches/local/reports/products",
     "permission": "reports.view",
     "access": "administrator",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "none",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {
@@ -3012,7 +3514,7 @@
       ],
       "additionalProperties": false
     },
-    "transaction": "read",
+    "transaction": "authorized read",
     "idempotency": "no automatic write retry",
     "rate": "1200/min shared, 48 active",
     "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
@@ -3032,6 +3534,10 @@
     "path": "/v1/branches/local/reports/cashiers",
     "permission": "reports.view",
     "access": "administrator",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "none",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {
@@ -3120,7 +3626,7 @@
       ],
       "additionalProperties": false
     },
-    "transaction": "read",
+    "transaction": "authorized read",
     "idempotency": "no automatic write retry",
     "rate": "1200/min shared, 48 active",
     "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
@@ -3140,6 +3646,10 @@
     "path": "/v1/branches/local/exports/sales",
     "permission": "reports.export",
     "access": "administrator",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "audit only",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {
@@ -3224,6 +3734,10 @@
     "path": "/v1/branches/local/exports/workbook",
     "permission": "reports.export",
     "access": "administrator",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "audit only",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {},
@@ -3293,6 +3807,10 @@
     "path": "/v1/branches/local/members",
     "permission": "users.manage",
     "access": "administrator",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "none",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {},
@@ -3313,6 +3831,87 @@
           "items": {
             "type": "object",
             "properties": {
+              "activeScope": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  },
+                  "branchId": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  },
+                  "business": {
+                    "type": "string"
+                  },
+                  "branch": {
+                    "type": "string"
+                  },
+                  "role": {
+                    "type": "string"
+                  },
+                  "zone": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "tenantId",
+                  "branchId",
+                  "business",
+                  "branch",
+                  "role",
+                  "zone"
+                ],
+                "additionalProperties": false
+              },
+              "scopes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "tenantId": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 2147483647
+                    },
+                    "branchId": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 2147483647
+                    },
+                    "business": {
+                      "type": "string"
+                    },
+                    "branch": {
+                      "type": "string"
+                    },
+                    "role": {
+                      "type": "string"
+                    },
+                    "zone": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "tenantId",
+                    "branchId",
+                    "business",
+                    "branch",
+                    "role",
+                    "zone"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "permissions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
               "userId": {
                 "type": "integer",
                 "minimum": 1,
@@ -3374,7 +3973,7 @@
       ],
       "additionalProperties": false
     },
-    "transaction": "read",
+    "transaction": "authorized read",
     "idempotency": "no automatic write retry",
     "rate": "1200/min shared, 48 active",
     "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
@@ -3394,6 +3993,10 @@
     "path": "/v1/branches/local/members",
     "permission": "users.manage",
     "access": "administrator",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "scoped transactional facts on state change",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {
@@ -3465,6 +4068,10 @@
     "path": "/v1/branches/local/members/{id}",
     "permission": "users.manage",
     "access": "administrator",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "scoped transactional facts on state change",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {
@@ -3536,6 +4143,10 @@
     "path": "/v1/branches/local/members/{id}/unlock",
     "permission": "users.manage",
     "access": "administrator",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "scoped transactional facts on state change",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {
@@ -3586,6 +4197,10 @@
     "path": "/v1/branches/local/roles",
     "permission": "users.manage",
     "access": "administrator",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "none",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {},
@@ -3629,7 +4244,7 @@
       ],
       "additionalProperties": false
     },
-    "transaction": "read",
+    "transaction": "authorized read",
     "idempotency": "no automatic write retry",
     "rate": "1200/min shared, 48 active",
     "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
@@ -3649,6 +4264,10 @@
     "path": "/v1/branches/local/audit",
     "permission": "audit.view",
     "access": "administrator",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "none",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {
@@ -3733,7 +4352,7 @@
       ],
       "additionalProperties": false
     },
-    "transaction": "read",
+    "transaction": "authorized read",
     "idempotency": "no automatic write retry",
     "rate": "1200/min shared, 48 active",
     "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
@@ -3753,6 +4372,10 @@
     "path": "/v1/branches/local/policies/store",
     "permission": "settings.view",
     "access": "authenticated",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "none",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {},
@@ -3881,7 +4504,7 @@
       ],
       "additionalProperties": false
     },
-    "transaction": "read",
+    "transaction": "authorized read",
     "idempotency": "no automatic write retry",
     "rate": "1200/min shared, 48 active",
     "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
@@ -3901,6 +4524,10 @@
     "path": "/v1/branches/local/policies/store",
     "permission": "settings.manage",
     "access": "administrator",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "scoped transactional facts on state change",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {
@@ -4043,6 +4670,10 @@
     "path": "/v1/branches/local/backup-jobs",
     "permission": "backup.manage",
     "access": "administrator",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "audit only",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {},
@@ -4108,6 +4739,10 @@
     "path": "/v1/branches/local/backup-jobs",
     "permission": "backup.manage",
     "access": "administrator",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "none",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {},
@@ -4188,7 +4823,7 @@
       ],
       "additionalProperties": false
     },
-    "transaction": "read",
+    "transaction": "authorized read",
     "idempotency": "no automatic write retry",
     "rate": "1200/min shared, 48 active",
     "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
@@ -4208,6 +4843,10 @@
     "path": "/v1/branches/local/backup-jobs/verify",
     "permission": "backup.manage",
     "access": "administrator",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "audit only",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {
@@ -4265,6 +4904,10 @@
     "path": null,
     "permission": "backup.restore",
     "access": "local maintenance",
+    "scope": "isolated legacy only",
+    "ownership": "isolated legacy only",
+    "events": "audit only",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {
@@ -4321,6 +4964,10 @@
     "path": null,
     "permission": "backup.restore",
     "access": "local maintenance",
+    "scope": "isolated legacy only",
+    "ownership": "isolated legacy only",
+    "events": "audit only",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {
@@ -4371,6 +5018,10 @@
     "path": "/v1/branches/local/snapshots",
     "permission": "backup.manage",
     "access": "administrator",
+    "scope": "active tenant and branch",
+    "ownership": "active tenant and branch",
+    "events": "none",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {
@@ -4441,7 +5092,7 @@
       ],
       "additionalProperties": false
     },
-    "transaction": "read",
+    "transaction": "authorized read",
     "idempotency": "no automatic write retry",
     "rate": "1200/min shared, 48 active",
     "errors": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
@@ -4461,6 +5112,10 @@
     "path": null,
     "permission": "backup.restore",
     "access": "local maintenance",
+    "scope": "isolated legacy only",
+    "ownership": "isolated legacy only",
+    "events": "audit only",
+    "filter": "projected response schema",
     "input": {
       "type": "object",
       "properties": {

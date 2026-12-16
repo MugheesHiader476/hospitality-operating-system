@@ -4,7 +4,7 @@ const tables=Array.from(ddl.matchAll(/CREATE TABLE IF NOT EXISTS (\w+)/g),m=>m[1
 const snapshot=async()=>{
   const result={}
   for(const table of tables){
-    result[table]=(await db.get(`SELECT count(*) AS records,md5(string_agg((to_jsonb(t)-'auth_version'-'manifest_sha256'-'snapshot_json')::text,'' ORDER BY  (to_jsonb(t)-'auth_version'-'manifest_sha256'-'snapshot_json')::text)) AS digest FROM ${table} t`))
+    result[table]=(await db.get(`SELECT count(*) AS records,md5(string_agg((to_jsonb(t)-'tenant_id'-'branch_id'-'catalogue_id'-'branch_export'-'auth_version'-'manifest_sha256'-'snapshot_json')::text,'' ORDER BY  (to_jsonb(t)-'tenant_id'-'branch_id'-'catalogue_id'-'branch_export'-'auth_version'-'manifest_sha256'-'snapshot_json')::text)) AS digest FROM ${table} t`))
     assert.ok(result[table].records>0)
   }
   return result
@@ -61,7 +61,16 @@ run(async()=>{
   await assert.rejects(migrate(),/drift/)
   await db.run('ALTER TABLE sales RENAME COLUMN unexpected TO notes')
   await migrate()
+  const ledger=await db.get('SELECT checksum FROM schema_migrations WHERE version=1')
   await db.run("UPDATE schema_migrations SET checksum='changed' WHERE version=1")
   await assert.rejects(migrate(),/checksum/)
+  // Undo only the deliberate checksum fault in this disposable fixture.
+  await db.run('UPDATE schema_migrations SET checksum=$1 WHERE version=1',[ledger.checksum])
+  const legacy=await snapshot()
+  const {migrateOwnership,verifyV4}=load('../packages/database/v4')
+  await migrateOwnership({code:'FIXTURE',name:'Synthetic upgrade',branch:'MAIN',zone:'UTC',owner:1})
+  await db.withTx(verifyV4)
+  assert.deepEqual(await snapshot(),legacy)
+  console.log('PASS populated 13-table installation through migrations 1–4')
   console.log('PASS partial schema, duplicate rollback, 13-table preservation, repeat migration and seeding, historical debt, invoice gap, FK and checksum')
 })

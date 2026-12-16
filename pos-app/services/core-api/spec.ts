@@ -35,11 +35,17 @@ for(const op of operations){
     /BACKUP/.test(op)?'archive identifiers':/SALES|REPORT|DEBT|COMMAND/.test(op)?'customer and financial data':'store data'
   const rate='1200/min shared, 48 active'+(creation.has(op)&&op.startsWith('AUTH')?', 30/min auth':
     method==='POST'&&/exports|backup-jobs/.test(path)?', 24/min expensive':'')
-  const transaction=op==='RECONCILE'?'lock and seal missing key':keyed?'atomic command and receipt':method==='GET'?'read':
+  const scope=local?'isolated legacy only':permission==='public'||permission==='bootstrap'?'installation':
+    op==='SCOPES'||op==='SCOPE_SWITCH'?'authenticated memberships':
+    /^(TENANT|BRANCH|PROPERTY|PROPERTIES|ROLE_SAVE|ACCESS_ROLES|CATALOGUE|CATEGOR)/.test(op)?'active tenant':'active tenant and branch'
+  const ownership=permission==='self'?'session owner':permission==='sales.view'?'issuing cashier or sales.all':scope
+  const events=method==='GET'?'none':/^(SALES_|STOCK_|DEBTS_|PRODUCTS_|SETTINGS_|DEVICE_ADD|DEVICE_REVOKE|MEMBERSHIP_SET|ROLE_SAVE|USERS_|AUTH_CHANGE_PASSWORD)/.test(op)?
+    'scoped transactional facts on state change':'audit only'
+  const transaction=op==='RECONCILE'?'lock and seal missing key':keyed?'atomic command and receipt':method==='GET'?'authorized read':
     /BACKUP/.test(op)?'serialized maintenance and records':/EXPORT/.test(op)?'audited export':'transactional identity change'
   const audit=method==='GET'?'request metadata and authorization denials':
     op==='BACKUP_VERIFY'?'verification timestamp and request metadata':'domain audit and request metadata'
-  if (op in IPC) registry[op]={channel:IPC[op as keyof typeof IPC],useCase:op,method,path:path||null,permission,access,
+  if (op in IPC) registry[op]={channel:IPC[op as keyof typeof IPC],useCase:op,method,path:path||null,permission,access,scope,ownership,events,filter:'projected response schema',
     input,output,transaction,idempotency:keyed?'UUID required':'no automatic write retry',rate:local?'IPC queue only':rate,
     errors:local?'safe IPC failure':denied.description,sensitive,audit,
     tests:['tests/boundaries.cjs',local?'tests/services.cjs':'tests/desktop-api.cjs',...(local?[]:['tests/network.cjs'])],
@@ -62,7 +68,7 @@ for(const op of operations){
   if(example){def.input.parse(example[0]);def.output.parse(example[1])}
   const requestBody=['POST','PATCH','PUT'].includes(method)?{required:true,content:json({...input,properties,required},example?.[0])}:undefined
   const headers:Record<string,any>={'X-Request-ID':{schema:{type:'string',format:'uuid'}}}
-  if(op==='AUTH_LOGIN') headers['X-Session-Token']={description:'Keep only in trusted client memory',schema:{type:'string'}}
+  if(op==='AUTH_LOGIN'||op==='SCOPE_SWITCH') headers['X-Session-Token']={description:'Keep only in trusted client memory',schema:{type:'string'}}
   const content:Record<string,unknown>=json(output,example?.[1])
   if(op==='REPORTS_EXPORT_PDF') {
     content['application/pdf']={schema:{type:'string',format:'binary'}}
@@ -71,15 +77,16 @@ for(const op of operations){
     delete shape.anyOf
   }
   ;(paths[path]??={})[method.toLowerCase()]={operationId:op,security,parameters,requestBody,
-    'x-permission':permission,'x-rate-limit':rate,description:[access,transaction,sensitive,audit].join('. '),
+    'x-permission':permission,'x-scope':scope,'x-ownership':ownership,'x-events':events,'x-audit':audit,
+    'x-transaction':transaction,'x-filter':'Server DTO allowlist and grant-dependent projections','x-rate-limit':rate,description:[access,transaction,sensitive,audit].join('. '),
     responses:{[creation.has(op)?201:200]:{description:'Success',headers,content},default:denied}}
 }
 for(const [route,example] of Object.entries({health:{status:'alive'},version:{version},ready:{status:'ready',version}})){
   const properties=Object.fromEntries(Object.entries(example).map(([key,value])=>[key,{const:value}]))
-  paths['/v1/'+route]={get:{operationId:route,security:[],responses:{200:{description:'Service state',
+  paths['/v1/'+route]={get:{operationId:route,'x-scope':'public service status','x-permission':'public','x-ownership':'none','x-events':'none','x-transaction':'status read','x-audit':'request metadata','x-filter':'constant fields',security:[],responses:{200:{description:'Service state',
     content:json({type:'object',properties,required:Object.keys(properties)},example)},default:denied}}}
 }
-const api={openapi:'3.1.0',info:{title:'SecureStore POS local API',version,description:'Local trusted clients. Send JSON, including {} for empty POST. Cash values in PKR, at most two decimal places. Refresh via sync on reconnect.'},
+const api={openapi:'3.1.0',info:{title:'SecureStore POS local API',version,description:'Trusted clients. The local path always uses the active authenticated branch. Switch via POST /v1/sessions/current/scope and replace the old credential. Send JSON, including {} for empty POST. Cash values in PKR, at most two decimal places. Refresh via sync on reconnect.'},
   paths,components:{securitySchemes:{session:{type:'http',scheme:'bearer'},provisioning:{type:'apiKey',in:'header',name:'X-Provisioning'}}}}
 for(const [name,value] of Object.entries({'openapi.json':api,'ipc-registry.json':registry})){
   const file='services/core-api/'+name

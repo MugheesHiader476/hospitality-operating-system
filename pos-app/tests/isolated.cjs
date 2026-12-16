@@ -10,11 +10,15 @@ const db = 'test_' + id
 const role = 'tester_' + id
 const marker = token()
 const pw = token()
+const controlPw=token()
 const runtimePw = token()
 const archivePw = token()
 const mode = process.argv[2]
 const commands = {
   guard: null,
+  inventory:['node','tests/evolution.cjs','inventory'],
+  evolution:['node','tests/evolution.cjs'],
+  tenants:['node','tests/api.cjs','tenants'],
   api: ['node','tests/api.cjs'],
   'desktop-api':['node','tests/desktop-api.cjs'],
   services: ['node', 'tests/services.cjs'],
@@ -35,7 +39,7 @@ const run = (tool,args,options={}) => execFileSync(bin+'/'+tool,args,{env,timeou
 fs.mkdirSync(root,{mode:0o700})
 const clusters = []
 const destinations = [root]
-if (mode === 'services') destinations.push(root+'/recovery')
+if (mode === 'services'||mode==='tenants') destinations.push(root+'/recovery')
 try {
   fs.writeFileSync(root+'/identity',marker,{mode:0o600})
   fs.writeFileSync(root+'/initpw',adminPw+'\n',{mode:0o600})
@@ -51,6 +55,7 @@ try {
       env:{...env,PGPASSWORD:adminPw},
       input:`CREATE ROLE ${role} LOGIN PASSWORD '${pw}';
              CREATE ROLE archive_${id} LOGIN NOINHERIT PASSWORD '${archivePw}';
+             CREATE ROLE control_${id} LOGIN NOINHERIT PASSWORD '${controlPw}';
              CREATE ROLE runtime_${id} LOGIN NOINHERIT PASSWORD '${runtimePw}';
              CREATE DATABASE ${name} OWNER ${role};
              COMMENT ON DATABASE ${name} IS '${comment}';`})
@@ -62,7 +67,7 @@ try {
     assert.throws(()=>guard({...env,...change}),/refused/)
   }
   guard(env)
-  if (mode==='api') Object.assign(env,{POS_RUNTIME_PASSWORD:runtimePw,POS_ARCHIVE_USER:'archive_'+id,POS_ARCHIVE_PASSWORD:archivePw})
+  if(['tenants','api','desktop-api','package-api'].includes(mode)) Object.assign(env,{POS_CONTROL_USER:'control_'+id,POS_CONTROL_PASSWORD:controlPw,POS_RUNTIME_PASSWORD:runtimePw,POS_MODE:'api',POS_API_PORT:'0',POS_BOOTSTRAP_SECRET:token()})
   if (mode==='api'||mode==='desktop-api'||mode==='package-api') Object.assign(env,{POS_MODE:'api',POS_API_PORT:'0',POS_BOOTSTRAP_SECRET:token()})
   console.log('Verified private socket, database owner and marker. Seven invalid targets refused.')
   if (commands[mode]) {
@@ -72,7 +77,7 @@ try {
     process.exitCode = child.status ?? 1
   }
 } catch (err) {
-  console.error(err.message.replaceAll(archivePw,'[redacted]').replaceAll(runtimePw,'[redacted]').replaceAll(pw,'[redacted]').replaceAll(adminPw,'[redacted]'))
+  console.error(err.message.replaceAll(controlPw,'[redacted]').replaceAll(archivePw,'[redacted]').replaceAll(runtimePw,'[redacted]').replaceAll(pw,'[redacted]').replaceAll(adminPw,'[redacted]'))
   process.exitCode=1
 } finally {
   if (fs.readFileSync(root+'/identity','utf8') !== marker) throw Error('Cleanup refused')

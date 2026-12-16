@@ -16,7 +16,11 @@ export interface Role {
   roleName: UserRole
 }
 
+export interface AccessScope {tenantId:number;branchId:number;business:string;branch:string;role:string;zone:string}
 export interface User {
+  activeScope?:AccessScope
+  scopes?:AccessScope[]
+  permissions?:string[]
   userId: number
   username: string
   fullName: string
@@ -370,6 +374,7 @@ export interface DiscountReport {
 
 // ── IPC Channel names (type-safe contract) ───────────────────────────────────
 export const IPC = {
+  SCOPE_SWITCH:'auth:switch-scope',
   AUTH_SESSION_STATUS: 'auth:session-status',
   AUTH_SETUP_STATUS: 'auth:setupStatus',
   AUTH_CREATE_INITIAL_ADMIN: 'auth:createInitialAdmin',

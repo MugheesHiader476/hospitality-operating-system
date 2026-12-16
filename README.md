@@ -1,7 +1,7 @@
 # SecureStore POS
 
 A secure desktop point-of-sale app for small and medium shops: checkout, products, stock, reports,
-users, backups and audit logs, with a dedicated PostgreSQL database.
+users, backups and audit logs, with scoped access to businesses and outlets through one local API. See [development and test boundaries](pos-app/README.md).
 
 ![Electron](https://img.shields.io/badge/Electron-45-47848F?logo=electron&logoColor=white)
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
@@ -15,7 +15,7 @@ users, backups and audit logs, with a dedicated PostgreSQL database.
 - **Reports:** sales reports and charts.
 - **Users and security:** user management, bcrypt password hashing and sessions. The renderer uses the restricted
   `window.api` bridge. In API mode Electron main connects to the local NestJS server.
-- **Backups and audit:** database backups and an audit trail of critical actions.
+- **Backups and audit:** scoped branch exports and an audit trail of critical actions. Full database recovery is an infrastructure operation.
 
 ## Repository layout
 
@@ -43,5 +43,7 @@ npm run test:package
 npm run test:package-api
 npm run test:boundaries
 npm run test:api
+npm run test:evolution
+npm run test:tenants
 npm run test:desktop-api
 ```

@@ -266,8 +266,12 @@ async function schemaHash(tx: Pick<Db, 'all'>, version=3) {
   return createHash('sha256').update(catalog+triggers).digest('hex')
 }
 
-export async function verifyInstalledSchema(tx: Pick<Db,'all'>) {
+export async function verifyInstalledSchema(tx: Pick<Db,'all'>,evolved=false) {
   const history = await tx.all('SELECT version,checksum,schema_hash FROM schema_migrations ORDER BY version')
+  if(evolved){
+    if(history.length!==4||history[3].version!==4||history.slice(0,3).some((r,i)=>r.version!==i+1||r.checksum!==digests[i])) throw Error('Invalid migration history')
+    return
+  }
   if (history.length !== steps.length || history.some((row,index)=>row.version !== index+1 || row.checksum !== digests[index])
       || history[history.length-1].schema_hash !== await schemaHash(tx))
     throw new Error('Installed schema drift detected')

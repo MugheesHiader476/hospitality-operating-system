@@ -1,3 +1,4 @@
+import {execution} from '../database/context'
 import { all, withTx, type Db } from '../database/database'
 import { auditService } from './auditService'
 import { logger } from '../utils/logger'
@@ -109,7 +110,7 @@ export const settingsService = {
           await tx.run(
             `INSERT INTO Settings (SettingKey, SettingValue, Description, UpdatedAt)
              VALUES ($1, $2, $3, now())
-             ON CONFLICT (SettingKey) DO UPDATE SET
+             ON CONFLICT (${execution.getStore()?.branchId?'tenant_id,branch_id,':''}SettingKey) DO UPDATE SET
                SettingValue = excluded.SettingValue,
                UpdatedAt = now()`,
             [key, cleaned[key], null]

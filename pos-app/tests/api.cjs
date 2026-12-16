@@ -27,19 +27,14 @@ async function login(creds) {
 }
 async function suite() {
   const db=load('packages/database/database')
-  const role='runtime_'+process.env.POS_TEST_ID
-  db.initDb()
-  await load('services/core-api/main').prepare('api')
-  const grants=require('node:fs').readFileSync('services/core-api/grants.sql','utf8')
-  await db.getDb().query(grants.replaceAll(':"runtime"',role).replaceAll(':"archive"',process.env.POS_ARCHIVE_USER))
-  await db.closeDb()
-  Object.assign(process.env,{POS_PREPARED:'yes',POS_PG_USER:role,POS_PG_PASSWORD:process.env.POS_RUNTIME_PASSWORD})
+  const fixtureEnv={...process.env}
+  Object.assign(process.env,await require('./prepare.cjs').install())
   delete process.env.POS_RUNTIME_PASSWORD
   server=await start({quiet:true})
   for (const sql of ['CREATE TABLE forbidden(id int)','UPDATE pos_authority SET writer=writer','DELETE FROM auditlogs WHERE false',
      'UPDATE payments SET amount=amount WHERE false','UPDATE schema_migrations SET version=version'])
     await assert.rejects(db.run(sql),{code:'42501'})
-  assert.equal((await db.get("SELECT has_table_privilege($1,'sales','UPDATE') AS permitted",[process.env.POS_ARCHIVE_USER])).permitted,false)
+  assert.equal((await db.get("SELECT has_table_privilege($1,'sales','UPDATE') AS permitted",['archive_'+process.env.POS_TEST_ID])).permitted,false)
   console.log('PASS non-owner runtime, migration and ledger privilege separation')
   await request(null,'GET','/v1/ready')
   const initial={username:credentials.username,fullName:'Control User',plainPassword:credentials.password}
@@ -49,12 +44,15 @@ async function suite() {
   const admin=await login(credentials)
   await request(admin,'GET','/v1/sessions/current')
   console.log('PASS real NestJS bootstrap race and opaque session')
-  await require('./network.cjs')({server,login,request,credentials,admin,restart:async options=>{
+  if(process.argv[2]==='tenants')return require('./tenants.cjs')({server,login,request,credentials,admin,fixtureEnv})
+  const {execution}=load('packages/database/context')
+  const ctx=await load('packages/authentication/sessions').authenticate(admin,'api',id(),false)
+  await execution.run(ctx,async()=>require('./network.cjs')({server,login,request,credentials,admin,restart:async options=>{
     await server.close()
     await options.offline?.()
-    server=await start({quiet:true,...options})
+    server=await execution.exit(()=>start({quiet:true,...options}))
     return server
-  }})
+  }}))
 }
 suite().catch(e=>{
   console.error(e.code||e.name,e.message.split('\n')[0],e.stack.split('\n').filter(l=>l.includes('tests/')).join('\n'))

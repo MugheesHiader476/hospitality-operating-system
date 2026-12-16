@@ -1,6 +1,6 @@
 import { passwordError } from '../security/password'
 import { PublicError, publicErrorMessage } from '../utils/safeErrors'
-import { get, withTx, type Db } from '../database/database'
+import { get, withTx, scoped, type Db } from '../database/database'
 import { auditService } from './auditService'
 import bcrypt from 'bcryptjs'
 import { logger } from '../utils/logger'
@@ -118,6 +118,10 @@ export const authService = {
           [validated.username, passwordHash, validated.fullName, role.roleid]
         )
         const adminId = Number(info.rows[0].userid)
+        if(scoped()) {
+          await tx.run('INSERT INTO tenant_members(tenant_id,userid,is_owner) VALUES(1,$1,true)',[adminId])
+          await tx.run("INSERT INTO branch_members(tenant_id,branch_id,userid,role_name) VALUES(1,1,$1,'Admin')",[adminId])
+        }
         await auditService.log('INITIAL_ADMIN_CREATED', 'User', `Created initial admin user ${validated.username}`, adminId, String(adminId), tx)
       })
 

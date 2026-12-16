@@ -3,7 +3,7 @@ import { ArchiveRestore, Database } from 'lucide-react'
 
 import { Notice, isSuccess, NoticeBar } from './shared'
 
-export function BackupScreen({ userId }: { userId: number }) {
+export function BackupScreen({ userId,scoped }: { userId: number; scoped?:boolean }) {
   const [notice, setNotice] = useState<Notice | null>(null)
   const [backingUp, setBackingUp] = useState(false)
   const [exporting, setExporting] = useState(false)
@@ -55,14 +55,14 @@ export function BackupScreen({ userId }: { userId: number }) {
                 <ArchiveRestore className="h-6 w-6" />
               </span>
               <div>
-                <h2 className="text-xl font-semibold text-slate-950">Manual Backup</h2>
+                <h2 className="text-xl font-semibold text-slate-950">{scoped?'Branch export':'Manual Backup'}</h2>
                 <p className="mt-2 text-sm font-semibold leading-6 text-slate-500">
-                  Save a database archive and its SHA-256 checksum. Test recovery separately.
+                  {scoped?'Save this branch’s operational data and checksum on the server. Full recovery requires a maintenance operator.':'Save a database archive and its SHA-256 checksum. Test recovery separately.'}
                 </p>
               </div>
             </div>
             <button onClick={createBackup} disabled={backingUp || exporting} className="mt-6 flex h-12 w-full items-center justify-center rounded-xl bg-indigo-600 font-semibold text-white hover:bg-indigo-700 disabled:opacity-50">
-              {backingUp ? 'Creating Backup...' : 'Create Manual Backup'}
+              {backingUp ? 'Creating Backup...' : scoped?'Create branch export':'Create Manual Backup'}
             </button>
           </div>
 

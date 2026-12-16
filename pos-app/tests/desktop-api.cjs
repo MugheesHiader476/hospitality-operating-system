@@ -4,7 +4,8 @@ const path=require('node:path')
 const {once}=require('node:events')
 const assert=require('node:assert/strict')
 async function run(){
-  const backend=fork(path.resolve('services/core-api/dist/services/core-api/main.js'),[],{stdio:['ignore','ignore','inherit','ipc']})
+  const env=await require('./prepare.cjs').install()
+  const backend=fork(path.resolve('services/core-api/dist/services/core-api/main.js'),[],{env,stdio:['ignore','ignore','inherit','ipc']})
   const closed=once(backend,'exit')
   try {
     const [{ready}]=await once(backend,'message',{signal:AbortSignal.timeout(20000)})

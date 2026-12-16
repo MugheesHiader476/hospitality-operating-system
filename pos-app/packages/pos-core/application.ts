@@ -6,7 +6,9 @@ import {authorize} from '../permissions/policy'
 import {routes,cashierSettings,financial,mutations,type Operation} from '../contracts/routes'
 import {Problem,expired,failed,invalid,denied} from '../contracts/problems'
 import {execution,type Context} from '../database/context'
-import {get,withTx} from '../database/database'
+import {organization,usesControl} from './organization'
+import {issueScoped,scopedAuth} from '../authentication/access'
+import {get,withTx,scoped} from '../database/database'
 import {authService as auth} from './authService'
 import {userService as users} from './userService'
 import {productService as products} from './productService'
@@ -50,7 +52,7 @@ export class Application {
       {scope:'local',source,correlation,device,grants:local?['bootstrap']:[]}:
       await authenticate(token,source,correlation,op!=='AUTH_SESSION_STATUS' && op!=='SYNC')
     try {authorize(context,op)} catch (error) {
-      await audit.log('ACCESS_DENIED','Operation',op,context.actor?.userId)
+      await execution.run({...context,control:!context.branchId},()=>audit.log('ACCESS_DENIED','Operation',op,context.actor?.userId))
       throw error
     }
     return context
@@ -62,7 +64,7 @@ export class Application {
     if (!parsed.success || (mutations.includes(op) && !z.uuid().safeParse(key).success)) throw invalid()
     if (backups.isRestoring()) throw new Problem(503,'MAINTENANCE','Maintenance in progress.')
     if (key) key=key.toLowerCase()
-    const ctx:Context={...context,write:op==='RECONCILE'||op.startsWith('AUTH_') && routes[op].method!=='GET',operationId:mutations.includes(op)?key:undefined}
+    const ctx:Context={...context,control:scoped() && usesControl(op),write:op==='RECONCILE'||op.startsWith('AUTH_') && routes[op].method!=='GET',operationId:mutations.includes(op)?key:undefined}
     if (ctx.operationId && !financial.includes(op)) {
       const body=JSON.stringify(parsed.data)
       const digest=op==='USERS_CREATE'?
@@ -89,6 +91,12 @@ export class Application {
   private async dispatch(op:Operation,p:Record<string,any>,ctx:Context,setToken:(value:string)=>void,renderer?:PdfRenderer):Promise<Result>{
     const actor=ctx.actor?.userId as number
     const admin=ctx.grants.includes('sales.all')
+    const costs=ctx.grants.includes('stock.view')
+    const privateSettings=ctx.grants.includes('settings.manage')
+    const commandAllowed=(kind:string)=>{
+      const grants:Record<string,string>={sale:'sales.create',void:'sales.void',stock:'stock.adjust',repay:'accounts.repay',cancelled:'self'}
+      return grants[kind]?ctx.grants.includes(grants[kind]):ctx.owner===true||(!ctx.branchId&&admin)
+    }
     const operationId=ctx.operationId!
     switch(op) {
       case 'AUTH_SETUP_STATUS':return auth.getSetupStatus()
@@ -100,15 +108,32 @@ export class Application {
           if (result.message.includes('internal error')) throw failed(result.message)
           throw new Problem(401,'INVALID_CREDENTIALS','Invalid username or password.')
         }
+        if(scoped()){
+          const bearer=await issueScoped(result.user,result.authVersion,ctx.device??'client')
+          const authenticated=await scopedAuth(bearer,ctx.correlation,false)
+          setToken(bearer)
+          return {success:true,user:authenticated.actor,message:result.message}
+        }
         setToken(await issue(result.user,result.authVersion,ctx.device??'client'))
         return {success:true,user:result.user,message:result.message}
+      }
+      case 'SCOPES':return {success:true,data:ctx.actor?.scopes??[]}
+      case 'SCOPE_SWITCH':{
+        if(!ctx.branchId||!ctx.actor?.scopes?.some(s=>s.tenantId===p.tenantId&&s.branchId===p.branchId)){
+          await audit.log('ACCESS_DENIED','Branch','Scope switch refused',actor)
+          throw denied()
+        }
+        const bearer=await issueScoped(ctx.actor!,ctx.authVersion!,ctx.device!,ctx,{tenantId:p.tenantId,branchId:p.branchId})
+        const session=await scopedAuth(bearer,ctx.correlation,false)
+        setToken(bearer)
+        return {success:true,user:session.actor}
       }
       case 'AUTH_SESSION_STATUS':return {success:true,data:ctx.actor}
       case 'AUTH_LOGOUT':return revoke(ctx)
       case 'AUTH_CHANGE_PASSWORD':return users.changePassword(actor,p.currentPlain,p.newPlain)
-      case 'PRODUCTS_GET_ALL':return catalog(await products.getAll(),admin)
-      case 'PRODUCTS_SEARCH':return catalog(await products.search(p.term),admin)
-      case 'PRODUCTS_GET_BY_ID':return catalog(await products.getById(p.id),admin)
+      case 'PRODUCTS_GET_ALL':return catalog(await products.getAll(),costs)
+      case 'PRODUCTS_SEARCH':return catalog(await products.search(p.term),costs)
+      case 'PRODUCTS_GET_BY_ID':return catalog(await products.getById(p.id),costs)
       case 'PRODUCTS_CREATE':return products.create(p as Parameters<typeof products.create>[0],actor)
       case 'PRODUCTS_UPDATE':return products.update({...p,productId:p.id} as Parameters<typeof products.update>[0],actor)
       case 'PRODUCTS_ACTIVATE':return products.activate(p.id,actor)
@@ -144,7 +169,7 @@ export class Application {
       case 'USERS_UNLOCK':return users.unlock(p.id,actor)
       case 'ROLES_GET_ALL':return users.getAllRoles()
       case 'AUDIT_GET_LOGS':return audit.getLogs(p.limit)
-      case 'SETTINGS_GET_ALL':return policies(await settings.getAll(),admin)
+      case 'SETTINGS_GET_ALL':return policies(await settings.getAll(),privateSettings)
       case 'SETTINGS_SET':return settings.updateAll(p,actor)
       case 'BACKUP_CREATE':return backups.createBackup(actor)
       case 'BACKUP_HISTORY':return backups.getHistory()
@@ -157,9 +182,9 @@ export class Application {
         // Serialize against a late commit. Reserve an absent key so a request
         // still in transit cannot subsequently charge the customer.
         const key=p.key.toLowerCase()
-        await tx.get('SELECT pg_advisory_xact_lock(hashtextextended($1,1))',[key])
+        await tx.get('SELECT pg_advisory_xact_lock(hashtextextended($1,1))',[ctx.branchId?ctx.branchId+':'+key:key])
         const row=await tx.get('SELECT actor,kind,outcome FROM command_receipts WHERE operation_id=$1',[key])
-        if (row && (row.actor!==actor || (!admin && !['sale','cancelled'].includes(row.kind)))) throw missing()
+        if (row && (row.actor!==actor || !commandAllowed(row.kind))) throw missing()
         if (!row) {
           await tx.run(`INSERT INTO command_receipts(operation_id,actor,kind,digest,outcome)
             VALUES($1,$2,'cancelled',repeat('0',64),'null')`,[key,actor])
@@ -170,17 +195,17 @@ export class Application {
       case 'COMMAND_STATUS':{
         const row=await get('SELECT kind,outcome FROM command_receipts WHERE operation_id=$1 AND actor=$2',[p.key,actor])
         if (!row) throw missing()
-        if (!admin && row.kind!=='sale') throw denied()
+        if(!commandAllowed(row.kind))throw denied()
         return {success:true,data:{operation:row.kind,outcome:row.outcome}}
       }
       case 'SYNC':return withTx(async tx=>{
-        await tx.run('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
-        const state=await tx.get("SELECT head FROM pos_authority WHERE scope='local'")
+        const state=await tx.get(ctx.branchId?"SELECT head FROM branch_streams":"SELECT head FROM pos_authority WHERE scope='local'")
         if (!state) throw expired()
-        return {success:true,data:{cursor:state.head,products:catalog(await products.getAll(),admin).data,
-          settings:policies(await settings.getAll(),admin).data,
-          dashboard:admin?check(await reports.getDashboard()).data:undefined}}
-      })
+        return {success:true,data:{branchId:ctx.branchId,cursor:state.head,products:catalog(await products.getAll(),costs).data,
+          settings:ctx.grants.includes('settings.view')?policies(await settings.getAll(),privateSettings).data:{},
+          dashboard:ctx.grants.includes('reports.view')?check(await reports.getDashboard()).data:undefined}}
+      },'snapshot')
+      default:return organization(op,p,ctx)
       case 'DIAGNOSTICS':return {success:true,data:await get(`SELECT count(*) AS pending,
           count(failed_at) AS failed,coalesce(extract(epoch FROM now()-min(occurred_at)),0)::float8 AS "oldestSeconds"
           FROM pos_outbox WHERE published_at IS NULL`)}

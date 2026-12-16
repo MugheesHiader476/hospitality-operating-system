@@ -6,7 +6,7 @@ const {routes,operations,mutations}=require(build+'packages/contracts/routes')
 const {IPC}=require(build+'shared/types')
 const {config}=require(build+'services/core-api/main')
 const {permissions,authorize}=require(build+'packages/permissions/policy')
-const {ApiClient}=require(build+'packages/api-client/client')
+const {ApiClient,shouldRefresh}=require(build+'packages/api-client/client')
 const openapi=require('../services/core-api/openapi.json')
 const registry=require('../services/core-api/ipc-registry.json')
 function checkTree(base,deny) {
@@ -22,7 +22,7 @@ for(const file of ['electron/preload.ts','electron/ipc/handlers.ts','electron/ma
   assert.doesNotMatch(read(file),/from ['"](?:pg|.*\/(?:database|pos-core)\/)|\b(?:SELECT|INSERT|UPDATE)\b/)
 assert.match(read('electron/main.ts'),/sandbox: true/)
 assert.doesNotMatch(read('electron/preload.ts'),/process\.env|exposeInMainWorld\(.*ipcRenderer/)
-assert.equal(Object.keys(IPC).length,46)
+assert.equal(Object.keys(IPC).length,47)
 assert.deepEqual(Object.keys(registry).sort(),Object.keys(IPC).sort())
 const ids=Object.values(openapi.paths).flatMap(path=>Object.values(path).map(op=>op.operationId))
 assert.equal(new Set(ids).size,ids.length)
@@ -44,9 +44,15 @@ for(const name of operations){
     assert.throws(()=>authorize({scope:'local',source:'api',grants:[]},name),{status:401})
   }
 }
+const scope={tenantId:1,branchId:2}
+const event={...scope,type:'invalidate',sequence:6}
+assert.ok(shouldRefresh(event,scope,5))
+assert.ok(shouldRefresh({...scope,type:'ready'},scope,6))
+for(const cursor of [6,9])assert.ok(!shouldRefresh(event,scope,cursor))
+for(const wrong of [{tenantId:2},{branchId:1},{sequence:6.1}])assert.ok(!shouldRefresh({...event,...wrong},scope,5))
 const example={POS_ENV:'development',POS_MODE:'api',POS_DATA_DIR:'/tmp/isolated'}
 for (const change of [{POS_ENV:'production'},{POS_MODE:'legacy'},{POS_API_PORT:'-1'},{POS_BOOTSTRAP_SECRET:'short'},{POS_DATA_DIR:'relative'}])
   assert.throws(()=>config({...example,...change}))
 assert.throws(()=>new ApiClient('http://example.invalid:3000'))
 assert.throws(()=>new ApiClient('http://127.0.0.1:3000/private'))
-console.log('PASS Electron, renderer, client and core dependency boundaries, configuration, 46 IPC mappings and '+ids.length+' REST operations')
+console.log('PASS Electron, renderer, client and core dependency boundaries, configuration, 46 original IPC mappings plus scope switching and '+ids.length+' REST operations')

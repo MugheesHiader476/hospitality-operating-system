@@ -1,17 +1,18 @@
 import {createHash,randomUUID} from 'node:crypto'
 import {z} from 'zod'
-import {get,run,withTx,type Db} from '../database/database'
+import {execution} from '../database/context'
+import {get,run,withTx,all,control,type Db} from '../database/database'
 
 const id=z.number().int().positive()
 const money=z.string().regex(/^\d+$/)
 const envelope=z.strictObject({
-  id:z.uuid(),version:z.literal(1),scope:z.literal('local'),sequence:id,entity:z.string().max(32),
+  id:z.uuid(),version:z.literal(1),scope:z.literal('local'),tenantId:id,branchId:id,sequence:id,entity:z.string().max(32),
   entityId:z.string().min(1).max(64),actor:id.nullable(),correlation:z.uuid(),source:z.enum(['api','legacy','internal']),
   occurredAt:z.iso.datetime()
 })
 export const event=z.union([
   envelope.extend({type:z.enum(['product.created','product.updated','product.activated','product.deactivated',
-    'settings.updated','user.created','user.updated','customer.repayment_recorded']),payload:z.strictObject({auditId:id})}),
+    'settings.updated','user.created','user.updated','device.registered','device.revoked','access.changed','customer.repayment_recorded']),payload:z.strictObject({auditId:id})}),
   envelope.extend({type:z.enum(['sale.finalized','sale.voided']),payload:z.strictObject({auditId:id,currency:z.literal('PKR'),netMinor:money})}),
   envelope.extend({type:z.literal('payment.allocated'),payload:z.strictObject({saleId:id,minor:money,currency:z.literal('PKR')})}),
   envelope.extend({type:z.literal('stock.moved'),payload:z.strictObject({movementId:id,delta:z.number().int(),remaining:z.number().int().nonnegative()})})
@@ -19,6 +20,8 @@ export const event=z.union([
 export type Fact=z.infer<typeof event>
 export async function consume(consumer:string,input:unknown,apply:(tx:Db,value:Fact)=>Promise<void>){
   const fact=event.parse(input)
+  const ctx=execution.getStore()
+  if(fact.branchId!==ctx?.branchId||fact.tenantId!==ctx?.tenantId)throw Error('Event scope mismatch')
   const hash=createHash('sha256').update(JSON.stringify(fact)).digest('hex')
   return withTx(async tx=>{
     const inserted=await tx.run('INSERT INTO pos_inbox(consumer,event_id,digest) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',[consumer,fact.id,hash])
@@ -40,7 +43,7 @@ export async function lease(){
     attempts=attempts+1 WHERE seq=(SELECT min(seq) FROM pos_outbox WHERE published_at IS NULL)
     AND published_at IS NULL AND failed_at IS NULL AND available_at<=clock_timestamp()
     RETURNING lease,attempts,event_id AS id,kind AS type,schema_version AS version,'local' AS scope,
-      seq AS sequence,entity,entity_id AS "entityId",actor,correlation,origin AS source,occurred_at AS "occurredAt",payload`,[key])
+      tenant_id AS "tenantId",branch_id AS "branchId",seq AS sequence,entity,entity_id AS "entityId",actor,correlation,origin AS source,occurred_at AS "occurredAt",payload`,[key])
 }
 export async function publishNext(deliver:(value:Fact)=>Promise<void>) {
   const row=await lease()
@@ -64,7 +67,14 @@ export function startWorker(deliver:(value:Fact)=>Promise<void>,error:()=>void) 
   let active:Promise<void>
   const tick=async()=>{
     try {
-      for(let i=0;i<50 && !stopped;i++) if (!await publishNext(deliver)) break
+      const branches=await control(()=>all('SELECT tenant_id,branch_id FROM branches ORDER BY branch_id'))
+      for(const row of branches){
+        if(stopped)break
+        await execution.run({scope:'local',control:true,source:'api',correlation:randomUUID(),grants:[],
+          tenantId:row.tenant_id,branchId:row.branch_id},async()=>{
+          for(let i=0;i<50 && !stopped;i++) if (!await publishNext(deliver))break
+        })
+      }
     } catch {error()}
     if (!stopped) timer=setTimeout(()=>{active=tick()},100)
   }

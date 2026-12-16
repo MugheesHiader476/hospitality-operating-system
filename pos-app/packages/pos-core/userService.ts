@@ -1,3 +1,4 @@
+import {execution} from '../database/context'
 import { clearLoginFailures } from './authService'
 import { passwordError } from '../security/password'
 import { all, get, withTx, type Db } from '../database/database'
@@ -6,6 +7,14 @@ import { logger } from '../utils/logger'
 import { PublicError, publicErrorMessage } from '../utils/safeErrors'
 import bcrypt from 'bcryptjs'
 import type { CreateUserRequest, UpdateUserRequest, ServiceResult } from '../../shared/types'
+
+async function assertManaged(tx:Db,id:number){
+  const ctx=execution.getStore()
+  if(!ctx?.branchId)return
+  await tx.get('SELECT userid FROM users WHERE userid=$1 FOR UPDATE',[id])
+  const rows=await tx.all('SELECT m.branch_id,t.is_owner FROM branch_members m JOIN tenant_members t USING(tenant_id,userid) WHERE m.userid=$1',[id])
+  if(rows.length!==1||rows[0].branch_id!==ctx.branchId||rows[0].is_owner)throw new PublicError('Operation not allowed.')
+}
 
 const BCRYPT_ROUNDS = 12
 
@@ -28,6 +37,7 @@ export const userService = {
         FROM Users u
         JOIN Roles r ON u.RoleID = r.RoleID
         WHERE r.RoleName IN ('Admin', 'Cashier')
+          ${execution.getStore()?.branchId?"AND EXISTS (SELECT 1 FROM branch_members m WHERE m.userid=u.userid AND m.branch_id=current_setting('pos.branch')::int AND m.active AND m.role_name=r.rolename) AND NOT EXISTS (SELECT FROM branch_members n WHERE n.userid=u.userid AND n.branch_id<>current_setting('pos.branch')::int)":""}
         ORDER BY u.Username
       `)
       return { success: true, data: users, message: '' }
@@ -64,6 +74,11 @@ export const userService = {
           `INSERT INTO Users (Username, PasswordHash, FullName, RoleID, Status) VALUES ($1, $2, $3, $4, 'Active') RETURNING UserID`,
           [username, hash, fullName, req.roleId]
         )
+        const ctx=execution.getStore()
+        if(ctx?.branchId) {
+          await tx.run('INSERT INTO tenant_members(tenant_id,userid) VALUES($1,$2)',[ctx.tenantId,info.rows[0].userid])
+          await tx.run('INSERT INTO branch_members(tenant_id,branch_id,userid,role_name) VALUES($1,$2,$3,$4)',[ctx.tenantId,ctx.branchId,info.rows[0].userid,role.roleName])
+        }
         await auditService.log('USER_CREATED', 'User', `Created user ${username}`, adminId, String(info.rows[0].userid), tx)
       })
       return { success: true, message: 'User created successfully' }
@@ -86,6 +101,7 @@ export const userService = {
 
       await withTx(async (tx: Db) => {
         await tx.get('SELECT pg_advisory_xact_lock(146008,2)')
+        await assertManaged(tx,req.userId)
         const target = await tx.get('SELECT r.RoleName AS "roleName" FROM Users u JOIN Roles r ON u.RoleID = r.RoleID WHERE u.UserID = $1', [req.userId]) as { roleName: string } | undefined
         const nextRole = await tx.get('SELECT RoleName AS "roleName" FROM Roles WHERE RoleID = $1', [req.roleId]) as { roleName: string }
         if (target?.roleName === 'Admin' && (nextRole.roleName !== 'Admin' || req.status !== 'Active')) {
@@ -97,6 +113,8 @@ export const userService = {
           [fullName, req.roleId, req.status, req.userId]
         )
         if (update.rowCount !== 1) throw new PublicError('User not found.')
+        if(execution.getStore()?.branchId)
+          await tx.run("UPDATE branch_members SET role_name=$1 WHERE userid=$2 AND branch_id=current_setting('pos.branch')::int",[nextRole.roleName,req.userId])
         await auditService.log('USER_UPDATED', 'User', `Updated user ID ${req.userId}`, adminId, req.userId.toString(), tx)
       })
       return { success: true, message: 'User updated successfully' }
@@ -109,6 +127,7 @@ export const userService = {
   unlock: async (userId: number, adminId: number): Promise<ServiceResult> => {
     try {
       const username = await withTx(async (tx: Db) => {
+        await assertManaged(tx,userId)
         const update = await tx.run(
           `UPDATE Users SET auth_version=auth_version+1, Status = 'Active', FailedLoginAttempts = 0, LockedUntil = NULL WHERE UserID = $1 AND Status='Locked' RETURNING username`,
           [userId]

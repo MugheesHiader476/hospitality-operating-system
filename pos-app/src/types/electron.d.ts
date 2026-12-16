@@ -15,6 +15,7 @@ export {}
 declare global {
   interface Window {
     api?: {
+      switchScope: (scope:{tenantId:number;branchId:number})=>Promise<any>
       getSessionStatus?: () => Promise<any>
       getSetupStatus?: () => Promise<{ success: boolean; message: string; data: { setupRequired: boolean } }>
       createInitialAdmin?: (req: InitialAdminRequest) => Promise<any>

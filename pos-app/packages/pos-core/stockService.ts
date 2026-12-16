@@ -18,7 +18,7 @@ export const stockService = {
         if (reason.length < 3 || reason.length > 500) throw new PublicError('Reason must be between 3 and 500 characters.')
 
         const prod = await tx.get('SELECT StockQuantity, ProductName, SellingPrice FROM Products WHERE ProductID = $1 AND IsActive = true FOR UPDATE', [req.productId]) as any
-        if (!prod) throw new PublicError('Choose an active product.')
+        if (!prod) throw new PublicError('Active product not found.')
 
         const newStock = prod.stockquantity + req.quantityChange
         if (newStock > 100000000 || newStock * prod.sellingprice > 35000000000000) throw new PublicError('Unsupported stock level.')

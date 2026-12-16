@@ -1,5 +1,6 @@
 import { command } from '../database/commands'
 import { cents, rate, totals, percent } from '../../shared/money'
+import {execution} from '../database/context'
 import { validDate, localDate } from '../../shared/dates'
 import { all, get, type Db } from '../database/database'
 import { auditService } from './auditService'
@@ -59,7 +60,7 @@ export const saleService = {
         const taxBp = rate(Number(policy.TaxPercent))
         if (req.taxPercent !== undefined && rate(req.taxPercent) !== taxBp)
           throw new PublicError('Tax changed. Refresh the bill.')
-        const limit = rate(Number(policy[cashier.roleName === 'Admin' ? 'AdminMaxDiscountPercent' : 'CashierMaxDiscountPercent']))
+        const limit = rate(Number(policy[(execution.getStore()?.branchId?execution.getStore()?.grants.includes('discount.override'):cashier.roleName === 'Admin') ? 'AdminMaxDiscountPercent' : 'CashierMaxDiscountPercent']))
         if (req.cartItems.length > 1000) throw new PublicError('Too many items.')
         const ids = req.cartItems.map(item => item.productId)
         if (new Set(ids).size !== ids.length || ids.some(id => !Number.isSafeInteger(id) || id <= 0))
@@ -104,7 +105,7 @@ export const saleService = {
           INSERT INTO invoice_counters(prefix,last_number)
           SELECT $1, COALESCE(MAX(substring(invoicenumber FROM length($1)+1)::bigint),0)+1
           FROM sales WHERE starts_with(invoicenumber,$1) AND substring(invoicenumber FROM length($1)+1) ~ '^[0-9]+$'
-          ON CONFLICT(prefix) DO UPDATE SET last_number=invoice_counters.last_number+1
+          ON CONFLICT(${execution.getStore()?.branchId?'tenant_id,branch_id,':''}prefix) DO UPDATE SET last_number=invoice_counters.last_number+1
           RETURNING last_number`,[prefix])
         const invoiceNumber = prefix + String(counter!.last_number).padStart(6,'0')
         if (req.customerId !== undefined && (!Number.isSafeInteger(req.customerId) || req.customerId <= 0))
@@ -264,7 +265,7 @@ export const saleService = {
 
   getTodaySales: async (userId?: number) => {
     try {
-      const today = localDate()
+      const today = execution.getStore()?.branchId?(await get('SELECT current_date AS day'))!.day:localDate()
       const data = await all(
         `SELECT s.saleid AS "saleId", s.invoicenumber AS "invoiceNumber", s.saledate AS "saleDate",
                 s.userid AS "userId", s.subtotal AS "subTotal", s.discountamount AS "discountAmount",

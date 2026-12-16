@@ -201,7 +201,26 @@ function findScrollableAncestor(element: Element | null) {
 }
 
 export default function POSPage() {
-  const [user, setUser] = useState<User | null>(null)
+  const [selected,setSelected]=useState<User|null>(null)
+  return <Terminal key={selected?.activeScope?.branchId??'initial'} initial={selected} onSwitch={setSelected}/>
+}
+
+// A valid scope change replaces every mounted view and its pending cart and report state.
+function Terminal({initial,onSwitch}:{initial:User|null;onSwitch:(user:User)=>void}){
+  const [user, setUser] = useState<User | null>(initial)
+  const [switching,setSwitching]=useState(false)
+  async function switchBranch(branchId:number){
+    const target=user?.scopes?.find(entry=>entry.branchId===branchId)
+    if(!target||switching||saleInFlight.current)return
+    if(cart.length&&!window.confirm('Discard this cart and switch branches?'))return
+    setSwitching(true)
+    try{
+      const result=await window.api?.switchScope({branchId,tenantId:target.tenantId})
+      if(result?.success&&result.user?.activeScope?.branchId===branchId)onSwitch(result.user)
+      else setNotice({tone:'error',text:result?.message||'Branch access denied.'})
+    }catch{setNotice({tone:'error',text:'Unable to switch branches. Sign in again.'})}
+    finally{setSwitching(false)}
+  }
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [isSigningIn, setIsSigningIn] = useState(false)
@@ -245,10 +264,12 @@ export default function POSPage() {
   const screenScrollRef = useRef<HTMLDivElement>(null)
   const checkoutScrollRef = useRef<HTMLElement>(null)
   const isAdmin = user?.roleName === 'Admin'
-  const accessibleNavItems = useMemo(
-    () => navItems.filter((item) => !item.adminOnly || isAdmin),
-    [isAdmin]
-  )
+  const accessibleNavItems = useMemo(()=>{
+    const permission:Record<ScreenId,string>={checkout:'sales.create',account:'self',products:'products.edit',
+      stock:'stock.view',backups:'backup.manage',debts:'accounts.view',reports:'reports.view',users:'users.manage',settings:'settings.manage'}
+    return navItems.filter(item=>user?.permissions?user.permissions.includes(permission[item.id]):!item.adminOnly||isAdmin)
+  },[user,isAdmin])
+  const visible=(id:ScreenId)=>accessibleNavItems.some(item=>item.id===id)
 
   const gross = cart.reduce((sum,item) => sum + cents(item.price)*item.quantity,0)
   const subtotal = gross/100
@@ -365,7 +386,8 @@ export default function POSPage() {
     if (!user) return
     void loadProducts()
     const refresh=(event:Event)=>{
-      const {products,settings,dashboard}=(event as CustomEvent).detail
+      const {products,settings,dashboard,branchId}=(event as CustomEvent).detail
+      if(branchId!==user.activeScope?.branchId)return
       if(user.roleName==="Admin" && dashboard) setDashboard(dashboard)
       setProducts(normalizeProducts({success:true,data:products},[]))
       const updated={...defaultStoreSettings,...settings}
@@ -378,7 +400,7 @@ export default function POSPage() {
 
   useEffect(() => {
     if (user && !accessibleNavItems.some((item) => item.id === activeScreen)) {
-      setActiveScreen('checkout')
+      setActiveScreen(accessibleNavItems[0]?.id??'account')
     }
   }, [accessibleNavItems, activeScreen, user])
 
@@ -516,6 +538,13 @@ export default function POSPage() {
   const handleLogout = async () => {
     try { await window.api?.logout?.() } catch { /* Clear local session even if the bridge fails. */ }
     setUser(null)
+    setAmountPaid('')
+    setDiscountPercent(0)
+    setTaxPercent(0)
+    setStoreSettings(defaultStoreSettings)
+    setSearchQuery('')
+    intent.current=null
+    searchSequence.current++
     setDashboard(null)
     setProducts([])
     setSearchResults([])
@@ -1020,7 +1049,11 @@ export default function POSPage() {
 
             <div className="flex items-center gap-3">
               <div className="rounded-full bg-emerald-50 px-3 py-1.5 text-sm font-bold text-emerald-700">
-                Local workspace
+                {user.scopes && user.scopes.length>1 ?
+                  <select aria-label="Business and branch" disabled={switching||isProcessing} value={user.activeScope?.branchId}
+                    className="max-w-52 bg-transparent" onChange={e=>void switchBranch(Number(e.target.value))}>
+                    {user.scopes.map(entry=><option key={entry.branchId} value={entry.branchId}>{entry.business} · {entry.branch}</option>)}
+                  </select> : user.activeScope ? user.activeScope.business+' · '+user.activeScope.branch : 'Local workspace'}
               </div>
               <div className="flex rounded-full border border-slate-200 bg-slate-50 p-1">
                 <button
@@ -1036,7 +1069,7 @@ export default function POSPage() {
                   Down
                 </button>
               </div>
-              {activeScreen === 'checkout' && isAdmin && (
+              {activeScreen === 'checkout' && visible('products') && (
                 <button
                   onClick={() => setActiveScreen('products')}
                   className="rounded-full bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
@@ -1057,15 +1090,15 @@ export default function POSPage() {
           className="min-h-0 flex-1 overflow-y-auto outline-none"
         >
         {activeScreen === 'account' && <AccountScreen user={user} />}
-        {isAdmin && activeScreen === 'products' && <ProductsScreen userId={user.userId} />}
-        {isAdmin && activeScreen === 'stock' && <StockScreen userId={user.userId} />}
-        {isAdmin && activeScreen === 'debts' && <DebtsScreen />}
-        {isAdmin && activeScreen === 'reports' && <ReportsScreen />}
-        {isAdmin && activeScreen === 'backups' && <BackupScreen userId={user.userId} />}
-        {isAdmin && activeScreen === 'users' && <UsersScreen userId={user.userId} />}
-        {isAdmin && activeScreen === 'settings' && <SettingsScreen userId={user.userId} />}
+        {visible('products') && activeScreen === 'products' && <ProductsScreen userId={user.userId} />}
+        {visible('stock') && activeScreen === 'stock' && <StockScreen userId={user.userId} />}
+        {visible('debts') && activeScreen === 'debts' && <DebtsScreen />}
+        {visible('reports') && activeScreen === 'reports' && <ReportsScreen />}
+        {visible('backups') && activeScreen === 'backups' && <BackupScreen userId={user.userId} scoped={!!user.activeScope} />}
+        {visible('users') && activeScreen === 'users' && <UsersScreen userId={user.userId} />}
+        {visible('settings') && activeScreen === 'settings' && <SettingsScreen userId={user.userId} />}
 
-        {activeScreen === 'checkout' && (
+        {visible('checkout') && activeScreen === 'checkout' && (
         <section ref={checkoutScrollRef} data-scroll-region="checkout" className="p-4">
         <div className="grid min-h-[780px] grid-cols-[minmax(0,1fr)_430px] gap-4">
           <div className="flex min-w-0 flex-col gap-4">
