@@ -1,6 +1,7 @@
 import type { Db } from '../database/database'
 import type { RestaurantInput as Input } from '../contracts/restaurant'
 import { conflict, fact, invalid, missing, save, type RestaurantContext } from './support'
+import { saveTableDetails } from './twin'
 
 export async function configuration(tx:Db) {
   return await tx.get('SELECT modes,hours FROM rest_settings') ?? {modes:['dine-in','takeaway'],hours:''}
@@ -47,6 +48,7 @@ export async function saveTable(tx:Db,ctx:RestaurantContext,p:Input<'REST_TABLE_
     WHERE a.table_id=$1 AND a.ended_at IS NULL AND ($2=false OR $3<s.guests)`,[p.id,p.active,p.capacity]))
     throw conflict('The active party needs this table and its current capacity.')
   const id=await save(tx,'rest_tables',p.id,[p.name,p.capacity,p.active])
+  await saveTableDetails(tx,id,p)
   await fact(tx,ctx,'restaurant.table_saved',id)
   return {id}
 }

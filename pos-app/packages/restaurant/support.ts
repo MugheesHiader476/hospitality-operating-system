@@ -59,7 +59,9 @@ export const restaurantEventTypes = [
   'restaurant.assistance_logged','restaurant.bill_requested','restaurant.order_created','restaurant.order_item_added',
   'restaurant.order_submitted','restaurant.order_item_cancelled','restaurant.ticket_created','restaurant.kitchen_accepted',
   'restaurant.kitchen_preparing','restaurant.kitchen_ready','restaurant.item_collected','restaurant.item_served',
-  'restaurant.delivery_corrected','restaurant.bill_issued','restaurant.bill_split','restaurant.payment_recorded','restaurant.bill_settled'
+  'restaurant.delivery_corrected','restaurant.bill_issued','restaurant.bill_split','restaurant.payment_recorded','restaurant.bill_settled',
+  'restaurant.floor_saved','restaurant.zone_saved','restaurant.layout_drafted','restaurant.layout_published','restaurant.layout_restored',
+  'restaurant.combination_saved','restaurant.adjacency_saved','restaurant.table_unavailable','restaurant.table_returned'
 ] as const
 export type RestaurantEvent = typeof restaurantEventTypes[number]
 

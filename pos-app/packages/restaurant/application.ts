@@ -5,6 +5,7 @@ import { catalogWriters, inventory, menus, recipeHistory, stockMove } from './ca
 import { configuration, configure, diningWriters, room, saveTable } from './dining'
 import { kitchen, orders, orderWriters } from './orders'
 import { restaurantContext, restaurantTransaction } from './support'
+import { twinState, twinWriters, versions } from './twin'
 
 export async function restaurant(op:RestaurantOperation,input:unknown,context:Context) {
   const ctx=restaurantContext(context)
@@ -45,6 +46,11 @@ export async function restaurant(op:RestaurantOperation,input:unknown,context:Co
           return orderWriters[op](tx,p,ctx)
         case 'REST_BILL_ISSUE':case 'REST_PAYMENT':
           return billWriters[op](tx,p,ctx)
+        case 'REST_TWIN':return twinState(tx,ctx)
+        case 'REST_LAYOUT_VERSIONS':return versions(tx,id)
+        case 'REST_FLOOR_SAVE':case 'REST_ZONE_SAVE':case 'REST_LAYOUT_DRAFT':case 'REST_LAYOUT_PUBLISH':case 'REST_LAYOUT_RESTORE':
+        case 'REST_COMBINATION_SAVE':case 'REST_ADJACENCY_SAVE':case 'REST_TABLE_SERVICE':
+          return twinWriters[op](tx,p,ctx)
       }
     })()
     return data

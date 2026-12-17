@@ -5,7 +5,8 @@ import {Overview} from '../features/Overview'
 import {Catalogue} from '../features/Catalogue'
 import {Administration} from '../features/Administration'
 import {NoticeBar} from './management/shared'
-import {LayoutDashboard, Building2, Fingerprint, Boxes, Laptop, ScrollText, ArrowRight, UtensilsCrossed, ChefHat, BookOpen, Wheat, Store} from 'lucide-react'
+import {LayoutDashboard, Building2, Fingerprint, Boxes, Laptop, ScrollText, ArrowRight, UtensilsCrossed, ChefHat, BookOpen, Wheat, Store, Map as MapIcon} from 'lucide-react'
+import {FloorPlan} from '../features/restaurant/Twin'
 import {ServiceFloor} from '../features/restaurant/Service'
 import {KitchenDisplay} from '../features/restaurant/Kitchen'
 import {MenuManager, IngredientStock, RestaurantSetup} from '../features/restaurant/Catalog'
@@ -117,6 +118,7 @@ const defaultStoreSettings: StoreSettings = {
 const navItems = [
   { id:'overview',icon:LayoutDashboard,label:'Overview',adminOnly:true },
   { id:'service',icon:UtensilsCrossed,label:'Service floor',adminOnly:true },
+  { id:'floorplan',icon:MapIcon,label:'Floor plan',adminOnly:true },
   { id:'kitchen',icon:ChefHat,label:'Kitchen',adminOnly:true },
   { id:'menu',icon:BookOpen,label:'Menu',adminOnly:true },
   { id:'ingredients',icon:Wheat,label:'Ingredients',adminOnly:true },
@@ -287,9 +289,9 @@ function Terminal({initial,onSwitch,expired}:{initial:User|null;onSwitch:(user:U
   const accessibleNavItems = useMemo(()=>{
     const permission:Record<ScreenId,string>={overview:'reports.view',business:'branch.manage',access:'membership.manage',devices:'device.manage',audit:'audit.view',checkout:'sales.create',account:'self',products:'products.edit',
       stock:'stock.view',backups:'backup.manage',debts:'accounts.view',reports:'reports.view',users:'users.manage',settings:'settings.manage',
-      service:'restaurant.view',kitchen:'kitchen.work',menu:'menu.manage',ingredients:'ingredient.manage',restaurant:'restaurant.view'}
+      service:'restaurant.view',floorplan:'restaurant.view',kitchen:'kitchen.work',menu:'menu.manage',ingredients:'ingredient.manage',restaurant:'restaurant.view'}
     // Restaurant workspaces exist only for restaurant-profile branches; retail installations keep their original navigation.
-    const restaurantScreens=['service','kitchen','menu','ingredients','restaurant']
+    const restaurantScreens=['service','floorplan','kitchen','menu','ingredients','restaurant']
     return navItems.filter(item=>{
       if(restaurantScreens.includes(item.id)){
         if(!user?.activeScope?.restaurant||!user.permissions)return false
@@ -912,6 +914,7 @@ function Terminal({initial,onSwitch,expired}:{initial:User|null;onSwitch:(user:U
         {['business','devices','audit','access'].includes(activeScreen)&&visible(activeScreen)&&<Administration key={activeScreen} page={activeScreen} user={user} changed={async()=>{dirty.current=false;const response=await window.api?.workspace('SCOPES');if(response?.success)choose(response.data as User['scopes'])}}/>}
         {activeScreen === 'account' && <AccountScreen user={user} />}
         {visible('service')&&activeScreen==='service'&&<ServiceFloor scope={user.activeScope} grants={user.permissions??[]}/>}
+        {visible('floorplan')&&activeScreen==='floorplan'&&<FloorPlan scope={user.activeScope} grants={user.permissions??[]}/>}
         {visible('kitchen')&&activeScreen==='kitchen'&&<KitchenDisplay scope={user.activeScope}/>}
         {visible('menu')&&activeScreen==='menu'&&<MenuManager scope={user.activeScope} grants={user.permissions??[]}/>}
         {visible('ingredients')&&activeScreen==='ingredients'&&<IngredientStock scope={user.activeScope} grants={user.permissions??[]}/>}

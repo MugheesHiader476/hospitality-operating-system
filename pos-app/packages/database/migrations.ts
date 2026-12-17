@@ -266,10 +266,12 @@ async function schemaHash(tx: Pick<Db, 'all'>, version=3) {
   return createHash('sha256').update(catalog+triggers).digest('hex')
 }
 
-export async function verifyInstalledSchema(tx: Pick<Db,'all'>,evolved: boolean|5=false) {
+// evolved: true means exactly v1–v4; a number N means exactly v1–vN. Evolutions verify their own checksums.
+export async function verifyInstalledSchema(tx: Pick<Db,'all'>,evolved: boolean|number=false) {
   const history = await tx.all('SELECT version,checksum,schema_hash FROM schema_migrations ORDER BY version')
   if(evolved){
-    if(history.length!==(evolved===5?5:4)||history[3].version!==4||(evolved===5&&history[4].version!==5)||history.slice(0,3).some((r,i)=>r.version!==i+1||r.checksum!==digests[i])) throw Error('Invalid migration history')
+    const top=evolved===true?4:evolved
+    if(top<4||history.length!==top||history.some((r,i)=>r.version!==i+1)||history.slice(0,3).some((r,i)=>r.checksum!==digests[i])) throw Error('Invalid migration history')
     return
   }
   if (history.length !== steps.length || history.some((row,index)=>row.version !== index+1 || row.checksum !== digests[index])

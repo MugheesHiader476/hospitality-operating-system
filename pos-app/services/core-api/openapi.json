@@ -6987,6 +6987,38 @@
                                 "minimum": 1,
                                 "maximum": 100
                               },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "square",
+                                  "rectangle",
+                                  "round",
+                                  "booth",
+                                  "bar",
+                                  "counter",
+                                  "bench"
+                                ]
+                              },
+                              "accessible": {
+                                "type": "boolean"
+                              },
+                              "zoneId": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 2147483647
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "notes": {
+                                "type": "string",
+                                "maxLength": 500,
+                                "pattern": "^[^\\0]*$"
+                              },
                               "readiness": {
                                 "type": "string",
                                 "enum": [
@@ -7146,6 +7178,38 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 100
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "square",
+                      "rectangle",
+                      "round",
+                      "booth",
+                      "bar",
+                      "counter",
+                      "bench"
+                    ]
+                  },
+                  "accessible": {
+                    "type": "boolean"
+                  },
+                  "zoneId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 2147483647
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "notes": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "pattern": "^[^\\0]*$"
                   }
                 },
                 "required": [
@@ -11006,6 +11070,2526 @@
                         "servedMinutes",
                         "waste",
                         "items"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "correlation": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "status",
+                    "detail",
+                    "correlation"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "code": "INVALID_INPUT",
+                  "status": 422,
+                  "detail": "Check the request fields.",
+                  "correlation": "00000000-0000-4000-8000-000000000001"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/branches/local/restaurant/twin": {
+      "get": {
+        "operationId": "REST_TWIN",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [],
+        "x-permission": "restaurant.view",
+        "x-scope": "active tenant and branch",
+        "x-ownership": "active tenant and branch",
+        "x-events": "none",
+        "x-audit": "request metadata and authorization denials",
+        "x-transaction": "authorized read",
+        "x-filter": "Server DTO allowlist and grant-dependent projections",
+        "x-rate-limit": "1200/min shared, 48 active",
+        "description": "administrator. authorized read. store data. request metadata and authorization denials",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "asOf": {
+                          "type": "string"
+                        },
+                        "floors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "sort": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "active": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "sort",
+                              "active"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "zones": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                              },
+                              "floorId": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "active": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "floorId",
+                              "name",
+                              "kind",
+                              "active"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "tables": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "capacity": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 100
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "square",
+                                  "rectangle",
+                                  "round",
+                                  "booth",
+                                  "bar",
+                                  "counter",
+                                  "bench"
+                                ]
+                              },
+                              "accessible": {
+                                "type": "boolean"
+                              },
+                              "zoneId": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 2147483647
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "active": {
+                                "type": "boolean"
+                              },
+                              "readiness": {
+                                "type": "string",
+                                "enum": [
+                                  "ready",
+                                  "dirty",
+                                  "cleaning"
+                                ]
+                              },
+                              "occupancy": {
+                                "type": "string",
+                                "enum": [
+                                  "occupied",
+                                  "vacant"
+                                ]
+                              },
+                              "sessionId": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 2147483647
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "guests": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "waiterId": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 2147483647
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "openedAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "departedAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "draft": {
+                                    "type": "number"
+                                  },
+                                  "kitchen": {
+                                    "type": "number"
+                                  },
+                                  "ready": {
+                                    "type": "number"
+                                  },
+                                  "collected": {
+                                    "type": "number"
+                                  },
+                                  "served": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "draft",
+                                  "kitchen",
+                                  "ready",
+                                  "collected",
+                                  "served"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "billing": {
+                                "type": "object",
+                                "properties": {
+                                  "unbilled": {
+                                    "type": "number"
+                                  },
+                                  "pending": {
+                                    "type": "number"
+                                  },
+                                  "settled": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "unbilled",
+                                  "pending",
+                                  "settled"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "lastChange": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "source": {
+                                "type": "string",
+                                "const": "staff"
+                              },
+                              "verification": {
+                                "type": "string",
+                                "const": "staff-recorded"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "capacity",
+                              "kind",
+                              "accessible",
+                              "zoneId",
+                              "active",
+                              "readiness",
+                              "occupancy",
+                              "sessionId",
+                              "guests",
+                              "waiterId",
+                              "openedAt",
+                              "departedAt",
+                              "items",
+                              "billing",
+                              "lastChange",
+                              "source",
+                              "verification"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "layouts": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "floorId": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                              },
+                              "revision": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "draft": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "width": {
+                                        "type": "number",
+                                        "minimum": 100,
+                                        "maximum": 100000
+                                      },
+                                      "height": {
+                                        "type": "number",
+                                        "minimum": 100,
+                                        "maximum": 100000
+                                      },
+                                      "unit": {
+                                        "type": "string",
+                                        "const": "cm"
+                                      },
+                                      "grid": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 500
+                                      },
+                                      "scale": {
+                                        "type": "object",
+                                        "properties": {
+                                          "source": {
+                                            "type": "string",
+                                            "enum": [
+                                              "measured",
+                                              "estimated",
+                                              "manual"
+                                            ]
+                                          },
+                                          "note": {
+                                            "type": "string",
+                                            "maxLength": 240,
+                                            "pattern": "^[^\\0]*$"
+                                          }
+                                        },
+                                        "required": [
+                                          "source",
+                                          "note"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      "elements": {
+                                        "maxItems": 1500,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "id": {
+                                              "type": "string",
+                                              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                                            },
+                                            "type": {
+                                              "type": "string",
+                                              "enum": [
+                                                "table",
+                                                "chair",
+                                                "bench",
+                                                "wall",
+                                                "partition",
+                                                "door",
+                                                "entrance",
+                                                "exit",
+                                                "zone",
+                                                "service",
+                                                "kitchen",
+                                                "restricted",
+                                                "waiting",
+                                                "decor"
+                                              ]
+                                            },
+                                            "tableId": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 2147483647
+                                            },
+                                            "zoneId": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 2147483647
+                                            },
+                                            "x": {
+                                              "type": "number",
+                                              "minimum": 0,
+                                              "maximum": 100000
+                                            },
+                                            "y": {
+                                              "type": "number",
+                                              "minimum": 0,
+                                              "maximum": 100000
+                                            },
+                                            "w": {
+                                              "type": "number",
+                                              "exclusiveMinimum": 0,
+                                              "maximum": 100000
+                                            },
+                                            "h": {
+                                              "type": "number",
+                                              "exclusiveMinimum": 0,
+                                              "maximum": 100000
+                                            },
+                                            "rotation": {
+                                              "type": "number",
+                                              "minimum": 0,
+                                              "exclusiveMaximum": 360
+                                            },
+                                            "shape": {
+                                              "type": "string",
+                                              "enum": [
+                                                "rect",
+                                                "round"
+                                              ]
+                                            },
+                                            "label": {
+                                              "type": "string",
+                                              "maxLength": 60,
+                                              "pattern": "^[^\\0]*$"
+                                            },
+                                            "source": {
+                                              "type": "string",
+                                              "enum": [
+                                                "measured",
+                                                "estimated",
+                                                "manual"
+                                              ]
+                                            },
+                                            "overlap": {
+                                              "type": "boolean"
+                                            },
+                                            "points": {
+                                              "minItems": 3,
+                                              "maxItems": 64,
+                                              "type": "array",
+                                              "items": {
+                                                "type": "array",
+                                                "prefixItems": [
+                                                  {
+                                                    "type": "number",
+                                                    "minimum": 0,
+                                                    "maximum": 100000
+                                                  },
+                                                  {
+                                                    "type": "number",
+                                                    "minimum": 0,
+                                                    "maximum": 100000
+                                                  }
+                                                ],
+                                                "items": false,
+                                                "minItems": 2,
+                                                "maxItems": 2
+                                              }
+                                            }
+                                          },
+                                          "required": [
+                                            "id",
+                                            "type",
+                                            "x",
+                                            "y",
+                                            "w",
+                                            "h",
+                                            "rotation",
+                                            "shape",
+                                            "source"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "width",
+                                      "height",
+                                      "unit",
+                                      "grid",
+                                      "scale",
+                                      "elements"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "published": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 2147483647
+                                      },
+                                      "version": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 2147483647
+                                      },
+                                      "publishedAt": {
+                                        "type": "string"
+                                      },
+                                      "restoredFrom": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 2147483647
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "digest": {
+                                        "type": "string"
+                                      },
+                                      "document": {
+                                        "type": "object",
+                                        "properties": {
+                                          "width": {
+                                            "type": "number",
+                                            "minimum": 100,
+                                            "maximum": 100000
+                                          },
+                                          "height": {
+                                            "type": "number",
+                                            "minimum": 100,
+                                            "maximum": 100000
+                                          },
+                                          "unit": {
+                                            "type": "string",
+                                            "const": "cm"
+                                          },
+                                          "grid": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 500
+                                          },
+                                          "scale": {
+                                            "type": "object",
+                                            "properties": {
+                                              "source": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "measured",
+                                                  "estimated",
+                                                  "manual"
+                                                ]
+                                              },
+                                              "note": {
+                                                "type": "string",
+                                                "maxLength": 240,
+                                                "pattern": "^[^\\0]*$"
+                                              }
+                                            },
+                                            "required": [
+                                              "source",
+                                              "note"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          "elements": {
+                                            "maxItems": 1500,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "id": {
+                                                  "type": "string",
+                                                  "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                                                },
+                                                "type": {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "table",
+                                                    "chair",
+                                                    "bench",
+                                                    "wall",
+                                                    "partition",
+                                                    "door",
+                                                    "entrance",
+                                                    "exit",
+                                                    "zone",
+                                                    "service",
+                                                    "kitchen",
+                                                    "restricted",
+                                                    "waiting",
+                                                    "decor"
+                                                  ]
+                                                },
+                                                "tableId": {
+                                                  "type": "integer",
+                                                  "minimum": 1,
+                                                  "maximum": 2147483647
+                                                },
+                                                "zoneId": {
+                                                  "type": "integer",
+                                                  "minimum": 1,
+                                                  "maximum": 2147483647
+                                                },
+                                                "x": {
+                                                  "type": "number",
+                                                  "minimum": 0,
+                                                  "maximum": 100000
+                                                },
+                                                "y": {
+                                                  "type": "number",
+                                                  "minimum": 0,
+                                                  "maximum": 100000
+                                                },
+                                                "w": {
+                                                  "type": "number",
+                                                  "exclusiveMinimum": 0,
+                                                  "maximum": 100000
+                                                },
+                                                "h": {
+                                                  "type": "number",
+                                                  "exclusiveMinimum": 0,
+                                                  "maximum": 100000
+                                                },
+                                                "rotation": {
+                                                  "type": "number",
+                                                  "minimum": 0,
+                                                  "exclusiveMaximum": 360
+                                                },
+                                                "shape": {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "rect",
+                                                    "round"
+                                                  ]
+                                                },
+                                                "label": {
+                                                  "type": "string",
+                                                  "maxLength": 60,
+                                                  "pattern": "^[^\\0]*$"
+                                                },
+                                                "source": {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "measured",
+                                                    "estimated",
+                                                    "manual"
+                                                  ]
+                                                },
+                                                "overlap": {
+                                                  "type": "boolean"
+                                                },
+                                                "points": {
+                                                  "minItems": 3,
+                                                  "maxItems": 64,
+                                                  "type": "array",
+                                                  "items": {
+                                                    "type": "array",
+                                                    "prefixItems": [
+                                                      {
+                                                        "type": "number",
+                                                        "minimum": 0,
+                                                        "maximum": 100000
+                                                      },
+                                                      {
+                                                        "type": "number",
+                                                        "minimum": 0,
+                                                        "maximum": 100000
+                                                      }
+                                                    ],
+                                                    "items": false,
+                                                    "minItems": 2,
+                                                    "maxItems": 2
+                                                  }
+                                                }
+                                              },
+                                              "required": [
+                                                "id",
+                                                "type",
+                                                "x",
+                                                "y",
+                                                "w",
+                                                "h",
+                                                "rotation",
+                                                "shape",
+                                                "source"
+                                              ],
+                                              "additionalProperties": false
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "width",
+                                          "height",
+                                          "unit",
+                                          "grid",
+                                          "scale",
+                                          "elements"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "version",
+                                      "publishedAt",
+                                      "restoredFrom",
+                                      "digest",
+                                      "document"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "floorId",
+                              "revision",
+                              "draft",
+                              "published"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "combinations": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "capacity": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "active": {
+                                "type": "boolean"
+                              },
+                              "setupMinutes": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "notes": {
+                                "type": "string"
+                              },
+                              "tables": {
+                                "type": "array",
+                                "items": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 2147483647
+                                }
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "capacity",
+                              "active",
+                              "setupMinutes",
+                              "notes",
+                              "tables"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "adjacency": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "a": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                              },
+                              "b": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                              }
+                            },
+                            "required": [
+                              "a",
+                              "b"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "asOf",
+                        "floors",
+                        "zones",
+                        "tables",
+                        "layouts",
+                        "combinations",
+                        "adjacency"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "correlation": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "status",
+                    "detail",
+                    "correlation"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "code": "INVALID_INPUT",
+                  "status": 422,
+                  "detail": "Check the request fields.",
+                  "correlation": "00000000-0000-4000-8000-000000000001"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/branches/local/restaurant/floors": {
+      "put": {
+        "operationId": "REST_FLOOR_SAVE",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "pattern": "^[^\\0]*$"
+                  },
+                  "active": {
+                    "type": "boolean"
+                  },
+                  "sort": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000
+                  }
+                },
+                "required": [
+                  "name",
+                  "active",
+                  "sort"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "x-permission": "layout.edit",
+        "x-scope": "active tenant and branch",
+        "x-ownership": "active tenant and branch",
+        "x-events": "scoped restaurant facts and invalidations",
+        "x-audit": "domain audit and request metadata",
+        "x-transaction": "atomic command and receipt",
+        "x-filter": "Server DTO allowlist and grant-dependent projections",
+        "x-rate-limit": "1200/min shared, 48 active",
+        "description": "administrator. atomic command and receipt. store data. domain audit and request metadata",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2147483647
+                        }
+                      },
+                      "required": [
+                        "id"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "correlation": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "status",
+                    "detail",
+                    "correlation"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "code": "INVALID_INPUT",
+                  "status": 422,
+                  "detail": "Check the request fields.",
+                  "correlation": "00000000-0000-4000-8000-000000000001"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/branches/local/restaurant/zones": {
+      "put": {
+        "operationId": "REST_ZONE_SAVE",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  },
+                  "floorId": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "pattern": "^[^\\0]*$"
+                  },
+                  "active": {
+                    "type": "boolean"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "dining",
+                      "bar",
+                      "outdoor",
+                      "private",
+                      "waiting",
+                      "service",
+                      "kitchen",
+                      "restricted",
+                      "entrance"
+                    ]
+                  }
+                },
+                "required": [
+                  "floorId",
+                  "name",
+                  "active",
+                  "kind"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "x-permission": "layout.edit",
+        "x-scope": "active tenant and branch",
+        "x-ownership": "active tenant and branch",
+        "x-events": "scoped restaurant facts and invalidations",
+        "x-audit": "domain audit and request metadata",
+        "x-transaction": "atomic command and receipt",
+        "x-filter": "Server DTO allowlist and grant-dependent projections",
+        "x-rate-limit": "1200/min shared, 48 active",
+        "description": "administrator. atomic command and receipt. store data. domain audit and request metadata",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2147483647
+                        }
+                      },
+                      "required": [
+                        "id"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "correlation": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "status",
+                    "detail",
+                    "correlation"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "code": "INVALID_INPUT",
+                  "status": 422,
+                  "detail": "Check the request fields.",
+                  "correlation": "00000000-0000-4000-8000-000000000001"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/branches/local/restaurant/floors/{id}/draft": {
+      "put": {
+        "operationId": "REST_LAYOUT_DRAFT",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  "document": {
+                    "type": "object",
+                    "properties": {
+                      "width": {
+                        "type": "number",
+                        "minimum": 100,
+                        "maximum": 100000
+                      },
+                      "height": {
+                        "type": "number",
+                        "minimum": 100,
+                        "maximum": 100000
+                      },
+                      "unit": {
+                        "type": "string",
+                        "const": "cm"
+                      },
+                      "grid": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 500
+                      },
+                      "scale": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "measured",
+                              "estimated",
+                              "manual"
+                            ]
+                          },
+                          "note": {
+                            "type": "string",
+                            "maxLength": 240,
+                            "pattern": "^[^\\0]*$"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "note"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "elements": {
+                        "maxItems": 1500,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                            },
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "table",
+                                "chair",
+                                "bench",
+                                "wall",
+                                "partition",
+                                "door",
+                                "entrance",
+                                "exit",
+                                "zone",
+                                "service",
+                                "kitchen",
+                                "restricted",
+                                "waiting",
+                                "decor"
+                              ]
+                            },
+                            "tableId": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 2147483647
+                            },
+                            "zoneId": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 2147483647
+                            },
+                            "x": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 100000
+                            },
+                            "y": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 100000
+                            },
+                            "w": {
+                              "type": "number",
+                              "exclusiveMinimum": 0,
+                              "maximum": 100000
+                            },
+                            "h": {
+                              "type": "number",
+                              "exclusiveMinimum": 0,
+                              "maximum": 100000
+                            },
+                            "rotation": {
+                              "type": "number",
+                              "minimum": 0,
+                              "exclusiveMaximum": 360
+                            },
+                            "shape": {
+                              "type": "string",
+                              "enum": [
+                                "rect",
+                                "round"
+                              ]
+                            },
+                            "label": {
+                              "type": "string",
+                              "maxLength": 60,
+                              "pattern": "^[^\\0]*$"
+                            },
+                            "source": {
+                              "type": "string",
+                              "enum": [
+                                "measured",
+                                "estimated",
+                                "manual"
+                              ]
+                            },
+                            "overlap": {
+                              "type": "boolean"
+                            },
+                            "points": {
+                              "minItems": 3,
+                              "maxItems": 64,
+                              "type": "array",
+                              "items": {
+                                "type": "array",
+                                "prefixItems": [
+                                  {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 100000
+                                  },
+                                  {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 100000
+                                  }
+                                ],
+                                "items": false,
+                                "minItems": 2,
+                                "maxItems": 2
+                              }
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "type",
+                            "x",
+                            "y",
+                            "w",
+                            "h",
+                            "rotation",
+                            "shape",
+                            "source"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "width",
+                      "height",
+                      "unit",
+                      "grid",
+                      "scale",
+                      "elements"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "revision",
+                  "document"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "x-permission": "layout.edit",
+        "x-scope": "active tenant and branch",
+        "x-ownership": "active tenant and branch",
+        "x-events": "scoped restaurant facts and invalidations",
+        "x-audit": "domain audit and request metadata",
+        "x-transaction": "atomic command and receipt",
+        "x-filter": "Server DTO allowlist and grant-dependent projections",
+        "x-rate-limit": "1200/min shared, 48 active",
+        "description": "administrator. atomic command and receipt. store data. domain audit and request metadata",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2147483647
+                        },
+                        "revision": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2147483647
+                        },
+                        "issues": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "element": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "element",
+                              "code",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "revision",
+                        "issues"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "correlation": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "status",
+                    "detail",
+                    "correlation"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "code": "INVALID_INPUT",
+                  "status": 422,
+                  "detail": "Check the request fields.",
+                  "correlation": "00000000-0000-4000-8000-000000000001"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/branches/local/restaurant/floors/{id}/publish": {
+      "post": {
+        "operationId": "REST_LAYOUT_PUBLISH",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  }
+                },
+                "required": [
+                  "revision"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "x-permission": "layout.publish",
+        "x-scope": "active tenant and branch",
+        "x-ownership": "active tenant and branch",
+        "x-events": "scoped restaurant facts and invalidations",
+        "x-audit": "domain audit and request metadata",
+        "x-transaction": "atomic command and receipt",
+        "x-filter": "Server DTO allowlist and grant-dependent projections",
+        "x-rate-limit": "1200/min shared, 48 active",
+        "description": "administrator. atomic command and receipt. store data. domain audit and request metadata",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2147483647
+                        },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2147483647
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "version"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "correlation": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "status",
+                    "detail",
+                    "correlation"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "code": "INVALID_INPUT",
+                  "status": 422,
+                  "detail": "Check the request fields.",
+                  "correlation": "00000000-0000-4000-8000-000000000001"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/branches/local/restaurant/floors/{id}/versions": {
+      "get": {
+        "operationId": "REST_LAYOUT_VERSIONS",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          }
+        ],
+        "x-permission": "layout.edit",
+        "x-scope": "active tenant and branch",
+        "x-ownership": "active tenant and branch",
+        "x-events": "none",
+        "x-audit": "request metadata and authorization denials",
+        "x-transaction": "authorized read",
+        "x-filter": "Server DTO allowlist and grant-dependent projections",
+        "x-rate-limit": "1200/min shared, 48 active",
+        "description": "administrator. authorized read. store data. request metadata and authorization denials",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 2147483647
+                          },
+                          "version": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 2147483647
+                          },
+                          "publishedAt": {
+                            "type": "string"
+                          },
+                          "restoredFrom": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "digest": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "version",
+                          "publishedAt",
+                          "restoredFrom",
+                          "digest"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "correlation": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "status",
+                    "detail",
+                    "correlation"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "code": "INVALID_INPUT",
+                  "status": 422,
+                  "detail": "Check the request fields.",
+                  "correlation": "00000000-0000-4000-8000-000000000001"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/branches/local/restaurant/floors/{id}/restore": {
+      "post": {
+        "operationId": "REST_LAYOUT_RESTORE",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 500,
+                    "pattern": "^[^\\0]*$"
+                  }
+                },
+                "required": [
+                  "version",
+                  "revision",
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "x-permission": "layout.publish",
+        "x-scope": "active tenant and branch",
+        "x-ownership": "active tenant and branch",
+        "x-events": "scoped restaurant facts and invalidations",
+        "x-audit": "domain audit and request metadata",
+        "x-transaction": "atomic command and receipt",
+        "x-filter": "Server DTO allowlist and grant-dependent projections",
+        "x-rate-limit": "1200/min shared, 48 active",
+        "description": "administrator. atomic command and receipt. store data. domain audit and request metadata",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2147483647
+                        },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2147483647
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "version"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "correlation": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "status",
+                    "detail",
+                    "correlation"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "code": "INVALID_INPUT",
+                  "status": 422,
+                  "detail": "Check the request fields.",
+                  "correlation": "00000000-0000-4000-8000-000000000001"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/branches/local/restaurant/combinations": {
+      "put": {
+        "operationId": "REST_COMBINATION_SAVE",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "pattern": "^[^\\0]*$"
+                  },
+                  "capacity": {
+                    "type": "integer",
+                    "minimum": 2,
+                    "maximum": 200
+                  },
+                  "active": {
+                    "type": "boolean"
+                  },
+                  "setupMinutes": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 240
+                  },
+                  "notes": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "pattern": "^[^\\0]*$"
+                  },
+                  "tables": {
+                    "minItems": 2,
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 2147483647
+                    }
+                  }
+                },
+                "required": [
+                  "name",
+                  "capacity",
+                  "active",
+                  "setupMinutes",
+                  "notes",
+                  "tables"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "x-permission": "layout.publish",
+        "x-scope": "active tenant and branch",
+        "x-ownership": "active tenant and branch",
+        "x-events": "scoped restaurant facts and invalidations",
+        "x-audit": "domain audit and request metadata",
+        "x-transaction": "atomic command and receipt",
+        "x-filter": "Server DTO allowlist and grant-dependent projections",
+        "x-rate-limit": "1200/min shared, 48 active",
+        "description": "administrator. atomic command and receipt. store data. domain audit and request metadata",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2147483647
+                        }
+                      },
+                      "required": [
+                        "id"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "correlation": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "status",
+                    "detail",
+                    "correlation"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "code": "INVALID_INPUT",
+                  "status": 422,
+                  "detail": "Check the request fields.",
+                  "correlation": "00000000-0000-4000-8000-000000000001"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/branches/local/restaurant/adjacency": {
+      "put": {
+        "operationId": "REST_ADJACENCY_SAVE",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  },
+                  "b": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  },
+                  "adjacent": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b",
+                  "adjacent"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "x-permission": "layout.publish",
+        "x-scope": "active tenant and branch",
+        "x-ownership": "active tenant and branch",
+        "x-events": "scoped restaurant facts and invalidations",
+        "x-audit": "domain audit and request metadata",
+        "x-transaction": "atomic command and receipt",
+        "x-filter": "Server DTO allowlist and grant-dependent projections",
+        "x-rate-limit": "1200/min shared, 48 active",
+        "description": "administrator. atomic command and receipt. store data. domain audit and request metadata",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "a": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2147483647
+                        },
+                        "b": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2147483647
+                        }
+                      },
+                      "required": [
+                        "a",
+                        "b"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "correlation": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "status",
+                    "detail",
+                    "correlation"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "code": "INVALID_INPUT",
+                  "status": 422,
+                  "detail": "Check the request fields.",
+                  "correlation": "00000000-0000-4000-8000-000000000001"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/branches/local/restaurant/tables/{id}/service": {
+      "post": {
+        "operationId": "REST_TABLE_SERVICE",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "active": {
+                    "type": "boolean"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 500,
+                    "pattern": "^[^\\0]*$"
+                  }
+                },
+                "required": [
+                  "active",
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "x-permission": "dining.manage",
+        "x-scope": "active tenant and branch",
+        "x-ownership": "active tenant and branch",
+        "x-events": "scoped restaurant facts and invalidations",
+        "x-audit": "domain audit and request metadata",
+        "x-transaction": "atomic command and receipt",
+        "x-filter": "Server DTO allowlist and grant-dependent projections",
+        "x-rate-limit": "1200/min shared, 48 active",
+        "description": "administrator. atomic command and receipt. store data. domain audit and request metadata",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2147483647
+                        }
+                      },
+                      "required": [
+                        "id"
                       ],
                       "additionalProperties": false
                     }

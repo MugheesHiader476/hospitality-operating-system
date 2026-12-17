@@ -228,9 +228,9 @@ async function exercise(primary,other,fixture) {
     // Table transfer versus a new party seating at the same table.
     const terrace=await id(put(token,'/tables',{name:'Terrace',capacity:4,active:true}))
     const seated=await id(write(waiter,'/sessions',{mode:'dine-in',guests:2,tableId:table}))
-    const moves=await race([[waiter,'/sessions/'+seated+'/seating',{id:seated,tableId:terrace,guests:2,reason:'Guest preference'}],
+    const moves=await race([[waiter,'/sessions/'+seated+'/seating',{tableId:terrace,guests:2,reason:'Guest preference'}],
       [waiter,'/sessions',{mode:'dine-in',guests:2,tableId:terrace}]])
-    assert.equal(moves.filter(r=>r.status===200).length,1)
+    assert.deepEqual(moves.map(r=>r.status).sort(),[200,409])
     const doubled=(await owner.query(`SELECT count(*)::int AS n FROM (SELECT table_id FROM rest_assignments WHERE ended_at IS NULL
       GROUP BY tenant_id,branch_id,table_id HAVING count(*)>1) x`)).rows[0].n
     assert.equal(doubled,0)
@@ -269,7 +269,9 @@ async function exercise(primary,other,fixture) {
     // Branch isolation inside one tenant: a second outlet sees none of the first outlet's records.
     const propertyId=(await request(token,'GET',base+'properties')).data[0].propertyId
     const outlet=(await request(token,'POST',base+'outlets',{propertyId,code:'ANNEX',name:'Annex',zone:'Asia/Karachi',locale:'en-PK',contact:'',config:{}},201)).data.branchId
-    const annex=(await request(token,'POST','/v1/sessions/current/scope',{tenantId:primary.tenantId,branchId:outlet})).token
+    // Switching rotates the session, so use a second login and keep the primary session intact.
+    const relogin=(await request(null,'POST','/v1/sessions',{username:primary.username,password:primary.password},201)).token
+    const annex=(await request(relogin,'POST','/v1/sessions/current/scope',{tenantId:primary.tenantId,branchId:outlet})).token
     const annexMenu=await read(annex,'/menus')
     assert.equal(annexMenu.items.length,0)
     await request(annex,'GET',restaurant+'/sessions/'+routed+'/orders',undefined,404)
@@ -282,6 +284,119 @@ async function exercise(primary,other,fixture) {
     assert.ok(events.every(e=>e.branchId===primary.branchId && e.tenantId===primary.tenantId && !e.payload && !e.entityId))
     console.log('PASS takeaway, immutable recipe snapshots, branch topic and projected event payload')
     console.log('RESTAURANT_METRICS '+JSON.stringify({workflowMs:Math.round(performance.now()-start),events:events.length,inventoryRows:1,tenants:2}))
+  } finally {ws.terminate()}
+}
+
+async function exerciseTwin(primary,other) {
+  const {token}=primary
+  const designer=await member(primary,'Designer',['restaurant.view','layout.edit'])
+  const host=await member(primary,'Host',['restaurant.view','dining.manage','bill.issue','bill.pay'])
+  const {WebSocket}=require('ws')
+  const ws=new WebSocket(server.base.replace('http','ws')+'/v1/branches/local/events?topics=restaurant',{headers:{Authorization:'Bearer '+designer}})
+  const events=[]
+  ws.on('message',m=>events.push(JSON.parse(m)))
+  await once(ws,'open')
+  try {
+    step('twin: floors, zones, tables')
+    const floor=await id(put(designer,'/floors',{name:'Ground',active:true,sort:0}))
+    const upper=await id(put(designer,'/floors',{name:'Mezzanine',active:true,sort:1}))
+    const zone=await id(put(designer,'/zones',{floorId:floor,name:'Window bay',kind:'dining',active:true}))
+    await put(other.token,'/zones',{floorId:floor,name:'Foreign',kind:'dining',active:true},422)
+    const t={}
+    for(const [name,capacity] of [['T01',2],['T02',4],['T03',6],['T04',8]])
+      t[name]=await id(put(token,'/tables',{name,capacity,active:true,kind:capacity>4?'rectangle':'square',accessible:name==='T03',zoneId:zone}))
+    await put(designer,'/tables',{name:'T05',capacity:2,active:true},403)
+    const doc=elements=>({width:2000,height:1200,unit:'cm',grid:10,scale:{source:'manual',note:'Training plan, not measured'},elements})
+    const el=(id,tableId,x,y,w=80,h=80,rotation=0)=>({id,type:'table',tableId,x,y,w,h,rotation,shape:'rect',source:'manual',zoneId:zone})
+    const base=[el('t01',t.T01,200,200),el('t02',t.T02,400,200,120,80),el('t03',t.T03,700,200,180,90),el('t04',t.T04,1000,400,240,100),
+      {id:'c1',type:'chair',x:200,y:150,w:40,h:40,rotation:0,shape:'round',source:'manual'},
+      {id:'wall-n',type:'wall',x:1000,y:5,w:2000,h:10,rotation:0,shape:'rect',source:'estimated'},
+      {id:'z1',type:'zone',zoneId:zone,x:500,y:300,w:900,h:500,rotation:0,shape:'rect',source:'manual'}]
+
+    step('twin: geometry validation and drafts')
+    const first=await write(designer,'/floors/'+floor+'/draft',{revision:0,document:doc(base)},200,undefined,'PUT')
+    assert.deepEqual([first.revision,first.issues.length],[1,0])
+    const bad=await write(designer,'/floors/'+floor+'/draft',{revision:1,document:doc([...base,
+      el('dup',t.T02,1900,1150,300,80),el('ghost',999999,100,1000),{...el('o',t.T01,210,210),id:'overlap',tableId:undefined,type:'bench'}])},200,undefined,'PUT')
+    assert.deepEqual([...new Set(bad.issues.map(i=>i.code))].sort(),['OUT_OF_BOUNDS','OVERLAP','TABLE_REFERENCE','TABLE_TWICE'])
+    await write(token,'/floors/'+floor+'/publish',{revision:bad.revision},422)
+    // Rotation is geometric: a 90 degree turn moves T04's footprint into T03.
+    const rotated=await write(designer,'/floors/'+floor+'/draft',{revision:bad.revision,document:doc(base.map(e=>e.id==='t04'?{...e,x:820,y:260,rotation:90}:e))},200,undefined,'PUT')
+    assert.ok(rotated.issues.some(i=>i.code==='OVERLAP'))
+    // Concurrent editors with the same base revision: exactly one save wins.
+    const moved=doc(base.map(e=>e.id==='t02'?{...e,x:450,y:240,w:140,rotation:15}:e))
+    const editors=await Promise.all([designer,token].map(who=>fetch(server.base+restaurant+'/floors/'+floor+'/draft',{method:'PUT',
+      headers:{'Content-Type':'application/json',Authorization:'Bearer '+who,'Idempotency-Key':randomUUID()},
+      body:JSON.stringify({revision:rotated.revision,document:moved}),signal:AbortSignal.timeout(15000)})))
+    assert.deepEqual(editors.map(r=>r.status).sort(),[200,409])
+    const draft=(await read(designer,'/twin')).layouts.find(l=>l.floorId===floor)
+    assert.equal(draft.draft.elements.find(e=>e.id==='t02').rotation,15)
+    await write(designer,'/floors/'+floor+'/publish',{revision:draft.revision},403)
+
+    step('twin: publication, history, rollback')
+    await write(token,'/floors/'+floor+'/publish',{revision:draft.revision-1},409)
+    const v1=await write(token,'/floors/'+floor+'/publish',{revision:draft.revision})
+    assert.equal(v1.version,1)
+    const changed=await write(designer,'/floors/'+floor+'/draft',{revision:draft.revision,document:doc(base.filter(e=>e.id!=='t04'))},200,undefined,'PUT')
+    assert.equal((await write(token,'/floors/'+floor+'/publish',{revision:changed.revision})).version,2)
+    const restored=await write(token,'/floors/'+floor+'/restore',{version:1,revision:changed.revision,reason:'Back to four tables'})
+    assert.equal(restored.version,3)
+    const history=await read(designer,'/floors/'+floor+'/versions')
+    assert.deepEqual(history.map(v=>[v.version,v.restoredFrom]),[[3,1],[2,null],[1,null]])
+    assert.equal(history[0].digest,history[2].digest)
+    const immutable=await owner.query("SELECT has_table_privilege('runtime_'||$1,'rest_layout_versions','UPDATE') AS u, has_table_privilege('runtime_'||$1,'rest_layout_versions','DELETE') AS d",[process.env.POS_TEST_ID])
+    assert.deepEqual(immutable.rows[0],{u:false,d:false})
+    // One physical table, one floor: T01 cannot also be published upstairs.
+    const up=await write(designer,'/floors/'+upper+'/draft',{revision:0,document:doc([{...el('t01b',t.T01,300,300),zoneId:undefined}])},200,undefined,'PUT')
+    await write(token,'/floors/'+upper+'/publish',{revision:up.revision},409)
+
+    step('twin: combinations, adjacency, isolation')
+    const combo=await id(put(token,'/combinations',{name:'T01+T02',capacity:6,active:true,setupMinutes:10,notes:'Push together along the window',tables:[t.T01,t.T02]}))
+    await put(token,'/combinations',{name:'T02+T03',capacity:10,active:true,setupMinutes:15,notes:'',tables:[t.T02,t.T03]})
+    await put(token,'/combinations',{name:'Solo',capacity:4,active:true,setupMinutes:0,notes:'',tables:[t.T01]},422)
+    await put(token,'/combinations',{name:'Twice',capacity:4,active:true,setupMinutes:0,notes:'',tables:[t.T01,t.T01]},422)
+    await put(designer,'/combinations',{name:'Nope',capacity:4,active:true,setupMinutes:0,notes:'',tables:[t.T01,t.T02]},403)
+    await put(other.token,'/combinations',{name:'Foreign',capacity:4,active:true,setupMinutes:0,notes:'',tables:[t.T01,t.T02]},404)
+    await put(token,'/adjacency',{a:t.T02,b:t.T01,adjacent:true})
+    let state=await read(designer,'/twin')
+    assert.deepEqual(state.combinations.find(c=>c.id===combo).tables,[t.T01,t.T02].sort((a,b)=>a-b))
+    assert.deepEqual(state.adjacency,[{a:Math.min(t.T01,t.T02),b:Math.max(t.T01,t.T02)}])
+    assert.equal(state.combinations.filter(c=>c.tables.includes(t.T02)).length,2)
+    await request(other.token,'GET',restaurant+'/floors/'+floor+'/versions',undefined,404)
+    await write(other.token,'/floors/'+floor+'/draft',{revision:3,document:doc([])},404,undefined,'PUT')
+    const hostView=await read(host,'/twin')
+    assert.ok(hostView.layouts.every(l=>l.draft===null))
+    assert.equal(hostView.layouts.find(l=>l.floorId===floor).published.version,3)
+
+    step('twin: live operational state')
+    const party=await id(write(host,'/sessions',{mode:'dine-in',guests:5,tableId:t.T03}))
+    await put(token,'/tables',{id:t.T03,name:'T03',capacity:4,active:true},409)
+    await write(host,'/tables/'+t.T03+'/service',{active:false,reason:'Wobbly leg'},409)
+    const removeBusy=await write(designer,'/floors/'+floor+'/draft',{revision:restored.version===3?(await read(designer,'/twin')).layouts.find(l=>l.floorId===floor).revision:0,
+      document:doc(base.filter(e=>e.id!=='t03'))},200,undefined,'PUT')
+    await write(token,'/floors/'+floor+'/publish',{revision:removeBusy.revision},409)
+    state=await read(host,'/twin')
+    const live=state.tables.find(x=>x.id===t.T03)
+    assert.deepEqual([live.occupancy,live.guests,live.sessionId,live.source,live.verification],['occupied',5,party,'staff','staff-recorded'])
+    assert.ok(Date.parse(state.asOf)>0)
+    await write(host,'/sessions/'+party+'/departure')
+    state=await read(host,'/twin')
+    const after=state.tables.find(x=>x.id===t.T03)
+    assert.deepEqual([after.occupancy,after.readiness],['vacant','dirty'])
+    await write(host,'/tables/'+t.T04+'/service',{active:false,reason:'Reserved for repair'})
+    assert.equal((await read(host,'/twin')).tables.find(x=>x.id===t.T04).active,false)
+    await write(host,'/sessions',{mode:'dine-in',guests:2,tableId:t.T04},409)
+    await write(host,'/tables/'+t.T04+'/service',{active:true,reason:'Repaired'})
+    for(let i=0;i<50&&events.length<5;i++)await new Promise(r=>setTimeout(r,100))
+    const notices=events.filter(e=>e.type!=='ready')
+    assert.ok(notices.length>=5 && notices.every(e=>e.type==='invalidate'&&e.topic==='restaurant'&&e.tenantId===primary.tenantId&&e.branchId===primary.branchId),
+      JSON.stringify(notices.slice(0,3)))
+    const kinds=(await owner.query("SELECT DISTINCT kind FROM pos_outbox WHERE kind LIKE 'restaurant.%' AND tenant_id=$1",[primary.tenantId])).rows.map(r=>r.kind)
+    for(const k of ['restaurant.floor_saved','restaurant.zone_saved','restaurant.layout_drafted','restaurant.layout_published','restaurant.layout_restored',
+      'restaurant.combination_saved','restaurant.adjacency_saved','restaurant.table_unavailable','restaurant.table_returned'])assert.ok(kinds.includes(k),k)
+    assert.ok(events.every(e=>e.tenantId===primary.tenantId&&!e.payload&&!e.entityId))
+    console.log('PASS digital twin: geometry, concurrent drafts, immutable versions and rollback, combinations, isolation, live staff-recorded state and events')
+    return t
   } finally {ws.terminate()}
 }
 
@@ -298,13 +413,13 @@ async function reconcileRestore() {
   await restored.connect()
   try {
     const {rows}=await owner.query("SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename")
-    assert.equal(rows.length,52)
+    assert.equal(rows.length,60)
     for (const {tablename} of rows) {
       assert.match(tablename,/^[a-z_]+$/)
       const sql=`SELECT count(*) AS count,md5(coalesce(string_agg(j,chr(10) ORDER BY j),'')) AS hash FROM (SELECT row_to_json(t)::text j FROM ${tablename} t) records`
       assert.deepEqual((await restored.query(sql)).rows,(await owner.query(sql)).rows,tablename)
     }
-    assert.equal(Number((await owner.query("SELECT count(*) FROM pg_class WHERE relrowsecurity AND relnamespace='public'::regnamespace")).rows[0].count),41)
+    assert.equal(Number((await owner.query("SELECT count(*) FROM pg_class WHERE relrowsecurity AND relnamespace='public'::regnamespace")).rows[0].count),49)
     console.log('PASS isolated restore of all '+rows.length+' relations with independent row fingerprints')
   } finally {await restored.end()}
 }
@@ -329,6 +444,7 @@ async function run() {
     assert.equal((await once(child,'exit'))[0],0)
   } else {
     await exercise(primary,other,fixture)
+    await exerciseTwin(primary,other)
     await server.close()
     server=undefined
     await reconcileRestore()

@@ -3,18 +3,18 @@ import { withTx, type Db } from './database'
 import { fingerprintV4, verifyV4, v4Checksum } from './v4'
 import { verifyInstalledSchema } from './migrations'
 
-const scope = 'tenant_id,branch_id'
-const setting = (key: string) => "nullif(current_setting('pos." + key + "',true),'')::integer"
+export const scope = 'tenant_id,branch_id'
+export const setting = (key: string) => "nullif(current_setting('pos." + key + "',true),'')::integer"
 const own = (name: string) => 'FOREIGN KEY(' + scope + ',' + name + ')'
-const ref = (key: string, table: string, column = 'id') => own(key) + ' REFERENCES ' + table + '(' + scope + ',' + column + ')'
-const table = (name: string, body: string) => 'CREATE TABLE ' + name + '(' + `
+export const ref = (key: string, table: string, column = 'id') => own(key) + ' REFERENCES ' + table + '(' + scope + ',' + column + ')'
+export const table = (name: string, body: string) => 'CREATE TABLE ' + name + '(' + `
  tenant_id int NOT NULL DEFAULT ${setting('tenant')},
  branch_id int NOT NULL DEFAULT ${setting('branch')},
  id int GENERATED ALWAYS AS IDENTITY, ${body},
  PRIMARY KEY(${scope},id), FOREIGN KEY(${scope}) REFERENCES branches
  );`
-const member = (key: string) => ref(key, 'branch_members', 'userid')
-const label = "text NOT NULL CHECK(length(btrim(name)) BETWEEN 1 AND 100)"
+export const member = (key: string) => ref(key, 'branch_members', 'userid')
+export const label = "text NOT NULL CHECK(length(btrim(name)) BETWEEN 1 AND 100)"
 const qty = 'numeric(16,6)'
 const minor = 'bigint NOT NULL CHECK'
 const registry = {
@@ -110,17 +110,26 @@ CREATE POLICY scoped ON ${name} USING (tenant_id=${setting('tenant')} AND branch
 `).join('\n')
 const checksum = createHash('sha256').update(sql).digest('hex')
 const v5 = (tx: Pick<Db,'get'>) => tx.get('SELECT checksum,schema_hash FROM schema_migrations WHERE version=5')
+export const v5Checksum = checksum
+// Verifies an evolved chain: every evolution checksum matches its code, and only the newest
+// migration's recorded fingerprint is compared with the live catalogue.
+export async function verifyChain(tx: Pick<Db,'all'>, checksums: Record<number,string>, label: string) {
+  const top = Math.max(...Object.keys(checksums).map(Number))
+  await verifyInstalledSchema(tx, top)
+  const history = await tx.all('SELECT version,checksum,schema_hash FROM schema_migrations ORDER BY version')
+  for (const [version, expected] of Object.entries(checksums)) if (history[Number(version)-1].checksum !== expected) throw Error(label + ' schema drift')
+  if (history[top-1].schema_hash !== await fingerprintV4(tx)) throw Error(label + ' schema drift')
+}
 export async function verifyRestaurantSchema(tx: Db) {
-  const row = await v5(tx)
-  if (!row) return verifyV4(tx)
-  await verifyInstalledSchema(tx, 5)
-  const v4 = await tx.get("SELECT checksum FROM schema_migrations WHERE version=4")
-  if (v4?.checksum !== v4Checksum || row.checksum !== checksum || row.schema_hash !== await fingerprintV4(tx)) throw Error('Restaurant schema drift')
+  if (!await v5(tx)) return verifyV4(tx)
+  await verifyChain(tx, {4:v4Checksum, 5:checksum}, 'Restaurant')
 }
 export async function migrateRestaurant() {
   if (process.env.POS_ENV !== 'test') throw Error('Isolated migration requires reviewed test installation')
   await withTx(async tx => {
     await tx.get('SELECT pg_advisory_xact_lock(146008,1)')
+    // A later evolution owns verification once installed; v5 is then already present.
+    if (await tx.get('SELECT 1 FROM schema_migrations WHERE version>5')) return
     await verifyRestaurantSchema(tx)
     if (await v5(tx)) return
     await tx.run(sql)

@@ -412,6 +412,16 @@ export const restaurantIPC = {
   REST_BILL_ISSUE:'restaurant:bill_issue',
   REST_PAYMENT:'restaurant:payment',
   REST_REPORT:'restaurant:report',
+  REST_TWIN:'restaurant:twin',
+  REST_FLOOR_SAVE:'restaurant:floor_save',
+  REST_ZONE_SAVE:'restaurant:zone_save',
+  REST_LAYOUT_DRAFT:'restaurant:layout_draft',
+  REST_LAYOUT_PUBLISH:'restaurant:layout_publish',
+  REST_LAYOUT_VERSIONS:'restaurant:layout_versions',
+  REST_LAYOUT_RESTORE:'restaurant:layout_restore',
+  REST_COMBINATION_SAVE:'restaurant:combination_save',
+  REST_ADJACENCY_SAVE:'restaurant:adjacency_save',
+  REST_TABLE_SERVICE:'restaurant:table_service',
 } as const
 export const managementIPC = {
   ...restaurantIPC,

@@ -15,3 +15,10 @@ GRANT UPDATE (state) ON rest_requirements TO :"runtime";
 -- Restaurant bills accept several cash tenders; the settling tender records change on the sale.
 -- Column-level only: never grant table-level UPDATE on the sales ledger.
 GRANT UPDATE (changeamount) ON sales TO :"runtime";
+-- Migration 006 digital twin. Published layout versions and their placements are append-only.
+GRANT SELECT, INSERT ON rest_floors,rest_zones,rest_layouts,rest_layout_versions,rest_layout_tables,
+  rest_combinations,rest_combination_tables,rest_adjacency TO :"runtime";
+GRANT UPDATE ON rest_floors,rest_zones,rest_combinations TO :"runtime";
+GRANT UPDATE (revision,document,updated_by,updated_at) ON rest_layouts TO :"runtime";
+GRANT DELETE ON rest_combination_tables,rest_adjacency TO :"runtime";
+GRANT UPDATE (kind,accessible,zone_id,notes) ON rest_tables TO :"runtime";
