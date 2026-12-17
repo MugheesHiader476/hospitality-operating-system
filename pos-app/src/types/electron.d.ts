@@ -16,7 +16,7 @@ export {}
 declare global {
   interface Window {
     api?: {
-      workspace:(operation:ManagementOperation,input?:Record<string,unknown>)=>Promise<{success:boolean;message?:string;data?:unknown}>
+      workspace:(operation:ManagementOperation,input?:Record<string,unknown>,operationId?:string)=>Promise<{success:boolean;message?:string;data?:unknown}>
       switchScope: (scope:{tenantId:number;branchId:number})=>Promise<any>
       getSessionStatus?: () => Promise<any>
       getSetupStatus?: () => Promise<{ success: boolean; message: string; data: { setupRequired: boolean } }>

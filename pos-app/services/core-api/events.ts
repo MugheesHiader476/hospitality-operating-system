@@ -8,7 +8,7 @@ import {get} from '../../packages/database/database'
 import {logger} from '../../packages/infrastructure/runtime'
 
 export const eventPath='/v1/branches/local/events'
-const topics:Record<string,string>={products:'products.view',inventory:'products.view',settings:'settings.view',sales:'sales.view',dashboard:'reports.view'}
+const topics:Record<string,string>={restaurant:'restaurant.view',products:'products.view',inventory:'products.view',settings:'settings.view',sales:'sales.view',dashboard:'reports.view'}
 type Client={branchId:number;tenantId:number;token:string;subscriptions:Set<string>}
 export function realtime(server:Server,worker=true) {
   const sockets=new WebSocketServer({noServer:true,maxPayload:1024,perMessageDeflate:false})
@@ -47,13 +47,13 @@ export function realtime(server:Server,worker=true) {
     for (const [ws,client] of connected) void status(ws,client)
   },2500)
   const deliver=async(fact:Fact)=>{
-    const topic=fact.type.startsWith('product.')?'products':fact.type==='stock.moved'?'inventory':
+    const topic=fact.type.startsWith('restaurant.')?'restaurant':fact.type.startsWith('product.')?'products':fact.type==='stock.moved'?'inventory':
       fact.type==='settings.updated'?'settings':fact.type.startsWith('sale.')?'sales':'dashboard'
     await Promise.all([...connected].map(async([ws,client])=>{
       if(fact.tenantId!==client.tenantId||fact.branchId!==client.branchId)return
       const ctx=await status(ws,client)
       if (!ctx || ws.readyState!==WebSocket.OPEN) return
-      let selected=client.subscriptions.has(topic)?topic:client.subscriptions.has('dashboard')?'dashboard':null
+      let selected=client.subscriptions.has(topic)?topic:topic!=='restaurant'&&client.subscriptions.has('dashboard')?'dashboard':null
       if (!selected) return
       if (selected==='sales' && !ctx.grants.includes('sales.all')) {
         const owner=await execution.run(ctx,()=>get('SELECT userid FROM sales WHERE saleid=$1',[fact.entityId]))

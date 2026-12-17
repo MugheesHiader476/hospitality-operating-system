@@ -1,4 +1,5 @@
 import {z} from 'zod'
+import { restaurantBill, restaurantRoutes, restaurantWrites } from './restaurant'
 import {IPC} from '../../shared/types'
 import {validDate} from '../../shared/dates'
 
@@ -19,7 +20,7 @@ const byId=strict({id})
 const name=text(50).min(1)
 const pass=text(128).min(1)
 const bootstrap=strict({username:name,fullName:label,plainPassword:pass})
-const access=z.object({tenantId:id,branchId:id,business:str,branch:str,role:str,zone:str})
+const access=z.object({tenantId:id,branchId:id,business:str,branch:str,role:str,zone:str,profile:str.optional(),restaurant:b.optional()})
 const user=z.object({activeScope:access.optional(),scopes:access.array().optional(),permissions:str.array().optional(),userId:id,username:str,fullName:str,roleId:id,roleName:z.enum(['Admin','Cashier']),
   status:str,failedLoginAttempts:i,lastLoginAt:time.nullish(),createdAt:time})
 const item={productName:text(200).min(1),categoryId:id,barcode:text(100).nullish(),brand:text(100).nullish(),
@@ -33,7 +34,7 @@ export const bill=strict({cartItems:z.array(line).min(1).max(1000),discountPerce
   taxPercent:rate.optional(),paymentMethod:z.literal('Cash'),paidAmount:money,customerId:id.optional(),
   customerName:text(100).optional(),customerFatherName:text(100).optional(),customerPhone:text(30).optional(),
   customerAccountNumber:text(30).optional(),customerEmail:text(100).optional(),notes:text(500).optional(),paymentReference:text(100).optional()})
-const soldLine=z.object({productId:id,productName:str,quantity:i,unitPrice:n,lineDiscount:n.optional(),lineTotal:n})
+const soldLine=z.object({productId:id.nullable(),productName:str,quantity:i,unitPrice:n,lineDiscount:n.optional(),lineTotal:n})
 const saleFields={saleId:id,invoiceNumber:str,subTotal:n,discountAmount:n,taxAmount:n,netTotal:n,paidAmount:n,changeAmount:n,paymentStatus:str}
 const sale=z.object({...saleFields,saleDate:time,userId:id,cashierName:str,discountPercent:n,isVoided:b})
 const envelope={success:z.literal(true),message:str.optional()}
@@ -107,6 +108,7 @@ const registry={
 }
 export const routes={
   ...registry,
+  ...restaurantRoutes,
   AUTH_SETUP_STATUS:route('GET','/v1/provisioning','public',none,data(z.object({setupRequired:b}))),
   AUTH_CREATE_INITIAL_ADMIN:route('POST','/v1/provisioning','bootstrap',bootstrap,ok),
   AUTH_LOGIN:route('POST','/v1/sessions','public',strict({username:name,password:pass}),z.object({...envelope,user})),
@@ -163,7 +165,7 @@ export const routes={
   RECONCILE:route('POST','/commands/:key/reconcile','self',strict({key:z.uuid()}),
     data(z.object({state:z.enum(['committed','cancelled']),invoiceNumber:str.optional()}))),
   COMMAND_STATUS:route('GET','/commands/:key','self',strict({key:z.uuid()}),data(z.object({operation:str,outcome:z.union([
-    receipt.omit({success:true,message:true}),n,z.null()])}))),
+    receipt.omit({success:true,message:true}),restaurantBill,z.object({id}),n,z.null()])}))),
   EXPORT_SAVED:route('POST','/exports/ack','reports.export',strict({format:z.enum(['PDF','WORKBOOK'])}),ok),
   SYNC:route('GET','/sync','products.view',none,data(z.object({branchId:id.optional(),cursor:i,products:product.array(),settings,dashboard:dashboard.optional()}))),
   DIAGNOSTICS:route('GET','/status','audit.view',none,data(z.object({pending:i,failed:i,oldestSeconds:n})))
@@ -173,7 +175,7 @@ export type Operation=keyof typeof routes
 export type Input<K extends Operation>=z.input<typeof routes[K]['input']>
 export type Output<K extends Operation>=z.output<typeof routes[K]['output']>
 export const financial:readonly Operation[]=['SALES_COMPLETE','SALES_VOID','DEBTS_RECORD_PAYMENT','STOCK_ADJUST']
-export const mutations:readonly Operation[]=[...financial,'PRODUCTS_CREATE','PRODUCTS_UPDATE','PRODUCTS_ACTIVATE',
+export const mutations:readonly Operation[]=[...financial,...restaurantWrites,'PRODUCTS_CREATE','PRODUCTS_UPDATE','PRODUCTS_ACTIVATE',
   'PRODUCTS_DEACTIVATE','SETTINGS_SET','USERS_CREATE','USERS_UPDATE','USERS_UNLOCK']
 export const operations=Object.keys(routes) as Operation[]
 export const version='1.1.0'

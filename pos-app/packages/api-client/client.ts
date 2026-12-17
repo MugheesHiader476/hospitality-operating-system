@@ -80,6 +80,8 @@ export class ApiClient implements Transport {
           this.topics=rights.includes('products.view')?['products','inventory',
             ...(rights.includes('settings.view')?['settings']:[]),...(rights.includes('sales.view')?['sales']:[]),
             ...(rights.includes('reports.view')?['dashboard']:[])].join(','):''
+          if(raw.user.activeScope?.restaurant && rights.includes('restaurant.view'))
+            this.topics=[this.topics,'restaurant'].filter(Boolean).join(',')
           this.connect()
         }
         if (op==='AUTH_LOGOUT'||op==='AUTH_CHANGE_PASSWORD') this.forget()
@@ -97,6 +99,8 @@ export class ApiClient implements Transport {
     this.listener=listener
     if (this.token && !this.socket) this.connect()
   }
+  private restaurantListener?: (scope:Scope)=>void
+  subscribeRestaurant(listener:(scope:Scope)=>void) {this.restaurantListener=listener}
   private connect() {
     if (!this.token||!this.listener||!this.topics) return
     const generation=this.generation
@@ -105,6 +109,7 @@ export class ApiClient implements Transport {
     this.socket=socket
     let catchUp:NodeJS.Timeout|undefined
     let pending=false,dirty=false
+    let restaurantCursor=-1
     const refresh=async()=>{
       if (pending) {dirty=true;return}
       pending=true
@@ -124,7 +129,13 @@ export class ApiClient implements Transport {
     socket.on('message',raw=>{
       try {
         const message=JSON.parse(raw.toString())
-        if(this.generation===generation && socket===this.socket && shouldRefresh(message,this.scope,this.cursor)) {
+        if (this.generation!==generation || socket!==this.socket || !this.scope) return
+        if ((message.type==='ready'||message.topic==='restaurant')&&this.topics.split(',').includes('restaurant') &&
+          shouldRefresh(message,this.scope,restaurantCursor)) {
+          if (message.type!=='ready') restaurantCursor=message.sequence
+          this.restaurantListener?.(this.scope)
+        }
+        if (this.topics.split(',').includes('products')&&shouldRefresh(message,this.scope,this.cursor)) {
           this.backoff=200
           // A restarted publisher can lag a write just after the reconnect snapshot.
           if(message.type==='ready' && this.cursor>=0){

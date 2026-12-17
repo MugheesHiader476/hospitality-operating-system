@@ -1,3 +1,4 @@
+import {restaurantGrants} from '../contracts/restaurant'
 import {routes, type Operation} from '../contracts/routes'
 import {denied,expired} from '../contracts/problems'
 import type {Context} from '../database/context'
@@ -6,9 +7,9 @@ import type {UserRole} from '../../shared/types'
 export const ownerOnly=['tenant.manage','branch.manage','membership.manage','role.assign','users.manage']
 export const assignable=['products.view','sales.create','sales.view','settings.view','products.create','products.edit','sales.all',
   'sales.void','stock.view','stock.adjust','accounts.view','accounts.repay','reports.view','reports.export','audit.view',
-  'settings.manage','device.manage','backup.manage','discount.override','catalogue.manage']
+  'settings.manage','device.manage','backup.manage','discount.override','catalogue.manage',...restaurantGrants]
 const cashier=['self','products.view','sales.create','sales.view','settings.view']
-const admin=[...cashier,'products.create','products.edit','sales.all','sales.void','stock.view','stock.adjust',
+const admin=[...restaurantGrants,...cashier,'products.create','products.edit','sales.all','sales.void','stock.view','stock.adjust',
   'accounts.view','accounts.repay','reports.view','reports.export','users.manage','audit.view','settings.manage',
   'backup.manage','backup.restore','tenant.manage','branch.manage','membership.manage','role.assign','device.manage','discount.override','catalogue.manage']
 export function permissions(role?: UserRole) {

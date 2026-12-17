@@ -9,10 +9,11 @@ async function invoke(channel: string, ...args: unknown[]) {
 }
 
 ipcRenderer.on('pos:refresh',(_event,detail)=>window.dispatchEvent(new CustomEvent('pos:refresh',{detail})))
+ipcRenderer.on('pos:restaurant-refresh',(_event,detail)=>window.dispatchEvent(new CustomEvent('pos:restaurant-refresh',{detail})))
 export const api = {
-  workspace:(operation:ManagementOperation,input:Record<string,unknown>={})=>{
+  workspace:(operation:ManagementOperation,input:Record<string,unknown>={},operationId?:string)=>{
     if(!Object.hasOwn(managementIPC,operation))throw new Error('Unknown workspace command')
-    return invoke(managementIPC[operation],input)
+    return invoke(managementIPC[operation],input,operationId)
   },
   // Auth
   switchScope: (scope:{tenantId:number;branchId:number})=>invoke(IPC.SCOPE_SWITCH,scope),

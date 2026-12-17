@@ -1,3 +1,5 @@
+import {restaurant} from '../restaurant/application'
+import {restaurantRoutes,type RestaurantOperation} from '../contracts/restaurant'
 import {promisify} from 'node:util'
 import {createHash,randomUUID,scrypt} from 'node:crypto'
 import {z} from 'zod'
@@ -65,7 +67,7 @@ export class Application {
     if (backups.isRestoring()) throw new Problem(503,'MAINTENANCE','Maintenance in progress.')
     if (key) key=key.toLowerCase()
     const ctx:Context={...context,control:scoped() && usesControl(op),write:op==='RECONCILE'||op.startsWith('AUTH_') && routes[op].method!=='GET',operationId:mutations.includes(op)?key:undefined}
-    if (ctx.operationId && !financial.includes(op)) {
+    if (ctx.operationId && !financial.includes(op) && !Object.hasOwn(restaurantRoutes,op)) {
       const body=JSON.stringify(parsed.data)
       const digest=op==='USERS_CREATE'?
         ((await promisify(scrypt)(body,ctx.operationId,32)) as Buffer).toString('hex'):
@@ -89,12 +91,14 @@ export class Application {
 
   // Only validated DTOs enter this private dispatcher. Identity is never a field of the request.
   private async dispatch(op:Operation,p:Record<string,any>,ctx:Context,setToken:(value:string)=>void,renderer?:PdfRenderer):Promise<Result>{
+    if (Object.hasOwn(restaurantRoutes,op)) return restaurant(op as RestaurantOperation,p,ctx)
     const actor=ctx.actor?.userId as number
     const admin=ctx.grants.includes('sales.all')
     const costs=ctx.grants.includes('stock.view')
     const privateSettings=ctx.grants.includes('settings.manage')
     const commandAllowed=(kind:string)=>{
       const grants:Record<string,string>={sale:'sales.create',void:'sales.void',stock:'stock.adjust',repay:'accounts.repay',cancelled:'self'}
+      if (Object.hasOwn(restaurantRoutes,kind)) return ctx.actor?.activeScope?.restaurant===true && ctx.grants.includes(restaurantRoutes[kind as RestaurantOperation].permission)
       return grants[kind]?ctx.grants.includes(grants[kind]):ctx.owner===true||(!ctx.branchId&&admin)
     }
     const operationId=ctx.operationId!
@@ -190,7 +194,7 @@ export class Application {
             VALUES($1,$2,'cancelled',repeat('0',64),'null')`,[key,actor])
           await audit.log('COMMAND_CANCELLED','Command','Uncommitted operation closed',actor,key,tx)
         }
-        return {success:true,data:{state:!row||row.kind==='cancelled'?'cancelled':'committed',invoiceNumber:row?.outcome?.invoiceNumber}}
+        return {success:true,data:{state:!row||row.kind==='cancelled'?'cancelled':'committed',invoiceNumber:row?.outcome?.invoiceNumber??row?.outcome?.invoice}}
       })
       case 'COMMAND_STATUS':{
         const row=await get('SELECT kind,outcome FROM command_receipts WHERE operation_id=$1 AND actor=$2',[p.key,actor])

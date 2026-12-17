@@ -34,6 +34,7 @@ async function bootstrap() {
     delete process.env.POS_BOOTSTRAP_SECRET
     await client.ready()
     client.subscribe(snapshot=>mainWindow?.webContents.send('pos:refresh',snapshot))
+    client.subscribeRestaurant(scope=>mainWindow?.webContents.send('pos:restaurant-refresh',scope))
     transport=client
   } else if (process.env.POS_MODE==='legacy') {
     transport=await (await import('./security/session')).legacy(app.getPath('userData'))

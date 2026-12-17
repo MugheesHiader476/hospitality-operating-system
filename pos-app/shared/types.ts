@@ -16,7 +16,7 @@ export interface Role {
   roleName: UserRole
 }
 
-export interface AccessScope {tenantId:number;branchId:number;business:string;branch:string;role:string;zone:string}
+export interface AccessScope {tenantId:number;branchId:number;business:string;branch:string;role:string;zone:string;profile?: string;restaurant?: boolean}
 export interface User {
   activeScope?:AccessScope
   scopes?:AccessScope[]
@@ -373,7 +373,48 @@ export interface DiscountReport {
 }
 
 // ── IPC Channel names (type-safe contract) ───────────────────────────────────
+export const restaurantIPC = {
+  REST_CONFIG:'restaurant:config',
+  REST_CONFIGURE:'restaurant:configure',
+  REST_MENU:'restaurant:menu',
+  REST_MENU_SAVE:'restaurant:menu_save',
+  REST_CATEGORY_SAVE:'restaurant:category_save',
+  REST_ITEM_SAVE:'restaurant:item_save',
+  REST_GROUP_SAVE:'restaurant:group_save',
+  REST_OPTION_SAVE:'restaurant:option_save',
+  REST_STATION_SAVE:'restaurant:station_save',
+  REST_STOCK:'restaurant:stock',
+  REST_INGREDIENT_SAVE:'restaurant:ingredient_save',
+  REST_STOCK_MOVE:'restaurant:stock_move',
+  REST_WASTE:'restaurant:waste',
+  REST_RECIPE:'restaurant:recipe',
+  REST_RECIPE_SAVE:'restaurant:recipe_save',
+  REST_ROOM:'restaurant:room',
+  REST_TABLE_SAVE:'restaurant:table_save',
+  REST_CLEAN:'restaurant:clean',
+  REST_SESSION_OPEN:'restaurant:session_open',
+  REST_SESSION_SEAT:'restaurant:session_seat',
+  REST_SESSION_ASSIGN:'restaurant:session_assign',
+  REST_SERVICE:'restaurant:service',
+  REST_SESSION_DEPART:'restaurant:session_depart',
+  REST_SESSION_CLOSE:'restaurant:session_close',
+  REST_ORDERS:'restaurant:orders',
+  REST_ORDER_CREATE:'restaurant:order_create',
+  REST_ORDER_ADD:'restaurant:order_add',
+  REST_ORDER_SUBMIT:'restaurant:order_submit',
+  REST_ITEM_CANCEL:'restaurant:item_cancel',
+  REST_KITCHEN:'restaurant:kitchen',
+  REST_KITCHEN_STEP:'restaurant:kitchen_step',
+  REST_DELIVERY:'restaurant:delivery',
+  REST_DELIVERY_CORRECT:'restaurant:delivery_correct',
+  REST_BILLS:'restaurant:bills',
+  REST_BILL_QUOTE:'restaurant:bill_quote',
+  REST_BILL_ISSUE:'restaurant:bill_issue',
+  REST_PAYMENT:'restaurant:payment',
+  REST_REPORT:'restaurant:report',
+} as const
 export const managementIPC = {
+  ...restaurantIPC,
   TENANT_INFO:'workspace:tenant_info',
   TENANT_EDIT:'workspace:tenant_edit',
   PROPERTIES_LIST:'workspace:properties_list',

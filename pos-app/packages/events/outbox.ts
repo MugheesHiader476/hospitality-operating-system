@@ -1,5 +1,6 @@
 import {createHash,randomUUID} from 'node:crypto'
 import {z} from 'zod'
+import {restaurantEventTypes} from '../restaurant/support'
 import {execution} from '../database/context'
 import {get,run,withTx,all,control,type Db} from '../database/database'
 
@@ -11,6 +12,7 @@ const envelope=z.strictObject({
   occurredAt:z.iso.datetime()
 })
 export const event=z.union([
+  envelope.extend({type:z.enum(restaurantEventTypes),payload:z.strictObject({zone:z.string().max(64),provenance:z.literal('staff')})}),
   envelope.extend({type:z.enum(['product.created','product.updated','product.activated','product.deactivated',
     'settings.updated','user.created','user.updated','device.registered','device.revoked','access.changed','customer.repayment_recorded']),payload:z.strictObject({auditId:id})}),
   envelope.extend({type:z.enum(['sale.finalized','sale.voided']),payload:z.strictObject({auditId:id,currency:z.literal('PKR'),netMinor:money})}),

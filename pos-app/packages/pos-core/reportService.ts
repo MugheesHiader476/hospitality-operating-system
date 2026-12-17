@@ -427,7 +427,7 @@ export const reportService = {
           FROM allocated si
           LEFT JOIN Products p ON si.ProductID = p.ProductID
           LEFT JOIN Categories c ON p.CategoryID = c.CategoryID
-          WHERE (si.SaleDate)::date >= $1 AND (si.SaleDate)::date <= $2 AND si.IsVoided = false
+          WHERE (si.SaleDate)::date >= $1 AND (si.SaleDate)::date <= $2 AND si.IsVoided = false AND si.ProductID IS NOT NULL
         )
         SELECT productId AS "productId",
                productName AS "productName",

@@ -1,3 +1,4 @@
+import {nextInvoice} from './invoice'
 import { command } from '../database/commands'
 import { cents, rate, totals, percent } from '../../shared/money'
 import {execution} from '../database/context'
@@ -98,16 +99,7 @@ export const saleService = {
         const collectedAmount = Math.min(tender,amounts.net)/100
         const paymentStatus: PaymentStatus = amountDue > 0 ? 'Pending' : 'Completed'
 
-        const day = await tx.get("SELECT to_char(current_date,'YYYYMMDD') AS stamp")
-        const prefix = policy.InvoicePrefix + '-' + day!.stamp + '-'
-        if (!/^[A-Za-z0-9-]{1,12}$/.test(policy.InvoicePrefix)) throw new PublicError('Invalid invoice series.')
-        const counter = await tx.get('UPDATE invoice_counters SET last_number=last_number+1 WHERE prefix=$1 RETURNING last_number',[prefix]) ?? await tx.get(`
-          INSERT INTO invoice_counters(prefix,last_number)
-          SELECT $1, COALESCE(MAX(substring(invoicenumber FROM length($1)+1)::bigint),0)+1
-          FROM sales WHERE starts_with(invoicenumber,$1) AND substring(invoicenumber FROM length($1)+1) ~ '^[0-9]+$'
-          ON CONFLICT(${execution.getStore()?.branchId?'tenant_id,branch_id,':''}prefix) DO UPDATE SET last_number=invoice_counters.last_number+1
-          RETURNING last_number`,[prefix])
-        const invoiceNumber = prefix + String(counter!.last_number).padStart(6,'0')
+        const invoiceNumber = await nextInvoice(tx,policy.InvoicePrefix,!!execution.getStore()?.branchId)
         if (req.customerId !== undefined && (!Number.isSafeInteger(req.customerId) || req.customerId <= 0))
           throw new PublicError('Invalid customer.')
         if ((req.customerPhone && !/^\+?[\d ()-]{7,30}$/.test(req.customerPhone)) ||
@@ -384,6 +376,7 @@ export const saleService = {
           throw new PublicError('Invalid sale or reason.')
         const sale = await tx.get(`UPDATE sales SET isvoided=true,paymentstatus='Voided'
           WHERE saleid=$1 AND NOT isvoided AND paymentstatus IN ('Completed','Pending')
+          AND NOT EXISTS (SELECT 1 FROM saleitems WHERE saleid=$1 AND productid IS NULL)
           RETURNING invoicenumber`,[saleId])
         if (!sale) throw new PublicError('Sale not eligible for void.')
         const items = await tx.all('SELECT productid, quantity FROM saleitems WHERE saleid=$1 ORDER BY productid',[saleId])

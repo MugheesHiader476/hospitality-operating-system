@@ -16,6 +16,8 @@ const archivePw = token()
 const mode = process.argv[2]
 const commands = {
   guard: null,
+  restaurant:['node','tests/restaurant.cjs'],
+  'restaurant-ui':['node','tests/restaurant.cjs','ui'],
   inventory:['node','tests/evolution.cjs','inventory'],
   evolution:['node','tests/evolution.cjs'],
   tenants:['node','tests/api.cjs','tenants'],
@@ -39,7 +41,7 @@ const run = (tool,args,options={}) => execFileSync(bin+'/'+tool,args,{env,timeou
 fs.mkdirSync(root,{mode:0o700})
 const clusters = []
 const destinations = [root]
-if (mode === 'services'||mode==='tenants') destinations.push(root+'/recovery')
+if (mode === 'services'||mode==='tenants'||mode==='restaurant') destinations.push(root+'/recovery')
 try {
   fs.writeFileSync(root+'/identity',marker,{mode:0o600})
   fs.writeFileSync(root+'/initpw',adminPw+'\n',{mode:0o600})
@@ -68,7 +70,7 @@ try {
   }
   guard(env)
   if(mode==='desktop-api' && process.env.POS_VISUAL==='1')env.POS_VISUAL='1'
-  if(['tenants','api','desktop-api','package-api'].includes(mode)) Object.assign(env,{POS_CONTROL_USER:'control_'+id,POS_CONTROL_PASSWORD:controlPw,POS_RUNTIME_PASSWORD:runtimePw,POS_MODE:'api',POS_API_PORT:'0',POS_BOOTSTRAP_SECRET:token()})
+  if(['tenants','api','desktop-api','package-api','restaurant','restaurant-ui'].includes(mode)) Object.assign(env,{POS_CONTROL_USER:'control_'+id,POS_CONTROL_PASSWORD:controlPw,POS_RUNTIME_PASSWORD:runtimePw,POS_MODE:'api',POS_API_PORT:'0',POS_BOOTSTRAP_SECRET:token()})
   if (mode==='api'||mode==='desktop-api'||mode==='package-api') Object.assign(env,{POS_MODE:'api',POS_API_PORT:'0',POS_BOOTSTRAP_SECRET:token()})
   console.log('Verified private socket, database owner and marker. Seven invalid targets refused.')
   if (commands[mode]) {

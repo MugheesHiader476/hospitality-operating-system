@@ -161,7 +161,7 @@ CREATE POLICY scoped ON ${name} USING (${condition}) WITH CHECK (${condition});`
 `
 const sql=schema+policies
 const hash=(value:string)=>createHash('sha256').update(value).digest('hex')
-const checksum=hash(sql)
+export const v4Checksum=hash(sql)
 export async function fingerprintV4(tx:Pick<Db,'all'>){
   const rows=await tx.all(`SELECT c.relname,c.relrowsecurity,c.relforcerowsecurity,
     (SELECT jsonb_agg(jsonb_build_array(a.attname,format_type(a.atttypid,a.atttypmod),a.attnotnull,pg_get_expr(d.adbin,d.adrelid)) ORDER BY a.attnum)
@@ -178,7 +178,7 @@ export async function fingerprintV4(tx:Pick<Db,'all'>){
 export async function verifyV4(tx:Pick<Db,'all'>){
   await verifyInstalledSchema(tx,true)
   const [row]=await tx.all('SELECT checksum,schema_hash FROM schema_migrations WHERE version=4')
-  if(row?.checksum!==checksum || row.schema_hash!==await fingerprintV4(tx)) throw Error('Phase 3 schema drift')
+  if(row?.checksum!==v4Checksum || row.schema_hash!==await fingerprintV4(tx)) throw Error('Phase 3 schema drift')
 }
 export type Mapping={code:string;name:string;branch:string;zone:string;owner:number}
 export async function migrateOwnership(mapping:Mapping){
@@ -204,6 +204,6 @@ export async function migrateOwnership(mapping:Mapping){
     for(const [field,value] of Object.entries(mapping))
       await tx.get("SELECT set_config($1,$2,true)",['mapping.'+field,String(value)])
     await tx.run(sql)
-    await tx.run('INSERT INTO schema_migrations(version,checksum,schema_hash) VALUES(4,$1,$2)',[checksum,await fingerprintV4(tx)])
+    await tx.run('INSERT INTO schema_migrations(version,checksum,schema_hash) VALUES(4,$1,$2)',[v4Checksum,await fingerprintV4(tx)])
   })
 }

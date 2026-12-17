@@ -1,0 +1,14 @@
+
+-- Apply only after migration 005 on the reviewed database.
+GRANT EXECUTE ON FUNCTION pos_restaurant_staff() TO :"runtime";
+GRANT SELECT, INSERT ON rest_settings,rest_tables,rest_menus,rest_categories,rest_stations,rest_items,
+  rest_modifier_groups,rest_modifier_options,rest_ingredients,rest_recipes,rest_recipe_lines,
+  rest_sessions,rest_assignments,rest_orders,rest_order_lines,rest_order_modifiers,rest_requirements,
+  rest_movements,rest_tickets,rest_deliveries,rest_bills,rest_bill_lines TO :"runtime";
+GRANT UPDATE ON rest_settings,rest_tables,rest_menus,rest_categories,rest_stations,rest_items,
+  rest_modifier_groups,rest_modifier_options,rest_ingredients TO :"runtime";
+GRANT UPDATE (guests,waiter_id,departed_at,closed_at) ON rest_sessions TO :"runtime";
+GRANT UPDATE (ended_at) ON rest_assignments TO :"runtime";
+GRANT UPDATE (submitted_at) ON rest_orders TO :"runtime";
+GRANT UPDATE (status,accepted_at,started_at,ready_at,collected_at,served_at,cancelled_at,reason) ON rest_order_lines TO :"runtime";
+GRANT UPDATE (state) ON rest_requirements TO :"runtime";

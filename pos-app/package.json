@@ -30,6 +30,8 @@
     "api:build": "tsc -p services/core-api/tsconfig.json",
     "api:start": "node services/core-api/dist/services/core-api/main.js",
     "api:spec": "node services/core-api/dist/services/core-api/spec.js",
+    "test:restaurant": "npm run api:build && node tests/isolated.cjs restaurant",
+    "test:restaurant-ui": "npm run api:build && npm run build && node tests/isolated.cjs restaurant-ui",
     "schema:inventory": "npm run api:build && node tests/isolated.cjs inventory",
     "test:evolution": "npm run api:build && node tests/isolated.cjs evolution",
     "test:tenants": "npm run api:build && node tests/isolated.cjs tenants",

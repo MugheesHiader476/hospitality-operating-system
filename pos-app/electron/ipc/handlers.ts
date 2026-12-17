@@ -1,7 +1,7 @@
 import {recorded} from '../../packages/api-client/journal'
 import {app,dialog,ipcMain,type BrowserWindow} from 'electron'
 import {randomUUID} from 'node:crypto'
-import {IPC,managementIPC} from '../../shared/types'
+import {IPC,managementIPC,restaurantIPC} from '../../shared/types'
 import {financial,mutations} from '../../packages/contracts/routes'
 import {Problem,invalid,denied} from '../../packages/contracts/problems'
 import type {Transport} from '../../packages/api-client/client'
@@ -74,8 +74,8 @@ async function dispatch(client:Transport,window:BrowserWindow,op:Channel,args:an
     input={file:selection.filePaths[0]}
   }
   const key=financial.includes(op)?op==='SALES_VOID'?args[3]:op==='DEBTS_RECORD_PAYMENT'?args[2]:args[0]?.operationId:
-    mutations.includes(op)?randomUUID():undefined
-  const response=client.mode==='api' && financial.includes(op)?
+    Object.hasOwn(restaurantIPC,op)&&mutations.includes(op)?args[1]:mutations.includes(op)?randomUUID():undefined
+  const response=client.mode==='api' && (financial.includes(op)||(Object.hasOwn(restaurantIPC,op)&&mutations.includes(op)))?
     await recorded(app.getPath('userData'),client,op,input,key):await client.call(op,input,key)
   if ((op==='REPORTS_EXPORT_PDF'||op==='REPORTS_EXPORT_EXCEL') && 'data' in response) {
     const document=response.data

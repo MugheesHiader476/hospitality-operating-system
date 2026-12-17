@@ -12,7 +12,9 @@ const active=` FROM branch_members m JOIN tenant_members tm USING(tenant_id,user
  WHERE tm.active AND m.active AND b.status='active' AND p.status='active' AND t.status='active'`
 export async function choices(user:number,db:Pick<Db,'all'>={all}){
   return db.all(`SELECT m.tenant_id AS "tenantId",m.branch_id AS "branchId",t.display_name AS business,
-    b.name AS branch,b.zone,CASE WHEN tm.is_owner THEN 'Owner' ELSE m.role_name END AS role
+    b.name AS branch,b.zone,t.profile,
+    (t.profile<>'retail' AND EXISTS(SELECT 1 FROM schema_migrations WHERE version=5)) AS restaurant,
+    CASE WHEN tm.is_owner THEN 'Owner' ELSE m.role_name END AS role
     ${active} AND m.userid=$1 ORDER BY m.branch_id`,[user]) as Promise<AccessScope[]>
 }
 export async function issueScoped(user:User,version:number,device:string,previous?:Context,selection?:{tenantId:number;branchId:number}){

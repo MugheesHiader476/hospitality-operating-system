@@ -39,7 +39,8 @@ for(const op of operations){
     op==='SCOPES'||op==='SCOPE_SWITCH'?'authenticated memberships':
     /^(TENANT|BRANCH|PROPERTY|PROPERTIES|ROLE_SAVE|ACCESS_ROLES|CATALOGUE|CATEGOR)/.test(op)?'active tenant':'active tenant and branch'
   const ownership=permission==='self'?'session owner':permission==='sales.view'?'issuing cashier or sales.all':scope
-  const events=method==='GET'?'none':/^(SALES_|STOCK_|DEBTS_|PRODUCTS_|SETTINGS_|DEVICE_ADD|DEVICE_REVOKE|MEMBERSHIP_SET|ROLE_SAVE|USERS_|AUTH_CHANGE_PASSWORD)/.test(op)?
+  const restaurant=op.startsWith('REST_')
+  const events=restaurant&&method!=='GET'?'scoped restaurant facts and invalidations':method==='GET'?'none':/^(SALES_|STOCK_|DEBTS_|PRODUCTS_|SETTINGS_|DEVICE_ADD|DEVICE_REVOKE|MEMBERSHIP_SET|ROLE_SAVE|USERS_|AUTH_CHANGE_PASSWORD)/.test(op)?
     'scoped transactional facts on state change':'audit only'
   const transaction=op==='RECONCILE'?'lock and seal missing key':keyed?'atomic command and receipt':method==='GET'?'authorized read':
     /BACKUP/.test(op)?'serialized maintenance and records':/EXPORT/.test(op)?'audited export':'transactional identity change'
@@ -48,7 +49,7 @@ for(const op of operations){
   if (op in IPC) registry[op]={channel:IPC[op as keyof typeof IPC],useCase:op,method,path:path||null,permission,access,scope,ownership,events,filter:'projected response schema',
     input,output,transaction,idempotency:keyed?'UUID required':'no automatic write retry',rate:local?'IPC queue only':rate,
     errors:local?'safe IPC failure':denied.description,sensitive,audit,
-    tests:['tests/boundaries.cjs',local?'tests/services.cjs':'tests/desktop-api.cjs',...(local?[]:['tests/network.cjs'])],
+    tests:['tests/boundaries.cjs',restaurant?'tests/restaurant.cjs':local?'tests/services.cjs':'tests/desktop-api.cjs',...(local?[]:['tests/network.cjs'])],
     acceptance:'Validate DTOs, enforce '+permission+', return projected result or safe rejection'}
   if(local) continue
   const security=access==='public'?[]:permission==='bootstrap'?[{provisioning:[]}]:[{session:[]}]
