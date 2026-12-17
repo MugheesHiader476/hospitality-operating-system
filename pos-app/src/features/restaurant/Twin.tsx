@@ -14,8 +14,10 @@ const blank = ():LayoutDocument => ({width:2000, height:1200, unit:'cm', grid:10
 export function liveStatus(t:LiveTable) {
   if (!t.active) return {tone:'unavailable', label:'Out of service', glyph:'■'}
   if (t.occupancy === 'occupied') return {tone:'occupied', label:t.departedAt ? 'Departing' : 'Occupied', glyph:'●'}
+  if (t.blocked) return {tone:'unavailable', label:'Blocked for maintenance', glyph:'■'}
   if (t.readiness === 'dirty') return {tone:'dirty', label:'Needs cleaning', glyph:'▲'}
   if (t.readiness === 'cleaning') return {tone:'cleaning', label:'Cleaning', glyph:'◆'}
+  if (t.claimedNow || (t.next && Date.parse(t.next.start) - Date.now() < 3600000)) return {tone:'reserved', label:'Reserved soon', glyph:'◐'}
   return {tone:'available', label:'Available', glyph:'○'}
 }
 const minutes = (from:string|null) => from ? Math.max(0, Math.round((Date.now() - Date.parse(from)) / 60000)) : 0
@@ -84,8 +86,8 @@ function LiveFloor({twin, floorId, grants, changed}:{twin:RestaurantTwin; floorI
           </g>
         })}
       </svg>
-      <ul className="twin-legend" aria-label="Legend">{[['available','○ Available'],['occupied','● Occupied'],['dirty','▲ Needs cleaning'],['cleaning','◆ Cleaning'],['unavailable','■ Out of service']]
-        .map(([tone, text]) => <li key={tone} data-tone={tone}>{text}</li>)}<li>Reserved: available when reservations are enabled</li></ul>
+      <ul className="twin-legend" aria-label="Legend">{[['available','○ Available'],['occupied','● Occupied'],['dirty','▲ Needs cleaning'],['cleaning','◆ Cleaning'],['reserved','◐ Reserved soon'],['unavailable','■ Out of service']]
+        .map(([tone, text]) => <li key={tone} data-tone={tone}>{text}</li>)}</ul>
     </div>
     <aside className="panel twin-panel" aria-live="polite">
       {commands.error && <p role="alert" className="rest-error">{commands.error}</p>}
@@ -117,6 +119,7 @@ function TableDetail({table, grants, busy, run}:{table:LiveTable; grants:string[
       <div><dt>Ready / served</dt><dd>{table.items.ready} / {table.items.served}</dd></div>
       <div><dt>Unbilled</dt><dd>{table.billing.unbilled}</dd></div>
       <div><dt>Unpaid bills</dt><dd>{table.billing.pending}</dd></div>
+      <div><dt>Next booking</dt><dd>{table.next ? `${clock(table.next.start)} · ${table.next.party} guests (${table.next.code})` : 'None in the next 24 h'}</dd></div>
     </dl>
     <p className="rest-meta">Source: staff-recorded · last change {table.lastChange ? clock(table.lastChange) : 'none today'}. Use the Service floor for orders, bills and seating.</p>
     {!table.active && can(grants,'dining.manage') && <Button disabled={busy} onClick={() => run('REST_TABLE_SERVICE', {id:table.id, active:true, reason:'Returned to service'})}>Return to service</Button>}

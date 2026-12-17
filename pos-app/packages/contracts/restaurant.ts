@@ -89,16 +89,57 @@ const liveTable = z.object({id, name:str, capacity:integer(100), kind:tableKind,
   readiness:z.enum(['ready','dirty','cleaning']), occupancy:z.enum(['occupied','vacant']), sessionId:id.nullable(), guests:z.number().int().nullable(),
   waiterId:id.nullable(), openedAt:str.nullable(), departedAt:str.nullable(),
   items:z.object({draft:z.number(), kitchen:z.number(), ready:z.number(), collected:z.number(), served:z.number()}),
-  billing:z.object({unbilled:z.number(), pending:z.number(), settled:z.number()}), lastChange:str.nullable(), source:z.literal('staff'), verification:z.literal('staff-recorded')})
+  billing:z.object({unbilled:z.number(), pending:z.number(), settled:z.number()}), lastChange:str.nullable(),
+  claimedNow:boolean, next:z.object({code:str, start:str, party:z.number().int(), state:str}).nullable(), blocked:boolean, source:z.literal('staff'), verification:z.literal('staff-recorded')})
 const twin = z.object({asOf:str, floors:floorRow.array(), zones:zoneRow.array(), tables:liveTable.array(),
   layouts:z.object({floorId:id, revision:z.number().int(), draft:layoutDocument.nullable(), published:versionRow.extend({document:layoutDocument}).nullable()}).array(),
   combinations:z.object({id, name:str, capacity:z.number().int(), active:boolean, setupMinutes:z.number().int(), notes:str, tables:id.array()}).array(),
   adjacency:z.object({a:id, b:id}).array()})
 export type RestaurantTwin = z.infer<typeof twin>
+// Phase 7 reservations. Local times are branch wall-clock 'YYYY-MM-DDTHH:mm'; an explicit offset is required only
+// for the repeated hour at a daylight-saving fall-back. All stored instants are UTC timestamptz; intervals are [start,end).
+const localStart = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):[0-5]\d$/)
+const offset = z.string().regex(/^[+-](0\d|1[0-4]):[0-5]\d$/)
+const day = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/)
+const phone = z.string().trim().regex(/^\+?[0-9 ()-]{6,24}$/)
+const email = z.string().trim().max(254).regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)
+const guest = strict({name, phone, email:email.or(z.literal('')).optional()})
+const minutes = z.number().int().min(15).max(600)
+const want = {party:integer(200), accessible:boolean, zoneId:id.nullable().optional(), kind:tableKind.nullable().optional(), minutes:minutes.optional()}
+const manual = strict({tables:id.array().min(1).max(8), reason})
+const reservationState = z.enum(['held','confirmed','arrived','seated','completed','cancelled','expired','no_show'])
+const allocation = z.object({tables:id.array(), names:str.array(), combinationId:id.nullable(), capacity:z.number().int(), score:z.number(), reasons:str.array()})
+const availability = z.object({day:str, timeZone:str, policyRevision:z.number().int(), closed:str.nullable(), considered:z.number().int(),
+  elapsedMs:z.number(), truncated:boolean, slots:z.object({start:str, local:str, options:allocation.array()}).array()})
+const alternative = z.object({start:str, local:str})
+const booked = z.discriminatedUnion('outcome', [
+  z.object({outcome:z.enum(['held','confirmed']), id, code:str, version:z.number().int(), start:str, end:str, expiresAt:str.nullable(), tables:id.array(), names:str.array()}),
+  z.object({outcome:z.literal('unavailable'), reason:str, alternatives:alternative.array(), waitlist:boolean})])
+const reservationRow = z.object({id, code:str, state:reservationState, version:z.number().int(), party:z.number().int(), start:str, end:str, local:str,
+  guestName:str, phone:str, email:str, notes:str, occasion:str, accessible:boolean, zoneId:id.nullable(), kind:str.nullable(), source:str,
+  tables:id.array(), names:str.array(), combinationId:id.nullable(), sessionId:id.nullable(), holdExpiresAt:str.nullable(), late:boolean, overstay:boolean})
+const reservationDetail = reservationRow.extend({history:z.object({from:str.nullable(), to:str, at:str, reason:str, channel:boolean}).array(),
+  decision:z.object({mode:str, chosen:z.unknown(), candidates:z.unknown(), considered:z.number().int(), elapsedMs:z.number(), truncated:boolean}).nullable()})
+const policyFields = {slotMinutes:z.union([z.literal(5),z.literal(10),z.literal(15),z.literal(20),z.literal(30),z.literal(60)]),
+  defaultMinutes:minutes.max(480), largeParty:z.number().int().min(2).max(200), largeMinutes:minutes, bufferMinutes:z.number().int().min(0).max(120),
+  holdMinutes:z.number().int().min(1).max(60), horizonDays:z.number().int().min(1).max(365), noticeMinutes:z.number().int().min(0).max(2880),
+  lateMinutes:z.number().int().min(0).max(240), noShowMinutes:z.number().int().min(5).max(480), protectMinutes:z.number().int().min(0).max(480),
+  offerMinutes:z.number().int().min(1).max(60), maxParty:integer(200), channelParty:integer(200),
+  weights:strict({waste:z.number().int().min(0).max(100), tables:z.number().int().min(0).max(100), setup:z.number().int().min(0).max(100),
+    zone:z.number().int().min(0).max(100), kind:z.number().int().min(0).max(100), scarce:z.number().int().min(0).max(100)})}
+const hoursRow = strict({weekday:z.number().int().min(0).max(6), opens:time, closes:time})
+const calendarRow = z.object({day:str, closed:boolean, opens:str.nullable(), closes:str.nullable(), reason:str})
+const waitRow = z.object({id, party:z.number().int(), guestName:str, phone:str, notes:str, accessible:boolean, zoneId:id.nullable(), state:str,
+  joinedAt:str, waited:z.number().int(), quoteMin:z.number().int(), quoteMax:z.number().int(), offers:z.number().int(), position:z.number().int().nullable(),
+  reservationId:id.nullable(), offerExpiresAt:str.nullable(), tables:str.array(), source:str})
+const guestView = z.object({code:str, state:reservationState, start:str, local:str, party:z.number().int(), name:str})
+export type RestaurantAvailability = z.infer<typeof availability>
+export type RestaurantReservation = z.infer<typeof reservationRow>
+export type RestaurantBooked = z.infer<typeof booked>
 export const restaurantGrants = ['restaurant.view','restaurant.configure','menu.manage','recipe.manage','ingredient.manage',
   'ingredient.adjust','ingredient.waste','dining.manage','dining.clean','order.write','order.cancel',
   'kitchen.work','delivery.confirm','delivery.correct','bill.issue','bill.split','bill.pay','restaurant.report',
-  'layout.edit','layout.publish'] as const
+  'layout.edit','layout.publish','reservation.view','reservation.manage','reservation.configure','reservation.contact','booking.channel'] as const
 
 function route<I extends z.ZodObject, O extends z.ZodType>(method:'POST'|'GET'|'PUT', path:string, permission:typeof restaurantGrants[number], input:I, output:O) {
   return {method,path:'/v1/branches/local/restaurant'+path,permission,input,output:z.object({success:z.literal(true),data:output})}
@@ -159,9 +200,47 @@ export const restaurantRoutes = {
   REST_COMBINATION_SAVE: route('PUT','/combinations','layout.publish',strict({id:optionalId,name,capacity:z.number().int().min(2).max(200),active:boolean,
     setupMinutes:z.number().int().min(0).max(240),notes:comment,tables:id.array().min(2).max(8)}),saved),
   REST_ADJACENCY_SAVE: route('PUT','/adjacency','layout.publish',strict({a:id,b:id,adjacent:boolean}),z.object({a:id,b:id})),
-  REST_TABLE_SERVICE: route('POST','/tables/:id/service','dining.manage',strict({id,active:boolean,reason}),saved)
+  REST_TABLE_SERVICE: route('POST','/tables/:id/service','dining.manage',strict({id,active:boolean,reason}),saved),
+  REST_BOOKING_SETUP: route('GET','/booking','reservation.view',none,z.object({timeZone:str, policy:z.object({revision:z.number().int(),...policyFields}),
+    hours:hoursRow.array(), calendar:calendarRow.array()})),
+  REST_BOOKING_POLICY_SAVE: route('PUT','/booking/policy','reservation.configure',strict({revision:z.number().int().min(1),...policyFields}),z.object({revision:z.number().int()})),
+  REST_HOURS_SAVE: route('PUT','/booking/hours','reservation.configure',strict({hours:hoursRow.array().max(28)}),z.object({count:z.number().int()})),
+  REST_CALENDAR_SAVE: route('PUT','/booking/calendar','reservation.configure',strict({day,closed:boolean,opens:time.nullable(),closes:time.nullable(),reason,remove:boolean}),
+    z.object({day:str})),
+  REST_TABLE_BLOCK: route('POST','/tables/:id/blocks','reservation.configure',strict({id,start:localStart,end:localStart,reason}),saved),
+  REST_AVAILABILITY: route('POST','/availability','reservation.view',strict({day,...want}),availability),
+  REST_RESERVATIONS: route('GET','/reservations','reservation.view',strict({day}),z.object({day:str, reservations:reservationRow.array()})),
+  REST_RESERVATION: route('GET','/reservations/:id','reservation.view',byId,reservationDetail),
+  REST_RESERVATION_BOOK: route('POST','/reservations','reservation.manage',strict({start:localStart,offset:offset.optional(),...want,guest,notes:comment,
+    occasion:text(60),source:z.enum(['staff','phone','walk_in']),hold:boolean,manual:manual.optional()}),booked),
+  REST_RESERVATION_CONFIRM: route('POST','/reservations/:id/confirm','reservation.manage',strict({id,version:z.number().int().min(1)}),saved),
+  REST_RESERVATION_MODIFY: route('PUT','/reservations/:id','reservation.manage',strict({id,version:z.number().int().min(1),start:localStart,offset:offset.optional(),
+    ...want,guest:guest.optional(),notes:comment,occasion:text(60),manual:manual.optional(),reason}),booked),
+  REST_RESERVATION_CANCEL: route('POST','/reservations/:id/cancel','reservation.manage',strict({id,version:z.number().int().min(1),reason}),saved),
+  REST_RESERVATION_ARRIVE: route('POST','/reservations/:id/arrive','reservation.manage',byId,z.object({id,late:boolean,minutesLate:z.number().int()})),
+  REST_RESERVATION_SEAT: route('POST','/reservations/:id/seat','reservation.manage',strict({id,waiterId:id.nullable().optional(),manual:manual.optional()}),
+    z.object({id,sessionId:id})),
+  REST_RESERVATION_NO_SHOW: route('POST','/reservations/:id/no-show','reservation.manage',strict({id,reason}),saved),
+  REST_WAITLIST: route('GET','/waitlist','reservation.view',none,waitRow.array()),
+  REST_WAITLIST_JOIN: route('POST','/waitlist','reservation.manage',strict({party:integer(200),guest:strict({name,phone:phone.or(z.literal(''))}),accessible:boolean,
+    zoneId:id.nullable().optional(),notes:comment}),z.object({id,position:z.number().int(),quoteMin:z.number().int(),quoteMax:z.number().int()})),
+  REST_WAITLIST_OFFER: route('POST','/waitlist/:id/offer','reservation.manage',strict({id,manual:manual.optional(),override:reason.optional()}),booked),
+  REST_WAITLIST_ACCEPT: route('POST','/waitlist/:id/accept','reservation.manage',strict({id,waiterId:id.nullable().optional()}),z.object({id,sessionId:id})),
+  REST_WAITLIST_END: route('POST','/waitlist/:id/end','reservation.manage',strict({id,outcome:z.enum(['declined','cancelled','left']),reason}),saved),
+  REST_GUEST_AVAILABILITY: route('POST','/guest/availability','booking.channel',strict({day,party:integer(200),accessible:boolean}),
+    z.object({day:str, timeZone:str, times:alternative.array()})),
+  REST_GUEST_HOLD: route('POST','/guest/holds','booking.channel',strict({start:localStart,offset:offset.optional(),party:integer(200),accessible:boolean,guest,notes:comment}),
+    z.discriminatedUnion('outcome',[z.object({outcome:z.literal('held'), code:str, reference:str.nullable(), expiresAt:str, start:str, local:str, party:z.number().int()}),
+      z.object({outcome:z.literal('unavailable'), reason:str, alternatives:alternative.array(), waitlist:boolean})])),
+  REST_GUEST_CONFIRM: route('POST','/guest/confirm','booking.channel',strict({reference:z.string().regex(/^[A-Za-z0-9_-]{43}$/)}),guestView),
+  REST_GUEST_LOOKUP: route('POST','/guest/lookup','booking.channel',strict({reference:z.string().regex(/^[A-Za-z0-9_-]{43}$/)}),guestView),
+  REST_GUEST_CANCEL: route('POST','/guest/cancel','booking.channel',strict({reference:z.string().regex(/^[A-Za-z0-9_-]{43}$/)}),guestView),
+  REST_GUEST_WAITLIST: route('POST','/guest/waitlist','booking.channel',strict({party:integer(200),accessible:boolean,guest:strict({name,phone})}),
+    z.object({position:z.number().int(),quoteMin:z.number().int(),quoteMax:z.number().int()}))
 } as const
 export type RestaurantOperation = keyof typeof restaurantRoutes
 export type RestaurantInput<K extends RestaurantOperation> = z.input<typeof restaurantRoutes[K]['input']>
 export const restaurantOperations = Object.keys(restaurantRoutes) as RestaurantOperation[]
-export const restaurantWrites = restaurantOperations.filter(op => restaurantRoutes[op].method !== 'GET' && op!=='REST_BILL_QUOTE')
+// Read-only POST operations: bodies keep search criteria and guest references out of URLs and logs.
+export const restaurantQueries:readonly RestaurantOperation[] = ['REST_BILL_QUOTE','REST_AVAILABILITY','REST_GUEST_AVAILABILITY','REST_GUEST_LOOKUP']
+export const restaurantWrites = restaurantOperations.filter(op => restaurantRoutes[op].method !== 'GET' && !restaurantQueries.includes(op))

@@ -25,6 +25,8 @@ export class Errors implements ExceptionFilter {
     const value=error instanceof Problem?error:
       error?.name==='PublicError'&&error.message==='Please sign in again.'?new Problem(401,'SESSION_EXPIRED','Please sign in again.'):
       error?.code==='23505'?new Problem(409,'CONFLICT','A matching record already exists.'):
+      // Exclusion violation: a physical table already carries an overlapping claim. Permanent for this request, never a retry.
+      error?.code==='23P01'?new Problem(409,'TABLE_TAKEN','That table is already committed for an overlapping time.'):
       ['23503','23514','22P02'].includes(error?.code)?invalid():
       status===404?new Problem(404,'NOT_FOUND','Resource not found.'):
       status===413?new Problem(413,'TOO_LARGE','Request too large.'):

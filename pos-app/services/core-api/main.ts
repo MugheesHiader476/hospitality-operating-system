@@ -4,7 +4,7 @@ import type {NestExpressApplication} from '@nestjs/platform-express'
 import {readFileSync,mkdirSync} from 'node:fs'
 import path from 'node:path'
 import {control,closeDb,getDb,initDb,withTx} from '../../packages/database/database'
-import {verifyTwinSchema} from '../../packages/database/v6'
+import {verifyBookingSchema} from '../../packages/database/v7'
 import {claimAuthority,runMigrations} from '../../packages/database/migrations'
 import {seedDatabase} from '../../packages/database/seeder'
 import {configureRuntime} from '../../packages/infrastructure/runtime'
@@ -42,7 +42,7 @@ export async function start(options:{worker?:boolean;quiet?:boolean}={}) {
   try {
     if(process.env.POS_PREPARED!=='yes') throw Error('Prepare scoped database separately')
     {
-      await withTx(verifyTwinSchema)
+      await withTx(verifyBookingSchema)
       const unsafe=await getDb().query(`SELECT 1 FROM pg_roles r WHERE rolname=current_user AND
         (rolsuper OR rolbypassrls OR rolcreaterole OR pg_has_role(current_user,(SELECT relowner FROM pg_class WHERE oid='products'::regclass),'MEMBER')
         OR has_table_privilege('identity_audit','INSERT') OR has_schema_privilege('public','CREATE'))`)

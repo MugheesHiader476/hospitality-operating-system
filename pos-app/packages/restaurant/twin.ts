@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import type { Db } from '../database/database'
 import type { LayoutDocument, RestaurantInput as Input } from '../contracts/restaurant'
 import { conflict, fact, invalid, missing, type RestaurantContext } from './support'
+import { futureClaims } from './bookings'
 
 type Element = LayoutDocument['elements'][number]
 export type Issue = {element:string|null; code:string; message:string}
@@ -82,6 +83,10 @@ async function publishDocument(tx:Db, ctx:RestaurantContext, floorId:number, doc
     WHERE p.version_id=(SELECT id FROM rest_layout_versions WHERE floor_id=$1 ORDER BY version DESC LIMIT 1) AND NOT p.table_id=ANY($2::int[]) LIMIT 1`,
     [floorId, tableIds])
   if (busy) throw conflict(`${busy.name} has a seated party and cannot be removed from the floor.`)
+  const removed = await tx.all(`SELECT p.table_id AS id FROM rest_layout_tables p
+    WHERE p.version_id=(SELECT id FROM rest_layout_versions WHERE floor_id=$1 ORDER BY version DESC LIMIT 1) AND NOT p.table_id=ANY($2::int[])`, [floorId, tableIds])
+  const booked = removed.length ? await futureClaims(tx, removed.map(r => r.id)) : []
+  if (booked.length) throw conflict(`Upcoming reservations use tables this layout removes (${booked.map(r => r.code).join(', ')}). Move them first.`)
   const row = await tx.get(`INSERT INTO rest_layout_versions(layout_id,floor_id,version,document,digest,restored_from,published_by)
     SELECT $1,$2,coalesce(max(version),0)+1,$3,$4,$5,$6 FROM rest_layout_versions WHERE layout_id=$1 RETURNING id,version`,
     [layout.id, floorId, JSON.stringify(doc), digest(doc), restoredFrom, ctx.actor.userId])
@@ -164,6 +169,10 @@ export const twinWriters = {
     return {a, b}
   },
   async REST_TABLE_SERVICE(tx:Db, p:Input<'REST_TABLE_SERVICE'>, ctx:RestaurantContext) {
+    if (!p.active) {
+      const booked = await futureClaims(tx, [p.id])
+      if (booked.length) throw conflict(`Upcoming reservations use this table (${booked.map(r => r.code).join(', ')}). Move them or add a maintenance block instead.`)
+    }
     const row = await tx.get(`UPDATE rest_tables t SET active=$2 WHERE id=$1 AND active<>$2
       AND ($2 OR NOT EXISTS(SELECT 1 FROM rest_assignments WHERE table_id=t.id AND ended_at IS NULL)) RETURNING id`, [p.id, p.active])
     if (!row) {
@@ -199,7 +208,14 @@ export async function twinState(tx:Db, ctx:RestaurantContext) {
       s.waiter_id AS "waiterId",s.opened_at AS "openedAt",s.departed_at AS "departedAt",
       jsonb_build_object('draft',coalesce(q.draft,0),'kitchen',coalesce(q.kitchen,0),'ready',coalesce(q.ready,0),'collected',coalesce(q.collected,0),'served',coalesce(q.served,0)) AS items,
       jsonb_build_object('unbilled',coalesce(q.unbilled,0),'pending',coalesce(b.pending,0),'settled',coalesce(b.settled,0)) AS billing,
-      greatest(a.began_at,q.changed) AS "lastChange",'staff' AS source,'staff-recorded' AS verification
+      greatest(a.began_at,q.changed) AS "lastChange",'staff' AS source,'staff-recorded' AS verification,
+      EXISTS(SELECT 1 FROM rest_claims c LEFT JOIN rest_reservations r ON r.id=c.reservation_id WHERE c.table_id=t.id AND c.active AND c.kind='booking'
+        AND c.during @> now() AND (r.state<>'held' OR r.hold_expires_at>now())) AS "claimedNow",
+      EXISTS(SELECT 1 FROM rest_claims c WHERE c.table_id=t.id AND c.active AND c.kind='block' AND c.during @> now()) AS blocked,
+      (SELECT jsonb_build_object('code',r.code,'start',to_char(r.starts_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"'),'party',r.party,'state',r.state)
+        FROM rest_claims c JOIN rest_reservations r ON r.id=c.reservation_id WHERE c.table_id=t.id AND c.active AND r.state IN ('held','confirmed','arrived')
+          AND (r.state<>'held' OR r.hold_expires_at>now()) AND r.starts_at>now()-interval '2 hours' AND r.starts_at<now()+interval '24 hours'
+        ORDER BY r.starts_at LIMIT 1) AS next
     FROM rest_tables t
     LEFT JOIN rest_assignments a ON a.table_id=t.id AND a.ended_at IS NULL
     LEFT JOIN rest_sessions s ON s.id=a.session_id

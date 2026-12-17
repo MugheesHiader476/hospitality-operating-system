@@ -2,6 +2,7 @@ import type { Db } from '../database/database'
 import type { RestaurantInput as Input } from '../contracts/restaurant'
 import { conflict, fact, invalid, missing, save, type RestaurantContext } from './support'
 import { saveTableDetails } from './twin'
+import { completeSeated, futureClaims, guardWalkIn, moveSeated } from './bookings'
 
 export async function configuration(tx:Db) {
   return await tx.get('SELECT modes,hours FROM rest_settings') ?? {modes:['dine-in','takeaway'],hours:''}
@@ -47,6 +48,10 @@ export async function saveTable(tx:Db,ctx:RestaurantContext,p:Input<'REST_TABLE_
   if (p.id && await tx.get(`SELECT 1 FROM rest_assignments a JOIN rest_sessions s ON s.id=a.session_id
     WHERE a.table_id=$1 AND a.ended_at IS NULL AND ($2=false OR $3<s.guests)`,[p.id,p.active,p.capacity]))
     throw conflict('The active party needs this table and its current capacity.')
+  if (p.id) {
+    const affected = await futureClaims(tx,[p.id],p.active?p.capacity:undefined)
+    if (affected.length) throw conflict(`Upcoming reservations need this table (${affected.map(r=>r.code).join(', ')}). Move them first.`)
+  }
   const id=await save(tx,'rest_tables',p.id,[p.name,p.capacity,p.active])
   await saveTableDetails(tx,id,p)
   await fact(tx,ctx,'restaurant.table_saved',id)
@@ -62,6 +67,9 @@ async function assignTable(tx:Db,ctx:RestaurantContext,id:number,tableId:number,
   if (previous?.table_id!==tableId) {
     if (await tx.get('SELECT 1 FROM rest_assignments WHERE table_id=$1 AND ended_at IS NULL',[tableId]))
       throw conflict('This table already has a party.')
+    // Reservations, holds and maintenance blocks protect the table for the near-term horizon.
+    const reservation=await guardWalkIn(tx,tableId,id)
+    if (reservation) await moveSeated(tx,ctx,reservation,tableId)
     if (previous) {
       await tx.run('UPDATE rest_assignments SET ended_at=now() WHERE id=$1',[previous.id])
       await tx.run("UPDATE rest_tables SET readiness='dirty' WHERE id=$1",[previous.table_id])
@@ -110,6 +118,7 @@ export const diningWriters = {
       await fact(tx,ctx,'restaurant.table_vacated',table.table_id)
     }
     await fact(tx,ctx,'restaurant.session_departed',id)
+    await completeSeated(tx,ctx,id)
     return {id}
   },
   async REST_SESSION_CLOSE(tx:Db,{id}:Input<'REST_SESSION_CLOSE'>,ctx:RestaurantContext) {

@@ -22,3 +22,15 @@ GRANT UPDATE ON rest_floors,rest_zones,rest_combinations TO :"runtime";
 GRANT UPDATE (revision,document,updated_by,updated_at) ON rest_layouts TO :"runtime";
 GRANT DELETE ON rest_combination_tables,rest_adjacency TO :"runtime";
 GRANT UPDATE (kind,accessible,zone_id,notes) ON rest_tables TO :"runtime";
+-- Migration 007 reservations. History and allocation decisions are append-only; claims are never deleted,
+-- only deactivated or shortened, so the exclusion constraint remains the single source of table protection.
+GRANT SELECT, INSERT ON rest_booking_policy,rest_hours,rest_calendar,rest_reservations,rest_claims,
+  rest_reservation_history,rest_allocation_decisions,rest_waitlist,rest_waitlist_history TO :"runtime";
+GRANT UPDATE ON rest_booking_policy TO :"runtime";
+GRANT DELETE ON rest_hours,rest_calendar TO :"runtime";
+GRANT UPDATE (closed,opens,closes,reason) ON rest_calendar TO :"runtime";
+GRANT UPDATE (state,version,party,starts_at,ends_at,buffer_minutes,guest_name,contact_phone,contact_email,notes,occasion,accessible,
+  zone_id,table_kind,combination_id,tables,session_id,hold_expires_at,policy_revision,confirmed_at,arrived_at,seated_at,completed_at,
+  cancelled_at,no_show_at,reason) ON rest_reservations TO :"runtime";
+GRANT UPDATE (active,during) ON rest_claims TO :"runtime";
+GRANT UPDATE (state,reservation_id,offers,seated_at,ended_at,quote_min,quote_max) ON rest_waitlist TO :"runtime";

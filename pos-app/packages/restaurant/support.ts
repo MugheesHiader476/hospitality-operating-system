@@ -61,11 +61,15 @@ export const restaurantEventTypes = [
   'restaurant.kitchen_preparing','restaurant.kitchen_ready','restaurant.item_collected','restaurant.item_served',
   'restaurant.delivery_corrected','restaurant.bill_issued','restaurant.bill_split','restaurant.payment_recorded','restaurant.bill_settled',
   'restaurant.floor_saved','restaurant.zone_saved','restaurant.layout_drafted','restaurant.layout_published','restaurant.layout_restored',
-  'restaurant.combination_saved','restaurant.adjacency_saved','restaurant.table_unavailable','restaurant.table_returned'
+  'restaurant.combination_saved','restaurant.adjacency_saved','restaurant.table_unavailable','restaurant.table_returned',
+  'restaurant.booking_configured','restaurant.table_blocked','restaurant.reservation_held','restaurant.reservation_confirmed',
+  'restaurant.reservation_modified','restaurant.reservation_cancelled','restaurant.reservation_expired','restaurant.reservation_arrived',
+  'restaurant.reservation_seated','restaurant.reservation_completed','restaurant.reservation_noshow','restaurant.waitlist_joined',
+  'restaurant.waitlist_offered','restaurant.waitlist_accepted','restaurant.waitlist_declined','restaurant.waitlist_ended'
 ] as const
 export type RestaurantEvent = typeof restaurantEventTypes[number]
 
-export async function fact(tx: Db, ctx: RestaurantContext, event: RestaurantEvent, id: number, reason = '') {
+export async function fact(tx: Db, ctx: RestaurantContext, event: RestaurantEvent, id: number, reason = '', provenance: 'staff'|'guest' = 'staff') {
   const aggregate = event.split('.')[1].split('_')[0]
   const actor = ctx.actor.userId
   await auditService.log(event, aggregate, reason || event, actor, String(id), tx)
@@ -73,7 +77,7 @@ export async function fact(tx: Db, ctx: RestaurantContext, event: RestaurantEven
   if (!head) throw Error('Restaurant sequence unavailable')
   await tx.run(`INSERT INTO pos_outbox(seq,kind,entity,entity_id,actor,correlation,origin,payload)
     VALUES($1,$2,$3,$4,$5,$6,'api',$7)`,
-  [head.head,event,aggregate,String(id),actor,ctx.correlation,JSON.stringify({zone:ctx.zone??'UTC',provenance:'staff'})])
+  [head.head,event,aggregate,String(id),actor,ctx.correlation,JSON.stringify({zone:ctx.zone??'UTC',provenance})])
 }
 
 export function restaurantTransaction<T>(op: RestaurantOperation, input: object, ctx: RestaurantContext, action: (tx: Db) => Promise<T>) {
@@ -96,8 +100,10 @@ export function restaurantTransaction<T>(op: RestaurantOperation, input: object,
     const result = await action(tx)
     const validated = restaurantRoutes[op].output.safeParse({success:true,data:result})
     if (!validated.success) throw Error('Invalid restaurant response')
+    // A guest booking reference is shown once and stored only as a hash. A replay returns the hold without it.
+    const stored = op === 'REST_GUEST_HOLD' && (result as {reference?:string|null}).reference ? {...result, reference:null} : result
     await tx.run('INSERT INTO command_receipts(operation_id,actor,kind,digest,outcome) VALUES($1,$2,$3,$4,$5)',
-      [key,ctx.actor.userId,op,digest,JSON.stringify(result)])
+      [key,ctx.actor.userId,op,digest,JSON.stringify(stored)])
     return result
   })
 }

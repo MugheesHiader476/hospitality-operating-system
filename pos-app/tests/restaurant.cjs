@@ -36,11 +36,11 @@ const write=(who,route,body={},status=200,key,method='POST')=>request(who,method
 const put=(who,route,body,status=200,key)=>write(who,route,body,status,key,'PUT')
 const id=async promise=>(await promise).id
 
-async function provision(code) {
+async function provision(code,zone='Asia/Karachi') {
   const password=randomUUID()
   const username='owner'+code.toLowerCase()
   const created=await request(null,'POST','/v1/tenants',{code,profile:'restaurant',displayName:'Training '+code,legalName:'Fixture '+code,
-    locale:'en-PK',zone:'Asia/Karachi',contact:'',config:{},owner:{username,fullName:'Training Owner '+code,plainPassword:password}},201)
+    locale:'en-PK',zone,contact:'',config:{},owner:{username,fullName:'Training Owner '+code,plainPassword:password}},201)
   const logged=await request(null,'POST','/v1/sessions',{username,password},201)
   assert.equal(logged.user.activeScope.restaurant,true)
   return {...created.data,token:logged.token,username,password}
@@ -418,13 +418,16 @@ async function reconcileRestore() {
   await restored.connect()
   try {
     const {rows}=await owner.query("SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename")
-    assert.equal(rows.length,60)
+    assert.equal(rows.length,69)
     for (const {tablename} of rows) {
       assert.match(tablename,/^[a-z_]+$/)
       const sql=`SELECT count(*) AS count,md5(coalesce(string_agg(j,chr(10) ORDER BY j),'')) AS hash FROM (SELECT row_to_json(t)::text j FROM ${tablename} t) records`
       assert.deepEqual((await restored.query(sql)).rows,(await owner.query(sql)).rows,tablename)
     }
-    assert.equal(Number((await owner.query("SELECT count(*) FROM pg_class WHERE relrowsecurity AND relnamespace='public'::regnamespace")).rows[0].count),49)
+    assert.equal(Number((await owner.query("SELECT count(*) FROM pg_class WHERE relrowsecurity AND relnamespace='public'::regnamespace")).rows[0].count),58)
+    // The booking exclusion constraint and its extension must survive an ownerless restore.
+    assert.deepEqual((await restored.query("SELECT count(*)::int AS n FROM pg_constraint WHERE conrelid='rest_claims'::regclass AND contype='x'")).rows,[{n:1}])
+    assert.deepEqual((await restored.query("SELECT count(*)::int AS n FROM pg_extension WHERE extname='btree_gist'")).rows,[{n:1}])
     console.log('PASS isolated restore of all '+rows.length+' relations with independent row fingerprints')
   } finally {await restored.end()}
 }
@@ -450,6 +453,8 @@ async function run() {
   } else {
     await exercise(primary,other,fixture)
     await exerciseTwin(primary,other)
+    await require('./bookings.cjs')({request,read,write,put,id,provision,member,owner,step,restaurant,base,other,
+      server:()=>server,restart:async()=>{await server.close();server=await load('services/core-api/main').start({quiet:true})}})
     await server.close()
     server=undefined
     await reconcileRestore()

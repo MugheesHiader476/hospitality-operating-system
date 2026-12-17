@@ -7,7 +7,7 @@ import { currency } from '../../pages/management/shared'
 export const cash = (value:number) => currency.format(value)
 export const clock = (value:string) => new Date(value).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})
 
-async function call<T>(op:RestaurantOperation, params:Record<string,unknown> = {}, key?:string) {
+export async function call<T>(op:RestaurantOperation, params:Record<string,unknown> = {}, key?:string) {
   const result=await window.api?.workspace(op,params,key)
   if (!result?.success) throw Error(result?.message || 'Restaurant service is unavailable.')
   return result.data as T
@@ -28,6 +28,20 @@ export function useResource<T>(op:RestaurantOperation, revision:number, id?:numb
     return ()=>{active=false}
   },[op,id,revision])
   return {data:loadedId===id?data:undefined,error:loadedId===id?error:''}
+}
+
+// Read with arbitrary parameters (null skips the request). Results are dropped if parameters change mid-flight.
+export function useQuery<T>(op:RestaurantOperation, revision:number, params:Record<string,unknown>|null) {
+  const [state,setState]=useState<{key:string;data?:T;error:string}>({key:'',error:''})
+  const key=params===null?'':JSON.stringify(params)
+  useEffect(()=>{
+    if(params===null)return
+    let active=true
+    call<T>(op,params).then(data=>{if(active)setState({key,data,error:''})},cause=>{if(active)setState({key,error:(cause as Error).message})})
+    return ()=>{active=false}
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[op,key,revision])
+  return {data:state.key===key?state.data:undefined,error:state.key===key?state.error:''}
 }
 
 export type Commands = {
