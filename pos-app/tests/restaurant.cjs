@@ -192,6 +192,52 @@ async function exercise(primary,other,fixture) {
     await write(waiter,'/sessions/'+takeaway+'/departure')
     await write(waiter,'/sessions/'+takeaway+'/close')
     assert.equal((await read(token,'/report')).takeaway,115.57)
+    step('contention scenarios')
+    const race=calls=>Promise.all(calls.map(([who,route,body])=>fetch(server.base+restaurant+route,{method:'POST',
+      headers:{'Content-Type':'application/json',Authorization:'Bearer '+who,'Idempotency-Key':randomUUID()},
+      body:JSON.stringify(body),signal:AbortSignal.timeout(15000)}).then(async r=>({status:r.status,body:await r.json()}))))
+    // Scarce ingredients: two submissions that each fit alone but not together.
+    const current={...fixture,revision:(await read(token,'/menus')).items.find(x=>x.id===fixture.item).revision}
+    const perUnit=115.1
+    const available=(await stock()).onHand-(await stock()).reserved
+    const units=Math.floor(available/perUnit/2)+1
+    assert.ok(units*perUnit<=available && 2*units*perUnit>available)
+    const scarce=[]
+    for(const _ of [0,1]){
+      const visit=await id(write(waiter,'/sessions',{mode:'takeaway',guests:1}))
+      scarce.push({visit,order:await id(write(waiter,'/orders',{sessionId:visit,lines:[requestLine(current,units)]}))})
+    }
+    const submits=await race(scarce.map(x=>[waiter,'/orders/'+x.order+'/submit',{}]))
+    assert.deepEqual(submits.map(r=>r.status).sort(),[200,409])
+    assert.equal(submits.find(r=>r.status===409).body.code,'INSUFFICIENT_STOCK')
+    assert.equal((await stock()).reserved,Math.round(units*perUnit*1e6)/1e6)
+    const winner=scarce[submits.findIndex(r=>r.status===200)]
+    for(const line of (await read(waiter,'/sessions/'+winner.visit+'/orders'))[0].lines)
+      await write(waiter,'/order-items/'+line.id+'/cancel',{reason:'Contention cleanup'})
+    assert.equal((await stock()).reserved,0)
+    // Concurrent bill creation over the same served line.
+    const contested=await id(write(waiter,'/orders',{sessionId:scarce[0].visit,lines:[requestLine(current)]}))
+    await write(waiter,'/orders/'+contested+'/submit')
+    const contestedLine=(await read(kitchen,'/kitchen')).find(k=>k.orderId===contested).lines[0].id
+    await fulfill(contestedLine)
+    const issues=await race([0,1].map(()=>[cashier,'/sessions/'+scarce[0].visit+'/bills',{}]))
+    assert.deepEqual(issues.map(r=>r.status).sort(),[200,409])
+    // Departure versus a new order for the same party: exactly one wins.
+    const versus=await race([[waiter,'/sessions/'+scarce[1].visit+'/departure',{}],[waiter,'/orders',{sessionId:scarce[1].visit,lines:[requestLine(current)]}]])
+    assert.equal(versus.filter(r=>r.status===200).length,1)
+    // Table transfer versus a new party seating at the same table.
+    const terrace=await id(put(token,'/tables',{name:'Terrace',capacity:4,active:true}))
+    const seated=await id(write(waiter,'/sessions',{mode:'dine-in',guests:2,tableId:table}))
+    const moves=await race([[waiter,'/sessions/'+seated+'/seating',{id:seated,tableId:terrace,guests:2,reason:'Guest preference'}],
+      [waiter,'/sessions',{mode:'dine-in',guests:2,tableId:terrace}]])
+    assert.equal(moves.filter(r=>r.status===200).length,1)
+    const doubled=(await owner.query(`SELECT count(*)::int AS n FROM (SELECT table_id FROM rest_assignments WHERE ended_at IS NULL
+      GROUP BY tenant_id,branch_id,table_id HAVING count(*)>1) x`)).rows[0].n
+    assert.equal(doubled,0)
+    const stockCheck=(await owner.query(`SELECT count(*)::int AS n FROM rest_ingredients i WHERE i.reserved<>coalesce((SELECT sum(r.amount)
+      FROM rest_requirements r WHERE r.ingredient_id=i.id AND r.tenant_id=i.tenant_id AND r.branch_id=i.branch_id AND r.state='reserved'),0)`)).rows[0].n
+    assert.equal(stockCheck,0)
+    console.log('PASS concurrent scarce-stock submission, bill creation, departure versus order and transfer versus seating')
     for(let tries=0;tries<90 && !events.some(e=>e.topic==='restaurant');tries++)await new Promise(r=>setTimeout(r,100))
     assert.ok(events.some(e=>e.topic==='restaurant'))
     assert.ok(events.every(e=>e.branchId===primary.branchId && e.tenantId===primary.tenantId && !e.payload && !e.entityId))

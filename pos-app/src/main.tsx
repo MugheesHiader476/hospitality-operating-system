@@ -5,6 +5,7 @@ import './index.css'
 import './design/foundation.css'
 import './design/shell.css'
 import './design/management.css'
+import './design/restaurant.css'
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

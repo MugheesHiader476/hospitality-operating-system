@@ -5,7 +5,10 @@ import {Overview} from '../features/Overview'
 import {Catalogue} from '../features/Catalogue'
 import {Administration} from '../features/Administration'
 import {NoticeBar} from './management/shared'
-import {LayoutDashboard, Building2, Fingerprint, Boxes, Laptop, ScrollText, ArrowRight} from 'lucide-react'
+import {LayoutDashboard, Building2, Fingerprint, Boxes, Laptop, ScrollText, ArrowRight, UtensilsCrossed, ChefHat, BookOpen, Wheat, Store} from 'lucide-react'
+import {ServiceFloor} from '../features/restaurant/Service'
+import {KitchenDisplay} from '../features/restaurant/Kitchen'
+import {MenuManager, IngredientStock, RestaurantSetup} from '../features/restaurant/Catalog'
 import { BillView, currency } from './Receipt'
 import { printReceipt } from './printReceipt'
 import { cents, rate, totals } from '../../shared/money'
@@ -113,6 +116,11 @@ const defaultStoreSettings: StoreSettings = {
 
 const navItems = [
   { id:'overview',icon:LayoutDashboard,label:'Overview',adminOnly:true },
+  { id:'service',icon:UtensilsCrossed,label:'Service floor',adminOnly:true },
+  { id:'kitchen',icon:ChefHat,label:'Kitchen',adminOnly:true },
+  { id:'menu',icon:BookOpen,label:'Menu',adminOnly:true },
+  { id:'ingredients',icon:Wheat,label:'Ingredients',adminOnly:true },
+  { id:'restaurant',icon:Store,label:'Restaurant',adminOnly:true },
   { id: 'checkout', icon: ShoppingCart, label: 'Checkout', adminOnly: false },
   { id: 'products', icon: Package, label: 'Products', adminOnly: true },
   { id: 'stock', icon: Boxes, label: 'Stock', adminOnly: true },
@@ -278,8 +286,17 @@ function Terminal({initial,onSwitch,expired}:{initial:User|null;onSwitch:(user:U
   const isAdmin = user?.roleName === 'Admin'
   const accessibleNavItems = useMemo(()=>{
     const permission:Record<ScreenId,string>={overview:'reports.view',business:'branch.manage',access:'membership.manage',devices:'device.manage',audit:'audit.view',checkout:'sales.create',account:'self',products:'products.edit',
-      stock:'stock.view',backups:'backup.manage',debts:'accounts.view',reports:'reports.view',users:'users.manage',settings:'settings.manage'}
+      stock:'stock.view',backups:'backup.manage',debts:'accounts.view',reports:'reports.view',users:'users.manage',settings:'settings.manage',
+      service:'restaurant.view',kitchen:'kitchen.work',menu:'menu.manage',ingredients:'ingredient.manage',restaurant:'restaurant.view'}
+    // Restaurant workspaces exist only for restaurant-profile branches; retail installations keep their original navigation.
+    const restaurantScreens=['service','kitchen','menu','ingredients','restaurant']
     return navItems.filter(item=>{
+      if(restaurantScreens.includes(item.id)){
+        if(!user?.activeScope?.restaurant||!user.permissions)return false
+        if(item.id==='menu')return ['menu.manage','recipe.manage'].some(g=>user.permissions!.includes(g))
+        if(item.id==='restaurant')return ['restaurant.report','restaurant.configure'].some(g=>user.permissions!.includes(g))
+        return user.permissions.includes(permission[item.id])
+      }
       if(['business','access','devices'].includes(item.id)&&!user?.activeScope)return false
       return user?.permissions?user.permissions.includes(permission[item.id]):!item.adminOnly||isAdmin
     })
@@ -894,6 +911,11 @@ function Terminal({initial,onSwitch,expired}:{initial:User|null;onSwitch:(user:U
         {visible('overview')&&activeScreen==='overview'&&<Overview data={dashboard} loading={loading}/>}
         {['business','devices','audit','access'].includes(activeScreen)&&visible(activeScreen)&&<Administration key={activeScreen} page={activeScreen} user={user} changed={async()=>{dirty.current=false;const response=await window.api?.workspace('SCOPES');if(response?.success)choose(response.data as User['scopes'])}}/>}
         {activeScreen === 'account' && <AccountScreen user={user} />}
+        {visible('service')&&activeScreen==='service'&&<ServiceFloor scope={user.activeScope} grants={user.permissions??[]}/>}
+        {visible('kitchen')&&activeScreen==='kitchen'&&<KitchenDisplay scope={user.activeScope}/>}
+        {visible('menu')&&activeScreen==='menu'&&<MenuManager scope={user.activeScope} grants={user.permissions??[]}/>}
+        {visible('ingredients')&&activeScreen==='ingredients'&&<IngredientStock scope={user.activeScope} grants={user.permissions??[]}/>}
+        {visible('restaurant')&&activeScreen==='restaurant'&&<RestaurantSetup scope={user.activeScope} grants={user.permissions??[]}/>}
         {visible('products') && activeScreen === 'products' && <ProductsScreen createAllowed={allowed('products.create')} categoriesAllowed={!!user.activeScope&&allowed('catalogue.manage')} userId={user.userId} />}
         {visible('stock') && activeScreen === 'stock' && <StockScreen adjustAllowed={allowed('stock.adjust')} editAllowed={allowed('products.edit')} snapshots={allowed('backup.manage')} userId={user.userId} />}
         {visible('debts') && activeScreen === 'debts' && <DebtsScreen repay={allowed('accounts.repay')} />}
