@@ -1,4 +1,5 @@
 require('./guard.cjs')()
+const step=label=>console.log('STEP '+new Date().toISOString().slice(11,23)+' '+label)
 const assert=require('node:assert/strict')
 const {randomUUID}=require('node:crypto')
 const {execFileSync,spawn}=require('node:child_process')
@@ -19,7 +20,7 @@ async function request(token,method,route,body,status=200,key=randomUUID()) {
   const headers={'Content-Type':'application/json','Idempotency-Key':key}
   if(token)headers.Authorization='Bearer '+token
   else headers['X-Provisioning']=provisioning
-  const response=await fetch(server.base+route,{method,headers,body:body===undefined?undefined:JSON.stringify(body)})
+  const response=await fetch(server.base+route,{method,headers,body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(15000)})
   const result=await response.json()
   assert.equal(response.status,status,method+' '+route+' '+JSON.stringify(result))
   return {data:result.data,token:response.headers.get('x-session-token'),user:result.user}
@@ -89,10 +90,11 @@ async function exercise(primary,other,fixture) {
     const {table,ingredient}=fixture
     const [a,b]=await Promise.all([0,1].map(()=>fetch(server.base+restaurant+'/sessions',{
       method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+waiter,'Idempotency-Key':randomUUID()},
-      body:JSON.stringify({mode:'dine-in',guests:4,tableId:table})
+      body:JSON.stringify({mode:'dine-in',guests:4,tableId:table}),signal:AbortSignal.timeout(15000)
     })))
     assert.deepEqual([a.status,b.status].sort(),[200,409])
     const session=(await (a.ok?a:b).json()).data.id
+    step('concurrent seating resolved')
     await request(other.token,'GET',restaurant+'/sessions/'+session+'/orders',undefined,404)
     await write(waiter,'/orders',{sessionId:session,lines:[{...requestLine(fixture),options:[]}]},422)
     await write(waiter,'/orders',{sessionId:session,lines:[{...requestLine(fixture),price:1}]},422)
@@ -105,6 +107,7 @@ async function exercise(primary,other,fixture) {
     const submitted=await Promise.all([1,2].map(()=>write(waiter,'/orders/'+order+'/submit',{},200,submitKey)))
     assert.equal(submitted[0].id,submitted[1].id)
     const tickets=await read(kitchen,'/kitchen')
+    step('duplicate submission checked')
     assert.equal(tickets.length,1)
     assert.equal(tickets[0].lines.length,2)
     assert.equal(tickets[0].lines[0].options[0].name,'Crust')
@@ -119,6 +122,7 @@ async function exercise(primary,other,fixture) {
       await delivery(line,'collected');await delivery(line,'served')
     }
     await fulfill(first)
+    step('first line fulfilled')
     assert.equal((await stock()).onHand,724.816666)
     assert.equal((await stock()).reserved,275.183334)
     assert.equal((await read(waiter,'/sessions/'+session+'/orders'))[0].lines[0].status,'served')
@@ -138,6 +142,7 @@ async function exercise(primary,other,fixture) {
     const draft=(await read(waiter,'/sessions/'+session+'/orders')).find(o=>o.id===tooMuch)
     await write(waiter,'/order-items/'+draft.lines[0].id+'/cancel',{reason:'Shortage'})
     await request(token,'PUT',base+'policies/store',{...(await request(token,'GET',base+'policies/store')).data,TaxPercent:'10',ShopAddress:'Training address',ShopPhone:'0000000'})
+    step('split billing')
     const firstBill=await id(write(cashier,'/sessions/'+session+'/bills',{lines:[first]}))
     const secondBill=await id(write(cashier,'/sessions/'+session+'/bills',{}))
     await write(cashier,'/sessions/'+session+'/bills',{lines:[first]},409)
@@ -150,14 +155,21 @@ async function exercise(primary,other,fixture) {
     assert.deepEqual(await write(cashier,'/bills/'+firstBill+'/payments',{tender:50,expectedDue:115.57},200,paymentKey),partial)
     const finish=await write(cashier,'/bills/'+firstBill+'/payments',{tender:70,expectedDue:65.57})
     assert.deepEqual([finish.due,finish.paid,finish.change,finish.payments.length],[0,115.57,4.43,2])
+    step('concurrent settlement')
     const concurrent=await Promise.all([0,1].map(()=>fetch(server.base+restaurant+'/bills/'+secondBill+'/payments',{
       method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+cashier,'Idempotency-Key':randomUUID()},
-      body:JSON.stringify({tender:115.57,expectedDue:115.57})
+      body:JSON.stringify({tender:115.57,expectedDue:115.57}),signal:AbortSignal.timeout(15000)
     })))
     assert.deepEqual(concurrent.map(r=>r.status).sort(),[200,409])
     const settled=await read(token,'/report')
     assert.equal(settled.dineIn,231.14)
     assert.equal(settled.collected,231.14)
+    const ledger=(await owner.query(`SELECT
+      (SELECT count(*) FROM sales WHERE NOT isvoided AND paymentstatus='Pending' AND paidamount-changeamount>=nettotal)::int AS overpaid,
+      (SELECT count(*) FROM sales s WHERE paymentstatus='Completed' AND paidamount-changeamount<>nettotal)::int AS unbalanced,
+      (SELECT count(*) FROM sales s WHERE (SELECT coalesce(sum(amount),0) FROM payments p WHERE p.saleid=s.saleid)<>s.paidamount-s.changeamount)::int AS unmatched,
+      (SELECT count(*) FROM rest_bill_lines GROUP BY line_id HAVING count(*)>1 LIMIT 1)::int AS doubled`)).rows[0]
+    assert.deepEqual(ledger,{overpaid:0,unbalanced:0,unmatched:0,doubled:null})
     assert.equal((await read(waiter,'/room')).tables[0].sessionId,session)
     await write(waiter,'/sessions/'+session+'/departure')
     await write(token,'/tables/'+table+'/cleaning',{stage:'cleaning'})
@@ -167,6 +179,7 @@ async function exercise(primary,other,fixture) {
     assert.equal((await read(waiter,'/room')).tables[0].readiness,'ready')
     console.log('PASS concurrent seating, dine-in, stock reservation and consumption, staged service, split bills and idempotent cash')
     await write(token,'/ingredient-movements',{id:ingredient,kind:'receipt',unit:'stock',amount:1000,reason:'Replenishment'})
+    step('takeaway lifecycle')
     const takeaway=await id(write(waiter,'/sessions',{mode:'takeaway',guests:1}))
     const old=await id(write(waiter,'/orders',{sessionId:takeaway,lines:[requestLine(fixture)]}))
     await write(waiter,'/orders/'+old+'/submit')
@@ -192,6 +205,7 @@ async function reconcileRestore() {
   const archive=path.join(testEnv.POS_PG_HOST,'restaurant.dump')
   const dumpEnv={...process.env,PGPASSWORD:connection.password}
   const target={...connection,host:connection.host+'/recovery',database:testEnv.POS_RECOVERY_DB}
+  step('backup and isolated restore')
   execFileSync(bin+'/pg_dump',['-h',connection.host,'-U',connection.user,'-d',connection.database,'-Fc','-f',archive],{env:dumpEnv,timeout:20000,stdio:'pipe'})
   execFileSync(bin+'/pg_restore',['--no-owner','--no-privileges','--exit-on-error','-h',target.host,'-U',target.user,'-d',target.database,archive],
     {env:dumpEnv,timeout:20000,stdio:'pipe'})

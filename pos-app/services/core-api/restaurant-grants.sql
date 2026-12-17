@@ -12,3 +12,6 @@ GRANT UPDATE (ended_at) ON rest_assignments TO :"runtime";
 GRANT UPDATE (submitted_at) ON rest_orders TO :"runtime";
 GRANT UPDATE (status,accepted_at,started_at,ready_at,collected_at,served_at,cancelled_at,reason) ON rest_order_lines TO :"runtime";
 GRANT UPDATE (state) ON rest_requirements TO :"runtime";
+-- Restaurant bills accept several cash tenders; the settling tender records change on the sale.
+-- Column-level only: never grant table-level UPDATE on the sales ledger.
+GRANT UPDATE (changeamount) ON sales TO :"runtime";
