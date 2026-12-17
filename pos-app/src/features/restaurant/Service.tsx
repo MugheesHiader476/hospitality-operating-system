@@ -279,7 +279,7 @@ function Bills({session, bills, error, lines, grants, commands}:{session:Session
         {can(grants,'bill.split') && <label className="rest-check"><input type="checkbox" checked={split.includes(l.id)}
           onChange={e => setSplit(s => e.target.checked ? [...s, l.id] : s.filter(id => id !== l.id))}/><span className="sr-only">Include {l.name}</span></label>}
         <div><strong>{l.name}</strong>{l.options.length > 0 && <small>{l.options.map(o => o.name).join(', ')}</small>}</div>
-        <span className="rest-money">{cash(l.price + l.options.reduce((s, o) => s + o.price, 0))}</span></li>)}
+        <span className="rest-money">{cash(l.price)}</span></li>)}
         {!unbilled.length && <li className="empty">Items appear here after they are served.</li>}</ul>
       <div className="rest-actions">
         <Field label="Discount %" type="number" min={0} max={100} step={0.01} value={discount} onChange={e => setDiscount(e.target.value)}/>

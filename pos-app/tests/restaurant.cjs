@@ -238,6 +238,45 @@ async function exercise(primary,other,fixture) {
       FROM rest_requirements r WHERE r.ingredient_id=i.id AND r.tenant_id=i.tenant_id AND r.branch_id=i.branch_id AND r.state='reserved'),0)`)).rows[0].n
     assert.equal(stockCheck,0)
     console.log('PASS concurrent scarce-stock submission, bill creation, departure versus order and transfer versus seating')
+    step('stations, historical price, waste and branch isolation')
+    // Multi-station routing: one order spanning two stations yields one ticket per station.
+    const bar=await id(put(token,'/stations',{name:'Bar',active:true}))
+    const drink=await id(put(token,'/items',{categoryId:fixture.category,stationId:bar,name:'Lemonade',description:'',serving:'Glass',
+      dietary:'',allergens:'',prep:'',available:true,price:40}))
+    await write(token,'/recipes',{itemId:drink,yieldCount:1,ingredients:[{ingredientId:ingredient,amount:1}]})
+    const fresh=(await read(token,'/menus')).items
+    const rev=x=>fresh.find(i=>i.id===x).revision
+    const routed=await id(write(waiter,'/sessions',{mode:'takeaway',guests:1}))
+    const both=await id(write(waiter,'/orders',{sessionId:routed,lines:[{...requestLine(current),revision:rev(fixture.item)},
+      {itemId:drink,revision:rev(drink),quantity:1,options:[],course:'Drinks',instructions:''}]}))
+    await write(waiter,'/orders/'+both+'/submit')
+    const routedTickets=(await read(kitchen,'/kitchen')).filter(t=>t.orderId===both)
+    assert.deepEqual(routedTickets.map(t=>t.station).sort(),['Bar','Hearth'])
+    assert.ok(routedTickets.every(t=>t.lines.length===1))
+    // Historical price: a price change after submission must not alter the line or its bill.
+    const flat=fresh.find(i=>i.id===fixture.item)
+    await put(token,'/items',{id:flat.id,categoryId:flat.categoryId,stationId:flat.stationId,name:flat.name,description:flat.description,
+      serving:flat.serving,dietary:flat.dietary,allergens:flat.allergens,prep:flat.prep,available:true,price:250})
+    for(const t of routedTickets)await fulfill(t.lines[0].id)
+    const priced=await id(write(cashier,'/sessions/'+routed+'/bills'))
+    const pricedBill=(await read(cashier,'/sessions/'+routed+'/bills')).find(b=>b.id===priced)
+    assert.equal(pricedBill.subtotal,145.06)
+    // Manual waste is recorded separately and reduces on-hand stock.
+    const beforeWaste=(await stock()).onHand
+    await write(token,'/waste',{id:ingredient,amount:2.5,reason:'Dropped tray'})
+    assert.equal((await stock()).onHand,Math.round((beforeWaste-2.5)*1e6)/1e6)
+    assert.ok((await read(token,'/ingredients')).movements.some(m=>m.kind==='waste'&&m.amount===-2.5))
+    // Branch isolation inside one tenant: a second outlet sees none of the first outlet's records.
+    const propertyId=(await request(token,'GET',base+'properties')).data[0].propertyId
+    const outlet=(await request(token,'POST',base+'outlets',{propertyId,code:'ANNEX',name:'Annex',zone:'Asia/Karachi',locale:'en-PK',contact:'',config:{}},201)).data.branchId
+    const annex=(await request(token,'POST','/v1/sessions/current/scope',{tenantId:primary.tenantId,branchId:outlet})).token
+    const annexMenu=await read(annex,'/menus')
+    assert.equal(annexMenu.items.length,0)
+    await request(annex,'GET',restaurant+'/sessions/'+routed+'/orders',undefined,404)
+    await write(annex,'/recipes',{itemId:fixture.item,yieldCount:1,ingredients:[{ingredientId:ingredient,amount:1}]},404)
+    await write(annex,'/order-items/'+routedTickets[0].lines[0].id+'/delivery',{stage:'served'},404)
+    assert.equal((await read(annex,'/room')).tables.length,0)
+    console.log('PASS multi-station routing, historical price snapshot, manual waste and same-tenant branch isolation')
     for(let tries=0;tries<90 && !events.some(e=>e.topic==='restaurant');tries++)await new Promise(r=>setTimeout(r,100))
     assert.ok(events.some(e=>e.topic==='restaurant'))
     assert.ok(events.every(e=>e.branchId===primary.branchId && e.tenantId===primary.tenantId && !e.payload && !e.entityId))
