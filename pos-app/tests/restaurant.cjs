@@ -22,7 +22,11 @@ async function request(token,method,route,body,status=200,key=randomUUID()) {
   else headers['X-Provisioning']=provisioning
   const response=await fetch(server.base+route,{method,headers,body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(15000)})
   const result=await response.json()
-  assert.equal(response.status,status,method+' '+route+' '+JSON.stringify(result))
+  // An expected status may name its code ('422:INVALID_INPUT'). A bare 422 must be a domain rejection, never a malformed request.
+  const [code,named]=String(status).split(':')
+  assert.equal(response.status,Number(code),method+' '+route+' '+JSON.stringify(result))
+  if(named)assert.equal(result.code,named,method+' '+route+' '+JSON.stringify(result))
+  else if(Number(code)===422)assert.notEqual(result.code,'INVALID_INPUT',method+' '+route+' schema rejection: '+JSON.stringify(result))
   return {data:result.data,token:response.headers.get('x-session-token'),user:result.user}
 }
 const base='/v1/branches/local/'
@@ -97,7 +101,7 @@ async function exercise(primary,other,fixture) {
     step('concurrent seating resolved')
     await request(other.token,'GET',restaurant+'/sessions/'+session+'/orders',undefined,404)
     await write(waiter,'/orders',{sessionId:session,lines:[{...requestLine(fixture),options:[]}]},422)
-    await write(waiter,'/orders',{sessionId:session,lines:[{...requestLine(fixture),price:1}]},422)
+    await write(waiter,'/orders',{sessionId:session,lines:[{...requestLine(fixture),price:1}]},'422:INVALID_INPUT')
     const body={sessionId:session,lines:[requestLine(fixture,2)]}
     const orderKey=randomUUID()
     const order=await id(write(waiter,'/orders',body,200,orderKey))
@@ -301,7 +305,7 @@ async function exerciseTwin(primary,other) {
     const floor=await id(put(designer,'/floors',{name:'Ground',active:true,sort:0}))
     const upper=await id(put(designer,'/floors',{name:'Mezzanine',active:true,sort:1}))
     const zone=await id(put(designer,'/zones',{floorId:floor,name:'Window bay',kind:'dining',active:true}))
-    await put(other.token,'/zones',{floorId:floor,name:'Foreign',kind:'dining',active:true},422)
+    await put(other.token,'/zones',{floorId:floor,name:'Foreign',kind:'dining',active:true},404)
     const t={}
     for(const [name,capacity] of [['T01',2],['T02',4],['T03',6],['T04',8]])
       t[name]=await id(put(token,'/tables',{name,capacity,active:true,kind:capacity>4?'rectangle':'square',accessible:name==='T03',zoneId:zone}))
@@ -353,7 +357,7 @@ async function exerciseTwin(primary,other) {
     step('twin: combinations, adjacency, isolation')
     const combo=await id(put(token,'/combinations',{name:'T01+T02',capacity:6,active:true,setupMinutes:10,notes:'Push together along the window',tables:[t.T01,t.T02]}))
     await put(token,'/combinations',{name:'T02+T03',capacity:10,active:true,setupMinutes:15,notes:'',tables:[t.T02,t.T03]})
-    await put(token,'/combinations',{name:'Solo',capacity:4,active:true,setupMinutes:0,notes:'',tables:[t.T01]},422)
+    await put(token,'/combinations',{name:'Solo',capacity:4,active:true,setupMinutes:0,notes:'',tables:[t.T01]},'422:INVALID_INPUT')
     await put(token,'/combinations',{name:'Twice',capacity:4,active:true,setupMinutes:0,notes:'',tables:[t.T01,t.T01]},422)
     await put(designer,'/combinations',{name:'Nope',capacity:4,active:true,setupMinutes:0,notes:'',tables:[t.T01,t.T02]},403)
     await put(other.token,'/combinations',{name:'Foreign',capacity:4,active:true,setupMinutes:0,notes:'',tables:[t.T01,t.T02]},404)
@@ -371,6 +375,7 @@ async function exerciseTwin(primary,other) {
     step('twin: live operational state')
     const party=await id(write(host,'/sessions',{mode:'dine-in',guests:5,tableId:t.T03}))
     await put(token,'/tables',{id:t.T03,name:'T03',capacity:4,active:true},409)
+    await put(token,'/tables',{id:t.T03,name:'T03',capacity:6,active:false},'409:RESTAURANT_CONFLICT')
     await write(host,'/tables/'+t.T03+'/service',{active:false,reason:'Wobbly leg'},409)
     const removeBusy=await write(designer,'/floors/'+floor+'/draft',{revision:restored.version===3?(await read(designer,'/twin')).layouts.find(l=>l.floorId===floor).revision:0,
       document:doc(base.filter(e=>e.id!=='t03'))},200,undefined,'PUT')

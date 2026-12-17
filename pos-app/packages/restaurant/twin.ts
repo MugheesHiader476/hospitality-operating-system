@@ -100,6 +100,7 @@ export const twinWriters = {
     return {id:row.id}
   },
   async REST_ZONE_SAVE(tx:Db, p:Input<'REST_ZONE_SAVE'>, ctx:RestaurantContext) {
+    if (!await tx.get('SELECT 1 FROM rest_floors WHERE id=$1', [p.floorId])) throw missing()
     const row = p.id ? await tx.get('UPDATE rest_zones SET name=$2,active=$3,kind=$4 WHERE id=$1 AND floor_id=$5 RETURNING id', [p.id, p.name, p.active, p.kind, p.floorId])
       : await tx.get('INSERT INTO rest_zones(floor_id,name,active,kind) VALUES($1,$2,$3,$4) RETURNING id', [p.floorId, p.name, p.active, p.kind])
     if (!row) throw missing()
