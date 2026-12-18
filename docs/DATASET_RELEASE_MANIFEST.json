@@ -205,6 +205,7 @@
  ],
  "known_release_errata": [
   "license_registry.json inside the release (copied from docs at 6d83cd1) lists only RT-DETR; Faster R-CNN, ViTPose, SigLIP (and rejected CLIP) entries were added to docs/DATASET_LICENSE_REGISTRY.json at 6241145. The release's labels are unaffected (real ground truth is COCO source labels); candidate files record model id and revision.",
-  "license_registry.json inside the release describes COCO licence id 5 as commercial-candidate; the code always treated it as sharealike_restricted and no id-5 image was acquired."
+  "license_registry.json inside the release describes COCO licence id 5 as commercial-candidate; the code always treated it as sharealike_restricted and no id-5 image was acquired.",
+  "requirements_lock_sha256 recorded in the release refers to the lock at 6d83cd1, which omitted protobuf 6.33.1 (needed only by the SigLIP tokenizer; installed in the venv and pinned in pyproject). The lock was regenerated at the next commit; the venv matches it exactly (uv pip sync --dry-run: no changes besides the editable ssds package)."
  ]
 }
