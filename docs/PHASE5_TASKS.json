@@ -1,156 +1,158 @@
 {
- "phase": 5,
- "updated": "2026-12-17",
- "tasks": [
-  {
-   "id": "P5-REC-01",
-   "description": "Recover Codex Phase 5 work and checkpoint",
-   "status": "Verified",
-   "files": [
-    "988b5b9"
-   ],
-   "evidence": "git log"
-  },
-  {
-   "id": "P5-REC-02",
-   "description": "Investigate reported test:restaurant hang",
-   "status": "Partially verified",
-   "files": [
-    "tests/restaurant.cjs"
-   ],
-   "evidence": "Not reproduced; bounded with fetch timeouts and STEP output"
-  },
-  {
-   "id": "P5-BILL-01",
-   "description": "Fix cash settlement privilege (42501 on sales.changeamount)",
-   "status": "Verified",
-   "files": [
-    "services/core-api/restaurant-grants.sql"
-   ],
-   "evidence": "test:restaurant 5/5"
-  },
-  {
-   "id": "P5-CFG",
-   "description": "Restaurant settings, service modes, stations, tables",
-   "status": "Verified",
-   "files": [
-    "packages/restaurant/dining.ts"
-   ],
-   "evidence": "test:restaurant"
-  },
-  {
-   "id": "P5-MENU",
-   "description": "Menus, categories, items, modifiers, revisions",
-   "status": "Verified",
-   "files": [
-    "packages/restaurant/catalog.ts"
-   ],
-   "evidence": "test:restaurant"
-  },
-  {
-   "id": "P5-INV",
-   "description": "Ingredient lifecycle reserve/consume/release/prepared_waste, receipts, waste",
-   "status": "Verified",
-   "files": [
-    "packages/restaurant/orders.ts",
-    "packages/restaurant/catalog.ts"
-   ],
-   "evidence": "test:restaurant incl. scarce-stock race"
-  },
-  {
-   "id": "P5-RECIPE",
-   "description": "Versioned recipes with historical snapshot",
-   "status": "Verified",
-   "files": [
-    "packages/database/v5.ts"
-   ],
-   "evidence": "takeaway after recipe change"
-  },
-  {
-   "id": "P5-SESSION",
-   "description": "Dining sessions, seating, transfer, departure, closure, cleaning",
-   "status": "Verified",
-   "files": [
-    "packages/restaurant/dining.ts"
-   ],
-   "evidence": "concurrent seating, transfer vs seating, departure vs order"
-  },
-  {
-   "id": "P5-ORDER",
-   "description": "Orders, submit, item cancel, idempotency",
-   "status": "Verified",
-   "files": [
-    "packages/restaurant/orders.ts"
-   ],
-   "evidence": "duplicate submission, key conflict"
-  },
-  {
-   "id": "P5-KITCHEN",
-   "description": "Station tickets and stage transitions",
-   "status": "Verified",
-   "files": [
-    "packages/restaurant/orders.ts"
-   ],
-   "evidence": "test:restaurant"
-  },
-  {
-   "id": "P5-DELIVERY",
-   "description": "Collect/serve/correct",
-   "status": "Verified",
-   "files": [
-    "packages/restaurant/orders.ts"
-   ],
-   "evidence": "test:restaurant"
-  },
-  {
-   "id": "P5-BILLING",
-   "description": "Session and item-split bills, cash, reconciliation",
-   "status": "Verified",
-   "files": [
-    "packages/restaurant/bills.ts"
-   ],
-   "evidence": "split bills, concurrent issue/settlement, ledger reconciliation"
-  },
-  {
-   "id": "P5-SVC-CHARGE",
-   "description": "Service charge, amount/equal splits, refunds",
-   "status": "Blocked",
-   "files": [],
-   "evidence": "Needs owner fiscal/refund policy"
-  },
-  {
-   "id": "P5-UI",
-   "description": "Service floor, kitchen, menu, ingredients, report/setup screens",
-   "status": "Implemented",
-   "files": [
-    "src/features/restaurant/*"
-   ],
-   "evidence": "typecheck+build+boundaries only; runtime blocked by chrome-sandbox"
-  },
-  {
-   "id": "P5-UI-TEST",
-   "description": "Electron restaurant lifecycle with screenshots and axe",
-   "status": "Blocked",
-   "files": [
-    "tests/restaurant-ui.cjs"
-   ],
-   "evidence": "AppArmor userns restriction + non-root chrome-sandbox"
-  },
-  {
-   "id": "P5-RESTORE",
-   "description": "Isolated backup restore and reconciliation",
-   "status": "Verified",
-   "files": [
-    "tests/restaurant.cjs"
-   ],
-   "evidence": "52 relations fingerprinted"
-  },
-  {
-   "id": "P5-REGRESS",
-   "description": "Phase 1-4 regression",
-   "status": "Verified",
-   "files": [],
-   "evidence": "npm test, tenants, api, evolution, boundaries exit 0; Electron suites blocked"
-  }
- ]
+  "phase": 5,
+  "updated": "2026-12-17",
+  "tasks": [
+    {
+      "id": "P5-REC-01",
+      "description": "Recover Codex Phase 5 work and checkpoint",
+      "status": "Verified",
+      "files": [
+        "988b5b9"
+      ],
+      "evidence": "git log"
+    },
+    {
+      "id": "P5-REC-02",
+      "description": "Investigate reported test:restaurant hang",
+      "status": "Partially verified",
+      "files": [
+        "tests/restaurant.cjs"
+      ],
+      "evidence": "Not reproduced; bounded with fetch timeouts and STEP output"
+    },
+    {
+      "id": "P5-BILL-01",
+      "description": "Fix cash settlement privilege (42501 on sales.changeamount)",
+      "status": "Verified",
+      "files": [
+        "services/core-api/restaurant-grants.sql"
+      ],
+      "evidence": "test:restaurant 5/5"
+    },
+    {
+      "id": "P5-CFG",
+      "description": "Restaurant settings, service modes, stations, tables",
+      "status": "Verified",
+      "files": [
+        "packages/restaurant/dining.ts"
+      ],
+      "evidence": "test:restaurant"
+    },
+    {
+      "id": "P5-MENU",
+      "description": "Menus, categories, items, modifiers, revisions",
+      "status": "Verified",
+      "files": [
+        "packages/restaurant/catalog.ts"
+      ],
+      "evidence": "test:restaurant"
+    },
+    {
+      "id": "P5-INV",
+      "description": "Ingredient lifecycle reserve/consume/release/prepared_waste, receipts, waste",
+      "status": "Verified",
+      "files": [
+        "packages/restaurant/orders.ts",
+        "packages/restaurant/catalog.ts"
+      ],
+      "evidence": "test:restaurant incl. scarce-stock race"
+    },
+    {
+      "id": "P5-RECIPE",
+      "description": "Versioned recipes with historical snapshot",
+      "status": "Verified",
+      "files": [
+        "packages/database/v5.ts"
+      ],
+      "evidence": "takeaway after recipe change"
+    },
+    {
+      "id": "P5-SESSION",
+      "description": "Dining sessions, seating, transfer, departure, closure, cleaning",
+      "status": "Verified",
+      "files": [
+        "packages/restaurant/dining.ts"
+      ],
+      "evidence": "concurrent seating, transfer vs seating, departure vs order"
+    },
+    {
+      "id": "P5-ORDER",
+      "description": "Orders, submit, item cancel, idempotency",
+      "status": "Verified",
+      "files": [
+        "packages/restaurant/orders.ts"
+      ],
+      "evidence": "duplicate submission, key conflict"
+    },
+    {
+      "id": "P5-KITCHEN",
+      "description": "Station tickets and stage transitions",
+      "status": "Verified",
+      "files": [
+        "packages/restaurant/orders.ts"
+      ],
+      "evidence": "test:restaurant"
+    },
+    {
+      "id": "P5-DELIVERY",
+      "description": "Collect/serve/correct",
+      "status": "Verified",
+      "files": [
+        "packages/restaurant/orders.ts"
+      ],
+      "evidence": "test:restaurant"
+    },
+    {
+      "id": "P5-BILLING",
+      "description": "Session and item-split bills, cash, reconciliation",
+      "status": "Verified",
+      "files": [
+        "packages/restaurant/bills.ts"
+      ],
+      "evidence": "split bills, concurrent issue/settlement, ledger reconciliation"
+    },
+    {
+      "id": "P5-SVC-CHARGE",
+      "description": "Service charge, amount/equal splits, refunds",
+      "status": "Blocked",
+      "files": [],
+      "evidence": "Needs owner fiscal/refund policy"
+    },
+    {
+      "id": "P5-UI",
+      "description": "Service floor, kitchen, menu, ingredients, report/setup screens",
+      "status": "Implemented",
+      "files": [
+        "src/features/restaurant/*"
+      ],
+      "evidence": "typecheck+build+boundaries only; runtime blocked by chrome-sandbox",
+      "reverified": "Re-run 18 Dec 2026 on phase7/verification: still Blocked by host chrome-sandbox (setuid_sandbox_host.cc:172; apparmor_restrict_unprivileged_userns=1). Binary trust verified; owner options in PHASE8A_READINESS §7a."
+    },
+    {
+      "id": "P5-UI-TEST",
+      "description": "Electron restaurant lifecycle with screenshots and axe",
+      "status": "Blocked",
+      "files": [
+        "tests/restaurant-ui.cjs"
+      ],
+      "evidence": "AppArmor userns restriction + non-root chrome-sandbox",
+      "reverified": "Re-run 18 Dec 2026 on phase7/verification: still Blocked by host chrome-sandbox (setuid_sandbox_host.cc:172; apparmor_restrict_unprivileged_userns=1). Binary trust verified; owner options in PHASE8A_READINESS §7a."
+    },
+    {
+      "id": "P5-RESTORE",
+      "description": "Isolated backup restore and reconciliation",
+      "status": "Verified",
+      "files": [
+        "tests/restaurant.cjs"
+      ],
+      "evidence": "52 relations fingerprinted"
+    },
+    {
+      "id": "P5-REGRESS",
+      "description": "Phase 1-4 regression",
+      "status": "Verified",
+      "files": [],
+      "evidence": "npm test, tenants, api, evolution, boundaries exit 0; Electron suites blocked"
+    }
+  ]
 }

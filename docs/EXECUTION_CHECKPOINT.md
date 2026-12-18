@@ -2,6 +2,15 @@
 
 Update this file at every checkpoint. Newest state first.
 
+## Current state — 18 Dec 2026 (Phases 5–7 final verification and hardening; stopped at the Phase 8A entry gate)
+- Branch `phase7/verification` (from `e98f1dc`). Commits: `f54167d` (docs into git), `3a9c586` (evidence paths), `badfeaf` (hardening, schema v8), `548f43e` (per-credential export budget), then the documentation checkpoint. The last source commit is `548f43e`. Worktree is clean after the checkpoint.
+- Documentation now lives in `POS-System-/docs/`; instructions are in `docs/workspace/`. Root files are pointers, the originals are in `hoteldataset/archive/`, and screenshots go to `hoteldataset/evidence/`.
+- Final regression: all non-Electron suites exit 0, and `test:restaurant` passed 3 of 3. The Electron suites (restaurant-ui, desktop-api, ui, package, package-api) exit 1 on the chrome-sandbox FATAL. See PHASE5_7_VERIFICATION.md and PHASE5_7_CHECKS.json.
+- **Next actions**: none autonomous.
+  1. Owner: apply one option from PHASE8A_READINESS §7a, then rerun the Electron suites and produce the Phase 5–7 screenshots and axe evidence.
+  2. Owner: decide guest-data retention periods.
+  3. Phase 8A needs a new instruction.
+
 ## Current state — 17 Dec 2026 (Phase 7 gate; stopped at the Phase 8A entry gate)
 - Branch `phase7/reservations`, last verified commit `e98f1dc` (branched from `e6eedb5`). Worktree clean.
 - Final regression after the last source edit: typecheck, build, `npm test`, tenants, api, evolution and boundaries all exit 0. `restaurant` passed 3 of 3 runs, each with 7 PASS lines including all 50 reservation scenarios. `restaurant-ui` exits 1 on the chrome-sandbox host blocker. See PHASE7_CHECKS.json.

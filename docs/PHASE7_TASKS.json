@@ -1,394 +1,397 @@
 {
- "phase": 7,
- "branch": "phase7/reservations",
- "commit": "e98f1dc",
- "tasks": [
-  {
-   "id": "P7-T01",
-   "title": "Schema v7 (9 tables, btree_gist exclusion constraint, RLS, column grants)",
-   "status": "Verified"
-  },
-  {
-   "id": "P7-T02",
-   "title": "Booking policy, weekly hours, calendar exceptions, maintenance blocks",
-   "status": "Verified"
-  },
-  {
-   "id": "P7-T03",
-   "title": "DST-safe local time resolution and service intervals (overnight)",
-   "status": "Verified"
-  },
-  {
-   "id": "P7-T04",
-   "title": "Availability calculation (slots, alternatives, reasons)",
-   "status": "Verified"
-  },
-  {
-   "id": "P7-T05",
-   "title": "Allocation engine: hard constraints, ranked scoring, approved combinations, manual choice",
-   "status": "Verified"
-  },
-  {
-   "id": "P7-T06",
-   "title": "Transaction-safe booking, holds, confirmation, modify, cancel",
-   "status": "Verified"
-  },
-  {
-   "id": "P7-T07",
-   "title": "Arrival, late flag, no-show, seating into Phase 5 dining session, completion",
-   "status": "Verified"
-  },
-  {
-   "id": "P7-T08",
-   "title": "Waiting list: positions, estimates, offers, queue-order override, acceptance",
-   "status": "Verified"
-  },
-  {
-   "id": "P7-T09",
-   "title": "Restricted booking-channel principal, hashed guest tokens, masking, rate limits",
-   "status": "Verified"
-  },
-  {
-   "id": "P7-T10",
-   "title": "Dining/twin integration guards (walk-in, deactivate, capacity, publish)",
-   "status": "Verified"
-  },
-  {
-   "id": "P7-T11",
-   "title": "Contracts: 26 routes, OpenAPI, 26 IPC mappings, 16 event kinds",
-   "status": "Verified"
-  },
-  {
-   "id": "P7-T12",
-   "title": "Staff Reservations UI (day sheet, timeline, drawer, new booking, waitlist, settings)",
-   "status": "Implemented (built; Electron runtime unverified: host chrome-sandbox blocker)"
-  },
-  {
-   "id": "P7-T13",
-   "title": "Guest booking flow UI",
-   "status": "Implemented (built; Electron runtime unverified: host chrome-sandbox blocker)"
-  },
-  {
-   "id": "P7-T14",
-   "title": "Scale measurement (80 tables, 30 combinations)",
-   "status": "Verified"
-  },
-  {
-   "id": "P7-T15",
-   "title": "Backup/restore keeps v7 relations, exclusion constraint and extension",
-   "status": "Verified"
-  },
-  {
-   "id": "P7-T16",
-   "title": "Accessibility audit of Phase 7 screens (axe)",
-   "status": "Blocked (requires Electron UI suite)"
-  },
-  {
-   "id": "P7-T17",
-   "title": "Outbound email/SMS confirmations",
-   "status": "Not implemented (no authorised integration; UI states no message was sent)"
-  }
- ],
- "scenarios": [
-  {
-   "n": 1,
-   "test": "tests/bookings.cjs pass(1)",
-   "label": "two-person reservation → T01",
-   "status": "Verified"
-  },
-  {
-   "n": 2,
-   "test": "tests/bookings.cjs pass(2)",
-   "label": "party of five → six-seat T03, not the eight-top",
-   "status": "Verified"
-  },
-  {
-   "n": 3,
-   "test": "tests/bookings.cjs pass(3)",
-   "label": "large group of ten → approved T02+T03, 120-minute large-party duration",
-   "status": "Verified"
-  },
-  {
-   "n": 4,
-   "test": "tests/bookings.cjs pass(4)",
-   "label": "exact-capacity T02 chosen; accessible A1 preserved",
-   "status": "Verified"
-  },
-  {
-   "n": 5,
-   "test": "tests/bookings.cjs pass(5)",
-   "label": "party of three → T02 (one spare seat) over T03/T04",
-   "status": "Verified"
-  },
-  {
-   "n": 6,
-   "test": "tests/bookings.cjs pass(6)",
-   "label": "approved T01+T02 combination preferred over the eight-top by policy score",
-   "status": "Verified"
-  },
-  {
-   "n": 7,
-   "test": "tests/bookings.cjs pass(7)",
-   "label": "manual T03+T04 refused: not an approved combination",
-   "status": "Verified"
-  },
-  {
-   "n": 8,
-   "test": "tests/bookings.cjs pass(8)",
-   "label": "T02 inside a booked T02+T03 combination refused; direct owner insert of an overlapping active claim rejected by the exclusion constraint (23P01)",
-   "status": "Verified"
-  },
-  {
-   "n": 9,
-   "test": "tests/bookings.cjs pass(9)",
-   "label": "two simultaneous bookings of T04: one 200, one 409",
-   "status": "Verified"
-  },
-  {
-   "n": 10,
-   "test": "tests/bookings.cjs pass(10)",
-   "label": "simultaneous overlapping combinations sharing T02: one 200, one 409",
-   "status": "Verified"
-  },
-  {
-   "n": 11,
-   "test": "tests/bookings.cjs pass(11)",
-   "label": "simultaneous holds on T03: one held, one 409",
-   "status": "Verified"
-  },
-  {
-   "n": 12,
-   "test": "tests/bookings.cjs pass(12)",
-   "label": "expired hold stops blocking; next writer expires it and books T04",
-   "status": "Verified"
-  },
-  {
-   "n": 13,
-   "test": "tests/bookings.cjs pass(13)",
-   "label": "confirm after lapse → HOLD_EXPIRED; confirmed booking survives later expiry sweeps",
-   "status": "Verified"
-  },
-  {
-   "n": 14,
-   "test": "tests/bookings.cjs pass(14)",
-   "label": "duplicate submission returns the original booking; changed payload with the same key 409",
-   "status": "Verified"
-  },
-  {
-   "n": 15,
-   "test": "tests/bookings.cjs pass(15)",
-   "label": "duplicate confirmation: same key replays, new key 409",
-   "status": "Verified"
-  },
-  {
-   "n": 16,
-   "test": "tests/bookings.cjs pass(16)",
-   "label": "cancellation releases claims; T02 offered again",
-   "status": "Verified"
-  },
-  {
-   "n": 17,
-   "test": "tests/bookings.cjs pass(17)",
-   "label": "reschedule moves claims atomically and bumps version",
-   "status": "Verified"
-  },
-  {
-   "n": 18,
-   "test": "tests/bookings.cjs pass(18)",
-   "label": "failed reschedules leave the original time, tables, version and claim intact",
-   "status": "Verified"
-  },
-  {
-   "n": 19,
-   "test": "tests/bookings.cjs pass(19)",
-   "label": "adjacent [19:00,20:45) and [20:45,…) on T04 both confirmed (half-open)",
-   "status": "Verified"
-  },
-  {
-   "n": 20,
-   "test": "tests/bookings.cjs pass(20)",
-   "label": "overlapping T04 booking refused",
-   "status": "Verified"
-  },
-  {
-   "n": 21,
-   "test": "tests/bookings.cjs pass(21)",
-   "label": "start inside the 15-minute turnaround buffer refused",
-   "status": "Verified"
-  },
-  {
-   "n": 22,
-   "test": "tests/bookings.cjs pass(22)",
-   "label": "branch closure: no slots, booking unavailable with reason",
-   "status": "Verified"
-  },
-  {
-   "n": 23,
-   "test": "tests/bookings.cjs pass(23)",
-   "label": "overnight 18:00–02:00 service: 00:30 bookable on the next date, 01:00 (ends after close) refused",
-   "status": "Verified"
-  },
-  {
-   "n": 24,
-   "test": "tests/bookings.cjs pass(24)",
-   "label": "branch-local 19:00 Asia/Karachi stored as 14:00Z",
-   "status": "Verified"
-  },
-  {
-   "n": 25,
-   "test": "tests/bookings.cjs pass(25)",
-   "label": "Europe/London: skipped 01:30 rejected, repeated 01:30 needs an offset, both occurrences stored as distinct UTC instants",
-   "status": "Verified"
-  },
-  {
-   "n": 26,
-   "test": "tests/bookings.cjs pass(26)",
-   "label": "out-of-service table Z5 never offered; manual choice refused",
-   "status": "Verified"
-  },
-  {
-   "n": 27,
-   "test": "tests/bookings.cjs pass(27)",
-   "label": "walk-in refused at T01 inside a booking's protected horizon; occupied T04 cannot be offered or booked for now",
-   "status": "Verified"
-  },
-  {
-   "n": 28,
-   "test": "tests/bookings.cjs pass(28)",
-   "label": "table awaiting cleaning cannot be offered for immediate seating but stays bookable later",
-   "status": "Verified"
-  },
-  {
-   "n": 29,
-   "test": "tests/bookings.cjs pass(29)",
-   "label": "table not on the published floor plan (unknown physical state) is not bookable",
-   "status": "Verified"
-  },
-  {
-   "n": 30,
-   "test": "tests/bookings.cjs pass(30)",
-   "label": "maintenance block removes T03 from availability; blocks over bookings and deactivation with future bookings refused",
-   "status": "Verified"
-  },
-  {
-   "n": 31,
-   "test": "tests/bookings.cjs pass(31)",
-   "label": "accessible request only gets A1; when A1 is taken the request is unavailable, never downgraded",
-   "status": "Verified"
-  },
-  {
-   "n": 32,
-   "test": "tests/bookings.cjs pass(32)",
-   "label": "waitlist entries get a position and a configured wait range",
-   "status": "Verified"
-  },
-  {
-   "n": 33,
-   "test": "tests/bookings.cjs pass(33)",
-   "label": "table offer creates a short hold for the waiting party",
-   "status": "Verified"
-  },
-  {
-   "n": 34,
-   "test": "tests/bookings.cjs pass(34)",
-   "label": "expired offer cannot be accepted; party returns to waiting",
-   "status": "Verified"
-  },
-  {
-   "n": 35,
-   "test": "tests/bookings.cjs pass(35)",
-   "label": "offer accepted: dining session created, waited minutes recorded",
-   "status": "Verified"
-  },
-  {
-   "n": 36,
-   "test": "tests/bookings.cjs pass(36)",
-   "label": "arrival 20 minutes after the booked time is flagged late",
-   "status": "Verified"
-  },
-  {
-   "n": 37,
-   "test": "tests/bookings.cjs pass(37)",
-   "label": "no-show only after the policy delay; refused for a checked-in guest; claims released",
-   "status": "Verified"
-  },
-  {
-   "n": 38,
-   "test": "tests/bookings.cjs pass(38)",
-   "label": "repeated check-in refused",
-   "status": "Verified"
-  },
-  {
-   "n": 39,
-   "test": "tests/bookings.cjs pass(39)",
-   "label": "simultaneous seating creates exactly one dining session",
-   "status": "Verified"
-  },
-  {
-   "n": 40,
-   "test": "tests/bookings.cjs pass(40)",
-   "label": "reserved table still occupied at arrival → 409; staff reallocates to T02 with a reason",
-   "status": "Verified"
-  },
-  {
-   "n": 41,
-   "test": "tests/bookings.cjs pass(41)",
-   "label": "transfer of a seated reservation moves its protecting claim to the new table",
-   "status": "Verified"
-  },
-  {
-   "n": 42,
-   "test": "tests/bookings.cjs pass(42)",
-   "label": "layout that removes T04 with upcoming bookings refused",
-   "status": "Verified"
-  },
-  {
-   "n": 43,
-   "test": "tests/bookings.cjs pass(43)",
-   "label": "capacity reduction below a booked party and deactivation refused",
-   "status": "Verified"
-  },
-  {
-   "n": 44,
-   "test": "tests/bookings.cjs pass(44)",
-   "label": "another tenant cannot read, cancel or allocate this tenant's records",
-   "status": "Verified"
-  },
-  {
-   "n": 45,
-   "test": "tests/bookings.cjs pass(45)",
-   "label": "second branch sees no reservations and cannot allocate branch-one tables",
-   "status": "Verified"
-  },
-  {
-   "n": 46,
-   "test": "tests/bookings.cjs pass(46)",
-   "label": "view-only, channel and host principals refused outside their grants; contact details masked without reservation.contact",
-   "status": "Verified"
-  },
-  {
-   "n": 47,
-   "test": "tests/bookings.cjs pass(47)",
-   "label": "forged references get 404; after ten failures the principal is rate-limited even for a valid reference",
-   "status": "Verified"
-  },
-  {
-   "n": 48,
-   "test": "tests/bookings.cjs pass(48)",
-   "label": "channel writes capped at 30 per minute per principal; guest responses never include tables or staff data; oversized party refused",
-   "status": "Verified"
-  },
-  {
-   "n": 49,
-   "test": "tests/bookings.cjs pass(49)",
-   "label": "invalidations reach only the owning tenant socket; durable events carry no guest contact data",
-   "status": "Verified"
-  },
-  {
-   "n": 50,
-   "test": "tests/bookings.cjs pass(50)",
-   "label": "abandoned request then API restart: same-key retry yields exactly one booking; a hold survives restart and confirms",
-   "status": "Verified"
-  }
- ]
+  "phase": 7,
+  "branch": "phase7/reservations",
+  "commit": "e98f1dc",
+  "tasks": [
+    {
+      "id": "P7-T01",
+      "title": "Schema v7 (9 tables, btree_gist exclusion constraint, RLS, column grants)",
+      "status": "Verified"
+    },
+    {
+      "id": "P7-T02",
+      "title": "Booking policy, weekly hours, calendar exceptions, maintenance blocks",
+      "status": "Verified"
+    },
+    {
+      "id": "P7-T03",
+      "title": "DST-safe local time resolution and service intervals (overnight)",
+      "status": "Verified"
+    },
+    {
+      "id": "P7-T04",
+      "title": "Availability calculation (slots, alternatives, reasons)",
+      "status": "Verified"
+    },
+    {
+      "id": "P7-T05",
+      "title": "Allocation engine: hard constraints, ranked scoring, approved combinations, manual choice",
+      "status": "Verified"
+    },
+    {
+      "id": "P7-T06",
+      "title": "Transaction-safe booking, holds, confirmation, modify, cancel",
+      "status": "Verified"
+    },
+    {
+      "id": "P7-T07",
+      "title": "Arrival, late flag, no-show, seating into Phase 5 dining session, completion",
+      "status": "Verified"
+    },
+    {
+      "id": "P7-T08",
+      "title": "Waiting list: positions, estimates, offers, queue-order override, acceptance",
+      "status": "Verified"
+    },
+    {
+      "id": "P7-T09",
+      "title": "Restricted booking-channel principal, hashed guest tokens, masking, rate limits",
+      "status": "Verified"
+    },
+    {
+      "id": "P7-T10",
+      "title": "Dining/twin integration guards (walk-in, deactivate, capacity, publish)",
+      "status": "Verified"
+    },
+    {
+      "id": "P7-T11",
+      "title": "Contracts: 26 routes, OpenAPI, 26 IPC mappings, 16 event kinds",
+      "status": "Verified"
+    },
+    {
+      "id": "P7-T12",
+      "title": "Staff Reservations UI (day sheet, timeline, drawer, new booking, waitlist, settings)",
+      "status": "Implemented (built; Electron runtime unverified: host chrome-sandbox blocker)",
+      "reverified": "Re-run 18 Dec 2026 on phase7/verification: still Blocked by host chrome-sandbox (setuid_sandbox_host.cc:172; apparmor_restrict_unprivileged_userns=1). Binary trust verified; owner options in PHASE8A_READINESS §7a."
+    },
+    {
+      "id": "P7-T13",
+      "title": "Guest booking flow UI",
+      "status": "Implemented (built; Electron runtime unverified: host chrome-sandbox blocker)",
+      "reverified": "Re-run 18 Dec 2026 on phase7/verification: still Blocked by host chrome-sandbox (setuid_sandbox_host.cc:172; apparmor_restrict_unprivileged_userns=1). Binary trust verified; owner options in PHASE8A_READINESS §7a. Navigation: Guest booking no longer shown to owners/admins (SF-P7-06, verified at API/permission level)."
+    },
+    {
+      "id": "P7-T14",
+      "title": "Scale measurement (80 tables, 30 combinations)",
+      "status": "Verified"
+    },
+    {
+      "id": "P7-T15",
+      "title": "Backup/restore keeps v7 relations, exclusion constraint and extension",
+      "status": "Verified"
+    },
+    {
+      "id": "P7-T16",
+      "title": "Accessibility audit of Phase 7 screens (axe)",
+      "status": "Blocked (requires Electron UI suite)",
+      "reverified": "Re-run 18 Dec 2026 on phase7/verification: still Blocked by host chrome-sandbox (setuid_sandbox_host.cc:172; apparmor_restrict_unprivileged_userns=1). Binary trust verified; owner options in PHASE8A_READINESS §7a."
+    },
+    {
+      "id": "P7-T17",
+      "title": "Outbound email/SMS confirmations",
+      "status": "Not implemented (no authorised integration; UI states no message was sent)"
+    }
+  ],
+  "scenarios": [
+    {
+      "n": 1,
+      "test": "tests/bookings.cjs pass(1)",
+      "label": "two-person reservation → T01",
+      "status": "Verified"
+    },
+    {
+      "n": 2,
+      "test": "tests/bookings.cjs pass(2)",
+      "label": "party of five → six-seat T03, not the eight-top",
+      "status": "Verified"
+    },
+    {
+      "n": 3,
+      "test": "tests/bookings.cjs pass(3)",
+      "label": "large group of ten → approved T02+T03, 120-minute large-party duration",
+      "status": "Verified"
+    },
+    {
+      "n": 4,
+      "test": "tests/bookings.cjs pass(4)",
+      "label": "exact-capacity T02 chosen; accessible A1 preserved",
+      "status": "Verified"
+    },
+    {
+      "n": 5,
+      "test": "tests/bookings.cjs pass(5)",
+      "label": "party of three → T02 (one spare seat) over T03/T04",
+      "status": "Verified"
+    },
+    {
+      "n": 6,
+      "test": "tests/bookings.cjs pass(6)",
+      "label": "approved T01+T02 combination preferred over the eight-top by policy score",
+      "status": "Verified"
+    },
+    {
+      "n": 7,
+      "test": "tests/bookings.cjs pass(7)",
+      "label": "manual T03+T04 refused: not an approved combination",
+      "status": "Verified"
+    },
+    {
+      "n": 8,
+      "test": "tests/bookings.cjs pass(8)",
+      "label": "T02 inside a booked T02+T03 combination refused; direct owner insert of an overlapping active claim rejected by the exclusion constraint (23P01)",
+      "status": "Verified"
+    },
+    {
+      "n": 9,
+      "test": "tests/bookings.cjs pass(9)",
+      "label": "two simultaneous bookings of T04: one 200, one 409",
+      "status": "Verified"
+    },
+    {
+      "n": 10,
+      "test": "tests/bookings.cjs pass(10)",
+      "label": "simultaneous overlapping combinations sharing T02: one 200, one 409",
+      "status": "Verified"
+    },
+    {
+      "n": 11,
+      "test": "tests/bookings.cjs pass(11)",
+      "label": "simultaneous holds on T03: one held, one 409",
+      "status": "Verified"
+    },
+    {
+      "n": 12,
+      "test": "tests/bookings.cjs pass(12)",
+      "label": "expired hold stops blocking; next writer expires it and books T04",
+      "status": "Verified"
+    },
+    {
+      "n": 13,
+      "test": "tests/bookings.cjs pass(13)",
+      "label": "confirm after lapse → HOLD_EXPIRED; confirmed booking survives later expiry sweeps",
+      "status": "Verified"
+    },
+    {
+      "n": 14,
+      "test": "tests/bookings.cjs pass(14)",
+      "label": "duplicate submission returns the original booking; changed payload with the same key 409",
+      "status": "Verified"
+    },
+    {
+      "n": 15,
+      "test": "tests/bookings.cjs pass(15)",
+      "label": "duplicate confirmation: same key replays, new key 409",
+      "status": "Verified"
+    },
+    {
+      "n": 16,
+      "test": "tests/bookings.cjs pass(16)",
+      "label": "cancellation releases claims; T02 offered again",
+      "status": "Verified"
+    },
+    {
+      "n": 17,
+      "test": "tests/bookings.cjs pass(17)",
+      "label": "reschedule moves claims atomically and bumps version",
+      "status": "Verified"
+    },
+    {
+      "n": 18,
+      "test": "tests/bookings.cjs pass(18)",
+      "label": "failed reschedules leave the original time, tables, version and claim intact",
+      "status": "Verified"
+    },
+    {
+      "n": 19,
+      "test": "tests/bookings.cjs pass(19)",
+      "label": "adjacent [19:00,20:45) and [20:45,…) on T04 both confirmed (half-open)",
+      "status": "Verified"
+    },
+    {
+      "n": 20,
+      "test": "tests/bookings.cjs pass(20)",
+      "label": "overlapping T04 booking refused",
+      "status": "Verified"
+    },
+    {
+      "n": 21,
+      "test": "tests/bookings.cjs pass(21)",
+      "label": "start inside the 15-minute turnaround buffer refused",
+      "status": "Verified"
+    },
+    {
+      "n": 22,
+      "test": "tests/bookings.cjs pass(22)",
+      "label": "branch closure: no slots, booking unavailable with reason",
+      "status": "Verified"
+    },
+    {
+      "n": 23,
+      "test": "tests/bookings.cjs pass(23)",
+      "label": "overnight 18:00–02:00 service: 00:30 bookable on the next date, 01:00 (ends after close) refused",
+      "status": "Verified"
+    },
+    {
+      "n": 24,
+      "test": "tests/bookings.cjs pass(24)",
+      "label": "branch-local 19:00 Asia/Karachi stored as 14:00Z",
+      "status": "Verified"
+    },
+    {
+      "n": 25,
+      "test": "tests/bookings.cjs pass(25)",
+      "label": "Europe/London: skipped 01:30 rejected, repeated 01:30 needs an offset, both occurrences stored as distinct UTC instants",
+      "status": "Verified"
+    },
+    {
+      "n": 26,
+      "test": "tests/bookings.cjs pass(26)",
+      "label": "out-of-service table Z5 never offered; manual choice refused",
+      "status": "Verified"
+    },
+    {
+      "n": 27,
+      "test": "tests/bookings.cjs pass(27)",
+      "label": "walk-in refused at T01 inside a booking's protected horizon; occupied T04 cannot be offered or booked for now",
+      "status": "Verified"
+    },
+    {
+      "n": 28,
+      "test": "tests/bookings.cjs pass(28)",
+      "label": "table awaiting cleaning cannot be offered for immediate seating but stays bookable later",
+      "status": "Verified"
+    },
+    {
+      "n": 29,
+      "test": "tests/bookings.cjs pass(29)",
+      "label": "table not on the published floor plan (unknown physical state) is not bookable",
+      "status": "Verified"
+    },
+    {
+      "n": 30,
+      "test": "tests/bookings.cjs pass(30)",
+      "label": "maintenance block removes T03 from availability; blocks over bookings and deactivation with future bookings refused",
+      "status": "Verified"
+    },
+    {
+      "n": 31,
+      "test": "tests/bookings.cjs pass(31)",
+      "label": "accessible request only gets A1; when A1 is taken the request is unavailable, never downgraded",
+      "status": "Verified"
+    },
+    {
+      "n": 32,
+      "test": "tests/bookings.cjs pass(32)",
+      "label": "waitlist entries get a position and a configured wait range",
+      "status": "Verified"
+    },
+    {
+      "n": 33,
+      "test": "tests/bookings.cjs pass(33)",
+      "label": "table offer creates a short hold for the waiting party",
+      "status": "Verified"
+    },
+    {
+      "n": 34,
+      "test": "tests/bookings.cjs pass(34)",
+      "label": "expired offer cannot be accepted; party returns to waiting",
+      "status": "Verified"
+    },
+    {
+      "n": 35,
+      "test": "tests/bookings.cjs pass(35)",
+      "label": "offer accepted: dining session created, waited minutes recorded",
+      "status": "Verified"
+    },
+    {
+      "n": 36,
+      "test": "tests/bookings.cjs pass(36)",
+      "label": "arrival 20 minutes after the booked time is flagged late",
+      "status": "Verified"
+    },
+    {
+      "n": 37,
+      "test": "tests/bookings.cjs pass(37)",
+      "label": "no-show only after the policy delay; refused for a checked-in guest; claims released",
+      "status": "Verified"
+    },
+    {
+      "n": 38,
+      "test": "tests/bookings.cjs pass(38)",
+      "label": "repeated check-in refused",
+      "status": "Verified"
+    },
+    {
+      "n": 39,
+      "test": "tests/bookings.cjs pass(39)",
+      "label": "simultaneous seating creates exactly one dining session",
+      "status": "Verified"
+    },
+    {
+      "n": 40,
+      "test": "tests/bookings.cjs pass(40)",
+      "label": "reserved table still occupied at arrival → 409; staff reallocates to T02 with a reason",
+      "status": "Verified"
+    },
+    {
+      "n": 41,
+      "test": "tests/bookings.cjs pass(41)",
+      "label": "transfer of a seated reservation moves its protecting claim to the new table",
+      "status": "Verified"
+    },
+    {
+      "n": 42,
+      "test": "tests/bookings.cjs pass(42)",
+      "label": "layout that removes T04 with upcoming bookings refused",
+      "status": "Verified"
+    },
+    {
+      "n": 43,
+      "test": "tests/bookings.cjs pass(43)",
+      "label": "capacity reduction below a booked party and deactivation refused",
+      "status": "Verified"
+    },
+    {
+      "n": 44,
+      "test": "tests/bookings.cjs pass(44)",
+      "label": "another tenant cannot read, cancel or allocate this tenant's records",
+      "status": "Verified"
+    },
+    {
+      "n": 45,
+      "test": "tests/bookings.cjs pass(45)",
+      "label": "second branch sees no reservations and cannot allocate branch-one tables",
+      "status": "Verified"
+    },
+    {
+      "n": 46,
+      "test": "tests/bookings.cjs pass(46)",
+      "label": "view-only, channel and host principals refused outside their grants; contact details masked without reservation.contact",
+      "status": "Verified"
+    },
+    {
+      "n": 47,
+      "test": "tests/bookings.cjs pass(47)",
+      "label": "forged references get 404; after ten failures the principal is rate-limited even for a valid reference",
+      "status": "Verified"
+    },
+    {
+      "n": 48,
+      "test": "tests/bookings.cjs pass(48)",
+      "label": "channel writes capped at 30 per minute per principal; guest responses never include tables or staff data; oversized party refused",
+      "status": "Verified"
+    },
+    {
+      "n": 49,
+      "test": "tests/bookings.cjs pass(49)",
+      "label": "invalidations reach only the owning tenant socket; durable events carry no guest contact data",
+      "status": "Verified"
+    },
+    {
+      "n": 50,
+      "test": "tests/bookings.cjs pass(50)",
+      "label": "abandoned request then API restart: same-key retry yields exactly one booking; a hold survives restart and confirms",
+      "status": "Verified"
+    }
+  ]
 }

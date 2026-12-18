@@ -1,4 +1,24 @@
-# SecureStore transformation • Phase 5 restaurant POS
+# SecureStore transformation • Phases 5–7 verified and hardened; stopped at the Phase 8A gate
+
+**18 December 2026. Phases 5–7 backend, database and API are verified and hardened on branch `phase7/verification` (from `e98f1dc`). Electron UI runtime, screenshots and accessibility remain Blocked by the host chrome-sandbox. Phase 8A needs a new owner instruction.** [Verification report](PHASE5_7_VERIFICATION.md) · [Tasks](PHASE5_7_TASKS.json) · [Checks](PHASE5_7_CHECKS.json) · [Phase 8A gate](PHASE8A_READINESS.md) · [Resume checkpoint](EXECUTION_CHECKPOINT.md).
+
+- Final regression after the last source edit (`548f43e`): typecheck, api:build, build, `npm test`, tenants, api, evolution and boundaries all exit 0, and `test:restaurant` exited 0 in 3 of 3 runs with 11 PASS lines each.
+- Fixed in this round:
+  - SF-P5-01 error classification.
+  - Durable, restart-safe, multi-instance booking-channel guard (no lockout by third parties).
+  - `booking.channel` removed from owner and administrator access.
+  - Guest-data retention infrastructure, disabled by default.
+  - Root cause of the intermittent PDF export failure: a shared, pre-authentication export budget.
+- Schema v8: 72 tables, 61 with RLS, 68 restaurant event kinds.
+- Documentation is now version-controlled in `POS-System-/docs/`. The originals are archived in `hoteldataset/archive/`.
+- Blocked or open:
+  - Electron suites (owner root action; binary trust verified).
+  - Retention periods (owner/legal).
+  - Hardware and assistive-technology checks, production migration, backup custody.
+  - 11 accepted moderate build-tool audit findings.
+- No push, deployment, production data, dataset, model or camera.
+
+## Phase 5 restaurant POS (historical)
 
 **17 December 2026. The owner's handover authorizes Phases 5, 6 and 7, stopping at the 8A entry gate. Phase 5 backend and integrity gates passed locally. The Electron restaurant UI is built but not executed, because of a host sandbox blocker.** [Phase 5 record](PHASE5_EXECUTION.md) · [Tasks](PHASE5_TASKS.json) · [Checks](PHASE5_CHECKS.json) · [Resume checkpoint](EXECUTION_CHECKPOINT.md).
 

@@ -1,0 +1,98 @@
+{
+  "phase": "5-7 final verification and hardening",
+  "branch": "phase7/verification",
+  "base": "e98f1dc",
+  "date": "2026-12-18",
+  "tasks": [
+    {
+      "id": "H-01",
+      "title": "Electron sandbox check and binary trust verification",
+      "status": "Blocked",
+      "evidence": "FATAL setuid_sandbox_host.cc:172; zip sha256 matches checksums.json; binaries byte-identical (PHASE8A_READINESS §7a)"
+    },
+    {
+      "id": "H-02",
+      "title": "Run restaurant-ui, desktop-api, ui, package, package-api suites",
+      "status": "Blocked",
+      "evidence": "All exit 1 at Electron startup; package build itself succeeds"
+    },
+    {
+      "id": "H-03",
+      "title": "Live inspection of Phase 5-7 screens",
+      "status": "Blocked",
+      "evidence": "No Electron window possible; static code review only (Partially verified)"
+    },
+    {
+      "id": "H-04",
+      "title": "Visual/accessibility review, screenshots, gallery and package",
+      "status": "Blocked",
+      "evidence": "No screenshots produced; none claimed"
+    },
+    {
+      "id": "H-05",
+      "title": "SF-P5-01 SQLSTATE error classification",
+      "status": "Verified",
+      "evidence": "40 classifier cases; live 42501->500, live 57P01->503 + Retry-After, single-apply retry; closed pool ->503 (test:api)"
+    },
+    {
+      "id": "H-06",
+      "title": "Durable booking-channel guard (schema v8 rest_channel_guard)",
+      "status": "Verified",
+      "evidence": "restart, two API processes, 24+40 concurrent exact budgets, expiry, cleanup, counts-only"
+    },
+    {
+      "id": "H-07",
+      "title": "Lockout resistance: valid reference always honoured",
+      "status": "Verified",
+      "evidence": "scenario 47 updated; hardening guard section"
+    },
+    {
+      "id": "H-08",
+      "title": "Channel least privilege (booking.channel dedicated; guest.retention grant)",
+      "status": "Verified",
+      "evidence": "owner 403 on guest ops, mixed role refused at save and runtime, cross-tenant 404"
+    },
+    {
+      "id": "H-09",
+      "title": "Guest-data retention infrastructure (disabled by default)",
+      "status": "Verified",
+      "evidence": "policy, dry run, apply, erasure requests, ledger preserved, PII-free log/events, receipt redaction"
+    },
+    {
+      "id": "H-10",
+      "title": "Guest-data retention periods and schedule",
+      "status": "Blocked",
+      "evidence": "Owner/legal decision; no period invented"
+    },
+    {
+      "id": "H-11",
+      "title": "Retention UI",
+      "status": "Not implemented",
+      "evidence": "API only; UI unverifiable on this host"
+    },
+    {
+      "id": "H-12",
+      "title": "Documentation moved into git with verified preservation",
+      "status": "Verified",
+      "evidence": "86 files sha256-equal; archive tarball verified before removal; commit f54167d"
+    },
+    {
+      "id": "H-13",
+      "title": "Development dependency findings (11 moderate)",
+      "status": "Accepted (re-reviewed)",
+      "evidence": "electron-builder 26.18.0 latest; fix is a breaking downgrade; runtime audit 0; core-api audit 0"
+    },
+    {
+      "id": "H-14",
+      "title": "Intermittent PDF export failure",
+      "status": "Verified (root cause fixed)",
+      "evidence": "Shared pre-auth export budget; per-credential budget; POS_PDF_STRESS 40 and 16 runs"
+    },
+    {
+      "id": "H-15",
+      "title": "Hardware, assistive technology, production migration, backup custody",
+      "status": "Blocked",
+      "evidence": "Not verifiable on this host; no claim"
+    }
+  ]
+}
