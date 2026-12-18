@@ -80,3 +80,19 @@ Next actions: finish the train stream; re-run selection (val+test+train); bounde
 1. Check the Phase 1–4 regression results (typecheck, npm test, tenants, api, evolution, boundaries).
 2. Commit the Phase 5 backend fix checkpoint.
 3. Gap analysis against handover §22–33 (missing: separate menu price history table? kitchen station routing errors, waiter-specific UI, etc.), then build the Electron restaurant screens.
+
+### P8A.2 resume note (2026-12-18, usage limit reached)
+- HEAD on `phase8a2/expansion`: commits through 3e694df plus this checkpoint commit (benchmark config/CLI, recording plan, association oracle upper bound).
+- Background jobs left running, all bounded by timeouts and resumable from checkpoints:
+  - Open Images image download (`/tmp/claude-1000/w/oi_dl.py`, 3300 s cap). Rerun the script to resume; about 1.2k of 8,458 images were done.
+  - tracking_v2 generation (110 of 220 sequences done). Rerun `ssds.cli synthetic --splits tracking_v2` to resume.
+  - Association image study rerun with the oracle upper bound.
+- Finding: the CVDF mirror files do NOT match the official OriginalMD5 (1 of 274). The images are re-encoded at 1024 px, so record them as "mirror derivative" and dedup by perceptual hash.
+- Next actions:
+  1. Finish the download, then run `openimages.ingest` and `normalize`. Check coverage sanity: count (image, class) pairs that are exhaustive but have 0 boxes, and look at the person coverage distribution.
+  2. Run scene2 and its evaluation, then `evalset.build_locked`, then `ssds.cli benchmark` (dev split only).
+  3. Run `association.temporal_study`.
+  4. Extend export for Open Images, LVIS, v2 tracking and ops_v2, then build `ssds-0.2.0 --relationship`.
+  5. Write all §24 reports and the errata (events.parquet columns, 0.1.1 config version, Confidence bug, stale cache, traversal fix, hardlink risk).
+  6. Run the full test suite, then stop at the 8B gate.
+  7. Ask the owner about write-protecting the releases.
