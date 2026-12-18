@@ -1,0 +1,434 @@
+[
+  {
+    "id": "P4-A",
+    "title": "RECOVER CONTEXT AND PROTECT THE BASELINE",
+    "status": "Verified locally",
+    "requirements": [
+      "ENG-07",
+      "POS-08"
+    ],
+    "acceptance": "Review and preserve the exact P3 baseline",
+    "files": [
+      "docs/PHASE4_CHECKS.json"
+    ],
+    "tests": [
+      "baseline4"
+    ],
+    "evidence": "docs/PHASE4_CHECKS.json"
+  },
+  {
+    "id": "P4-B",
+    "title": "COMPLETE FRONTEND SOURCE AUDIT",
+    "status": "Verified locally",
+    "requirements": [
+      "UX-04",
+      "POS-08"
+    ],
+    "acceptance": "Map source, routes and real pre-change views",
+    "files": [
+      "docs/FRONTEND_SCREEN_INVENTORY.md"
+    ],
+    "tests": [
+      "oldshots4"
+    ],
+    "evidence": "docs/PHASE4_CHECKS.json"
+  },
+  {
+    "id": "P4-C",
+    "title": "EMBRA RESTAURANT REFERENCE ANALYSIS",
+    "status": "Reference reviewed with motion limitation",
+    "requirements": [
+      "UX-04"
+    ],
+    "acceptance": "Compare the published preview, device compositions and license",
+    "files": [
+      "docs/EMBRA_REFERENCE_ANALYSIS.md"
+    ],
+    "tests": [
+      "reference review"
+    ],
+    "evidence": "docs/PHASE4_CHECKS.json"
+  },
+  {
+    "id": "P4-D",
+    "title": "ORIGINAL BRAND AND VISUAL DIRECTION",
+    "status": "Verified locally",
+    "requirements": [
+      "UX-04"
+    ],
+    "acceptance": "Retain the brand and author original hospitality artwork",
+    "files": [
+      "docs/EMBRA_DESIGN_SYSTEM.md"
+    ],
+    "tests": [
+      "visual inspection"
+    ],
+    "evidence": "docs/PHASE4_CHECKS.json"
+  },
+  {
+    "id": "P4-E",
+    "title": "COMPLETE DESIGN TOKEN SYSTEM",
+    "status": "Verified locally",
+    "requirements": [
+      "UX-01",
+      "UX-04"
+    ],
+    "acceptance": "Centralize portable semantic color, type and state tokens",
+    "files": [
+      "docs/DESIGN_TOKEN_REGISTRY.md"
+    ],
+    "tests": [
+      "extended4"
+    ],
+    "evidence": "docs/PHASE4_CHECKS.json"
+  },
+  {
+    "id": "P4-F",
+    "title": "TYPOGRAPHY, THEMES AND ASSETS",
+    "status": "Verified locally",
+    "requirements": [
+      "UX-04"
+    ],
+    "acceptance": "Bundle cleared assets, support system preference and print",
+    "files": [
+      "docs/ASSET_LICENSE_REGISTRY.md"
+    ],
+    "tests": [
+      "dependencies4 extended4"
+    ],
+    "evidence": "docs/PHASE4_CHECKS.json"
+  },
+  {
+    "id": "P4-G",
+    "title": "SHARED FRONTEND ARCHITECTURE",
+    "status": "Verified locally",
+    "requirements": [
+      "ENG-01",
+      "UX-04"
+    ],
+    "acceptance": "Keep React runtimes separate and desktop APIs bounded",
+    "files": [
+      "docs/FRONTEND_ARCHITECTURE.md"
+    ],
+    "tests": [
+      "typecheck test:boundaries"
+    ],
+    "evidence": "docs/PHASE4_CHECKS.json"
+  },
+  {
+    "id": "P4-H",
+    "title": "REUSABLE COMPONENT ENGINEERING",
+    "status": "Verified locally",
+    "requirements": [
+      "UX-01",
+      "UX-04"
+    ],
+    "acceptance": "Implement shared controls and isolated study",
+    "files": [
+      "docs/COMPONENT_REGISTRY.md"
+    ],
+    "tests": [
+      "test:studio"
+    ],
+    "evidence": "docs/PHASE4_CHECKS.json"
+  },
+  {
+    "id": "P4-I",
+    "title": "APPLICATION SHELL AND NAVIGATION",
+    "status": "Verified locally",
+    "requirements": [
+      "UX-04",
+      "TEN-01"
+    ],
+    "acceptance": "Navigate only granted destinations with explicit scope",
+    "files": [
+      "docs/FRONTEND_SCREEN_INVENTORY.md"
+    ],
+    "tests": [
+      "tenantUI extended4"
+    ],
+    "evidence": "docs/PHASE4_CHECKS.json"
+  },
+  {
+    "id": "P4-J",
+    "title": "AUTHENTICATION AND ONBOARDING REDESIGN",
+    "status": "Verified locally",
+    "requirements": [
+      "POS-03",
+      "TEN-01"
+    ],
+    "acceptance": "Exercise bootstrap, login, password, logout and revocation",
+    "files": [
+      "docs/FRONTEND_SCREEN_INVENTORY.md"
+    ],
+    "tests": [
+      "test:ui extended4"
+    ],
+    "evidence": "docs/PHASE4_CHECKS.json"
+  },
+  {
+    "id": "P4-K",
+    "title": "EXISTING DASHBOARD TRANSFORMATION",
+    "status": "Verified locally",
+    "requirements": [
+      "UX-04",
+      "POS-08"
+    ],
+    "acceptance": "Render scoped dashboard and real invoice and stock data",
+    "files": [
+      "docs/phase4/after/dark/overview.png"
+    ],
+    "tests": [
+      "extended4"
+    ],
+    "evidence": "docs/PHASE4_CHECKS.json"
+  },
+  {
+    "id": "P4-L",
+    "title": "COMPLETE EXISTING POS CHECKOUT REDESIGN",
+    "status": "Verified locally",
+    "requirements": [
+      "POS-04",
+      "UX-04"
+    ],
+    "acceptance": "Exercise tender, change, idempotency, bill review and printing",
+    "files": [
+      "docs/phase4/after/dark/cart.png"
+    ],
+    "tests": [
+      "npm-test test:api extended4"
+    ],
+    "evidence": "docs/PHASE4_CHECKS.json"
+  },
+  {
+    "id": "P4-M",
+    "title": "PRODUCTS AND INVENTORY INTERFACES",
+    "status": "Verified locally",
+    "requirements": [
+      "POS-05"
+    ],
+    "acceptance": "Create stock, adjust with reason and show movements",
+    "files": [
+      "docs/phase4/after/dark/stock-history.png"
+    ],
+    "tests": [
+      "extended4"
+    ],
+    "evidence": "docs/PHASE4_CHECKS.json"
+  },
+  {
+    "id": "P4-N",
+    "title": "CUSTOMER ACCOUNTS AND DEBT MANAGEMENT",
+    "status": "Verified locally",
+    "requirements": [
+      "POS-06"
+    ],
+    "acceptance": "Confirm repayment, reconcile outstanding and view payments",
+    "files": [
+      "docs/phase4/after/dark/payments.png"
+    ],
+    "tests": [
+      "npm-test extended4"
+    ],
+    "evidence": "docs/PHASE4_CHECKS.json"
+  },
+  {
+    "id": "P4-O",
+    "title": "REPORTING AND ANALYTICS INTERFACES",
+    "status": "Verified locally",
+    "requirements": [
+      "POS-04",
+      "POS-07"
+    ],
+    "acceptance": "Inspect reports and validate actual exports including concurrent PDF",
+    "files": [
+      "docs/phase4/after/dark/sales-chart.png"
+    ],
+    "tests": [
+      "test:tenants extended4"
+    ],
+    "evidence": "docs/PHASE4_CHECKS.json"
+  },
+  {
+    "id": "P4-P",
+    "title": "STAFF, ROLES AND TENANCY INTERFACES",
+    "status": "Verified locally",
+    "requirements": [
+      "TEN-01",
+      "RBAC-02"
+    ],
+    "acceptance": "Show protected membership, roles, property, branch and devices",
+    "files": [
+      "docs/FRONTEND_SCREEN_INVENTORY.md"
+    ],
+    "tests": [
+      "tenantUI test:tenants extended4"
+    ],
+    "evidence": "docs/PHASE4_CHECKS.json"
+  },
+  {
+    "id": "P4-Q",
+    "title": "SETTINGS, AUDIT AND BACKUP INTERFACES",
+    "status": "Verified locally",
+    "requirements": [
+      "POS-07",
+      "TEN-01"
+    ],
+    "acceptance": "Separate preferences, settings, audit, extracts and recovery",
+    "files": [
+      "docs/FRONTEND_SCREEN_INVENTORY.md"
+    ],
+    "tests": [
+      "test:ui test:tenants extended4"
+    ],
+    "evidence": "docs/PHASE4_CHECKS.json"
+  },
+  {
+    "id": "P4-R",
+    "title": "FUTURE HOTEL OS DESIGN BLUEPRINT",
+    "status": "Specified and prototyped only",
+    "requirements": [
+      "UX-04"
+    ],
+    "acceptance": "Specify all 25 future surfaces and separate the studies",
+    "files": [
+      "docs/FUTURE_HOSPITALITY_UI_SPECIFICATIONS.md"
+    ],
+    "tests": [
+      "test:studio"
+    ],
+    "evidence": "docs/PHASE4_CHECKS.json"
+  },
+  {
+    "id": "P4-S",
+    "title": "RESPONSIVE AND TOUCHSCREEN ENGINEERING",
+    "status": "Verified locally, physical touch open",
+    "requirements": [
+      "UX-01"
+    ],
+    "acceptance": "Check checkout at seven widths and desktop zoom",
+    "files": [
+      "docs/VISUAL_REGRESSION_REPORT.md"
+    ],
+    "tests": [
+      "extended4"
+    ],
+    "evidence": "docs/PHASE4_CHECKS.json"
+  },
+  {
+    "id": "P4-T",
+    "title": "ACCESSIBILITY ENGINEERING",
+    "status": "Verified locally, assistive technology open",
+    "requirements": [
+      "UX-01"
+    ],
+    "acceptance": "Inspect paired themes, focus and automated accessibility",
+    "files": [
+      "docs/ACCESSIBILITY_REPORT.md"
+    ],
+    "tests": [
+      "extended4 test:studio"
+    ],
+    "evidence": "docs/PHASE4_CHECKS.json"
+  },
+  {
+    "id": "P4-U",
+    "title": "FRONTEND STATE AND BACKEND INTEGRATION",
+    "status": "Verified locally",
+    "requirements": [
+      "POS-08",
+      "TEN-01"
+    ],
+    "acceptance": "Reject stale scope updates and verify authorized changes",
+    "files": [
+      "docs/FRONTEND_ARCHITECTURE.md"
+    ],
+    "tests": [
+      "test:api test:tenants tenantUI"
+    ],
+    "evidence": "docs/PHASE4_CHECKS.json"
+  },
+  {
+    "id": "P4-V",
+    "title": "ANIMATION AND PERFORMANCE",
+    "status": "Verified locally",
+    "requirements": [
+      "QA-03",
+      "UX-04"
+    ],
+    "acceptance": "Measure UI, chart, table, CPU, memory and built assets",
+    "files": [
+      "docs/VISUAL_REGRESSION_REPORT.md"
+    ],
+    "tests": [
+      "test:studio extended4"
+    ],
+    "evidence": "docs/PHASE4_CHECKS.json"
+  },
+  {
+    "id": "P4-W",
+    "title": "FRONTEND SECURITY VERIFICATION",
+    "status": "Reviewed, development audit open",
+    "requirements": [
+      "POS-03",
+      "ENG-03"
+    ],
+    "acceptance": "Review isolation and record dependency risks",
+    "files": [
+      "docs/SECURITY_FINDINGS.md"
+    ],
+    "tests": [
+      "test:boundaries test:tenants audits"
+    ],
+    "evidence": "docs/PHASE4_CHECKS.json"
+  },
+  {
+    "id": "P4-X",
+    "title": "ACTUAL VISUAL INSPECTION AND ITERATIVE REFINEMENT",
+    "status": "Verified locally",
+    "requirements": [
+      "UX-04"
+    ],
+    "acceptance": "Inspect real views, correct layouts and retain comparison package",
+    "files": [
+      "docs/phase4/index.html"
+    ],
+    "tests": [
+      "oldshots4 extended4"
+    ],
+    "evidence": "docs/PHASE4_CHECKS.json"
+  },
+  {
+    "id": "P4-Y",
+    "title": "AUTOMATED UI AND REGRESSION TESTING",
+    "status": "19 of 20 commands passed, extended checks passed",
+    "requirements": [
+      "QA-02",
+      "POS-08"
+    ],
+    "acceptance": "Run grouped acceptance and follow-up checks",
+    "files": [
+      "docs/PHASE4_CHECKS.json"
+    ],
+    "tests": [
+      "final4 extended4"
+    ],
+    "evidence": "docs/PHASE4_CHECKS.json"
+  },
+  {
+    "id": "P4-Z",
+    "title": "ACCEPTANCE GATES AND HANDOVER",
+    "status": "Conditional handover",
+    "requirements": [
+      "ENG-07"
+    ],
+    "acceptance": "Classify local acceptance and stop before new business scope",
+    "files": [
+      "docs/PHASE4_EXECUTION.md"
+    ],
+    "tests": [
+      "handover review"
+    ],
+    "evidence": "docs/PHASE4_CHECKS.json"
+  }
+]

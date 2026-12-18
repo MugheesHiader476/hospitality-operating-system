@@ -1,0 +1,20 @@
+# Desktop UI boundaries • ADR-031–033
+
+The maintained tree is [pos-app](../pos-app). Its installed versions were React 18.3.1, TypeScript 5.9.3, Tailwind 3.4.19, Vite 7.3.8, electron-vite 5.0.0 and Electron 45.7.0. The [prototype](../pos-checkout-screen) lock selects Next 16.2.6, React 19.2.4 and Tailwind 4.2.0. Its app/page, components/pos-checkout, theme provider, global stylesheet and Radix-backed UI directory are useful comparison material. The prototype has its own example state and dependency graph. It stays untouched, as does SecureStore.POS.
+
+## Rendering
+
+1. main.tsx loads tokens, the existing Tailwind reset, foundation, layout and management bridge. App keeps the existing exception boundary. POSPage owns the authenticated terminal and pending settlement. Each successful switch, sign-out or session end creates a fresh keyed terminal.
+2. src/design holds portable tokens, appearance, fields, buttons, dialogs and table primitives. Adapt primitives to the consumer’s React runtime, and map tokens to native values on mobile. Avoid importing Tailwind build products or desktop APIs into the Next tree. No React major upgrade or new UI framework.
+3. src/features holds Access, Shell, Catalogue, Overview and Administration. The management pages retain their domain forms, validation and reads. Receipt and the dedicated print rules remain separate from the visible preview. [Inventory](FRONTEND_SCREEN_INVENTORY.md) maps these boundaries to real screens.
+4. [Showcase](../pos-app/showcase) compiles via a separate Vite entry with embedded fonts. No production link, preload, HTTP, WebSocket, fixtures or credentials are needed to view it. Only the gallery uses sample tables or tickets. Its CSP refuses remote resources. The build writes into docs/phase4/studio.
+
+## Authenticated data flow
+
+The renderer calls named preload methods. The workspace method accepts a finite operation union and checks own properties at runtime. Each operation has an explicit IPC mapping. The existing main handler and client use the authenticated v1 contracts. The Nest service enforces permission, active scope and database isolation. There are 69 IPC mappings and 75 REST operations. No change to schema, Nest controllers, money arithmetic or database drivers. Existing guarded local compatibility still works. New workspace maintenance requires API mode.
+
+No shared query cache. Mounted component state belongs to one user and scope generation, and a request counter rejects superseded catalogue reads and searches. Switching takes an authorized business and branch pair from the session. Properties are groupings in branch administration. Opening another outlet replaces the screen and requires confirmation for a cart or dirty form. Switch response identity must match both IDs. No cart transfer. A successful save clears the navigation warning. Late updates on the discarded tree cannot write to its replacement.
+
+The existing main client rotates credentials, invalidates obsolete work and manages branch subscriptions with its connection generation and cursor. A scoped snapshot refreshes products, dashboard and settings. Other management screens re-read on open, explicit refresh or successful edits. Unknown delivery of a sale retains the established command/reconciliation path. Repayment keeps an intent key for matching payloads. The connection indicator samples session status every 15 seconds. It reflects HTTP reachability, not proof that all WebSocket events are current. No offline posting queue was introduced. Session expiry returns to access. A revoked grant still fails at the backend between probes.
+
+Local state holds input strings, confirmation, sort, pagination and focus. Server messages use the existing response envelope. Presentation code formats PKR and previews totals through existing helpers. DataGrid filters in memory and mounts 12 rows per page, catalogue 24. A bounded audit read and reviewable history reduce exposure. This is not a server-side large dataset benchmark. Extract remaining coordinator and management utilities as contracts stabilize.

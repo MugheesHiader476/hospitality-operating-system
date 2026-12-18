@@ -1,0 +1,62 @@
+{
+ "phase": 6,
+ "branch": "phase6/digital-twin",
+ "commit": "017b44a",
+ "tasks": [
+  {
+   "id": "P6-T01",
+   "title": "Schema v6 + chain verification",
+   "status": "Verified"
+  },
+  {
+   "id": "P6-T02",
+   "title": "Layout document contract and geometry validation",
+   "status": "Verified"
+  },
+  {
+   "id": "P6-T03",
+   "title": "Draft save with optimistic revision",
+   "status": "Verified"
+  },
+  {
+   "id": "P6-T04",
+   "title": "Publish / immutable versions / rollback",
+   "status": "Verified"
+  },
+  {
+   "id": "P6-T05",
+   "title": "Combinations and adjacency",
+   "status": "Verified"
+  },
+  {
+   "id": "P6-T06",
+   "title": "Table service availability with reason",
+   "status": "Verified"
+  },
+  {
+   "id": "P6-T07",
+   "title": "Live staff-recorded table state API",
+   "status": "Verified"
+  },
+  {
+   "id": "P6-T08",
+   "title": "Floor plan live view + list alternative",
+   "status": "Implemented (UI runtime blocked)"
+  },
+  {
+   "id": "P6-T09",
+   "title": "Interactive SVG layout editor",
+   "status": "Implemented (UI runtime blocked)"
+  },
+  {
+   "id": "P6-T10",
+   "title": "Polygon room boundary editing UI",
+   "status": "Not started"
+  },
+  {
+   "id": "P6-T11",
+   "title": "Documentation and camera-readiness contract",
+   "status": "Done"
+  }
+ ]
+}

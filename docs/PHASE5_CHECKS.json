@@ -1,0 +1,75 @@
+{
+ "phase": 5,
+ "date": "2026-12-17",
+ "checks": [
+  {
+   "command": "node tests/isolated.cjs restaurant (pre-fix)",
+   "exit": 1,
+   "note": "503 on first payment: 42501 sales"
+  },
+  {
+   "command": "node tests/isolated.cjs restaurant x3 (post-fix)",
+   "exit": 0,
+   "note": "3/3"
+  },
+  {
+   "command": "npm run typecheck",
+   "exit": 0,
+   "note": ""
+  },
+  {
+   "command": "npm test",
+   "exit": 0,
+   "note": ""
+  },
+  {
+   "command": "npm run test:tenants",
+   "exit": 0,
+   "note": ""
+  },
+  {
+   "command": "npm run test:api",
+   "exit": 0,
+   "note": ""
+  },
+  {
+   "command": "npm run test:evolution",
+   "exit": 0,
+   "note": ""
+  },
+  {
+   "command": "npm run test:boundaries (stale openapi)",
+   "exit": 1,
+   "note": "Regenerate openapi.json"
+  },
+  {
+   "command": "npm run test:boundaries",
+   "exit": 0,
+   "note": "113 REST ops, 38 restaurant IPC"
+  },
+  {
+   "command": "node tests/isolated.cjs restaurant x5 (with contention)",
+   "exit": 0,
+   "note": "5/5, 4 PASS lines each"
+  },
+  {
+   "command": "npm run build",
+   "exit": 0,
+   "note": ""
+  },
+  {
+   "command": "node tests/isolated.cjs restaurant-ui",
+   "exit": 1,
+   "note": "Electron FATAL chrome-sandbox not root:4755 (host AppArmor) - blocked, not a product defect"
+  }
+ ],
+ "corrections": [
+  {
+   "date": "2026-12-17",
+   "check": "transfer vs new seating race",
+   "finding": "original evidence invalid (transfer request was rejected 422 by path/body id duplication)",
+   "fixed_in": "017b44a",
+   "now": "[200,409] asserted and passing"
+  }
+ ]
+}

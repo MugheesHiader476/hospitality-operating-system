@@ -1,0 +1,19 @@
+# Existing feature inventory
+
+At [audited revision](EXISTING_REPOSITORY_AUDIT.md). “Wired” denotes a source call path. No workflow has runtime certification here. Reference numbers in the last column identify preservation tests in [testing strategy](TESTING_STRATEGY.md).
+
+| Capability | Evidence and current boundary | Preserve or verify |
+| --- | --- | --- |
+| Setup and access | Main boot → seeder or POSPage setup → authService. Admin/Cashier, optional initial accounts, bcrypt cost 12, login attempt map, database lock state, expiry polling, self password form, user creation/status/unlock. | Setup once, lock/expire/revoke and last admin • S3 |
+| Catalog | ProductsScreen and StockScreen → productService. Category list, name/brand/barcode search, active/all lists, quantities, reorder, costs, price validation, create/edit, activation and soft deactivation. No category editor found. | IDs, old prices, inactive history and snapshots • S2/S5 |
+| Cart | POSPage search sequence, quick add, quantity, guarded purchase review, product refresh and changed-price prompt. Tax/discount preview and sale-in-flight flag. | Requote on conflict, keyboard, touch and re-entry • S4/S7 |
+| Sale and receipt | saleService.completeSale recomputes prices, checks cart, discounts and cash, writes customer if needed, header, items, conditional stock decrement, movements, payment and audit under withTx. POSPage merges server totals into a local draft, BillView and window.print use print CSS. | Durable invoice and exact reprint including historical names, settings and tax • S4/S7 |
+| Credit | Pending balance requires name, father name and mobile. Optional account, lookup by ID/account or latest matching phone, updates customer fields, generated account. DebtsScreen allows admin cash repayment oldest first. | Ambiguous identity review, no unintended merges, balance by invoice • S6 |
+| Inventory | Manual adjustment with reason, non-negative intent, linked transaction and mandatory JSON snapshot. Product edits also replace stock. | Reconcile every movement and file • S5/S8 |
+| Management | ReportsScreen uses daily/product/cashier/range. PDF via hidden sandboxed window, XML workbook via BackupScreen, dashboard query and receipt/settings controls. SettingsScreen includes backup history, verify and restore. | Detailed totals and redaction, export completeness, recovery proof • S7/S8 |
+| Service-only | Preload and handlers expose product detail/low stock, today/invoice/void, stock history, audit reads, product backup list/read. No corresponding calls found in renderer pages for these nine methods. | Exercise API directly before deciding UI exposure • S2–S8 |
+| Declared only | 48 IPC constants, 46 distinct in both preload and handlers. `REPORTS_DISCOUNTS` and `REPORTS_LOW_STOCK` are unwired. Product low-stock has its own channel. More tender and status literals exist than checkout implements. | Explicit capability and version tests • S2 |
+| Web demo | `pos-checkout.tsx:67–211` uses mock quick picks and SKU scan, optional bridge with mismatched result/request shapes, fixed 8.75% tax and delayed completion even without a provider. | Visual patterns only • UX-04 |
+| .NET reference | `Application/Services` exposes DTO workflows including void, stock and settings. `Services` has a second request/entity stack. Both include sale, product, reports, login, audit and backup logic. `SaleRepository.GetNextInvoiceSequenceAsync` counts matching invoices. | Compare decimal and receipt examples, provider enum mappings and staged SQLite recovery. Do not run these writers against the target • POS-01 |
+
+No evidence of persisted restaurant sessions, kitchen tickets, ingredient recipes, reservations, tenancy, camera ingestion, model training, hosted payment capture or edge sync in the maintained application. A local PostgreSQL connection alone gives no evidence of WAN resilience.

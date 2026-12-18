@@ -1,0 +1,1262 @@
+{
+  "previous": "992cb2cdd34d0a57fb453fb8e2c9ff5bfac0be75",
+  "start": "phase3/tenant-isolation",
+  "files": {
+    ".env.example": {
+      "status": "M",
+      "sha256": "153b35b40549b62c75ce3d6c0588a1fe3343d612a242bea5d0f0140102497dc1"
+    },
+    "README.md": {
+      "status": "M",
+      "sha256": "f28c658c4643e578823cad50a1340fa7901e487351c0137a5caf3f3a561cbf7c"
+    },
+    "pos-app/README.md": {
+      "status": "M",
+      "sha256": "4cdaf03a5258ef50215659cd7554429cc978d69c3c24f63249bd3181b00a52d3"
+    },
+    "pos-app/electron/ipc/handlers.ts": {
+      "status": "M",
+      "sha256": "db405f7eaba8f569e3bb797a0edd82942a8ebf1c918f3ca264d3b57193568176"
+    },
+    "pos-app/electron/main.ts": {
+      "status": "M",
+      "sha256": "0ff6b3d9130da536cfdf65316b47cb556c29207668b4bbdca630717ae2bc2664"
+    },
+    "pos-app/electron/preload.ts": {
+      "status": "M",
+      "sha256": "9bf67ac64636dcd990596938f345731ee4da97d6062448ba26505f92df5ff158"
+    },
+    "pos-app/package-lock.json": {
+      "status": "M",
+      "sha256": "b1d4c8ca7ba34848aaa2945d8254bc921055aa8418f88c984f86477bb7db6fa7"
+    },
+    "pos-app/package.json": {
+      "status": "M",
+      "sha256": "40b87586278025cb196c38f82b29b4c1b490953d820bc7a5d35bce1084773262"
+    },
+    "pos-app/packages/api-client/client.ts": {
+      "status": "M",
+      "sha256": "164b9fbe85df7ff97fe9fd117a9e3bec42c3b2bdf6d95f002508a94e52c9f89f"
+    },
+    "pos-app/packages/api-client/journal.ts": {
+      "status": "M",
+      "sha256": "60098d828088ecd868251d98566bc27ef6d8873c68192910d053a89169e9edec"
+    },
+    "pos-app/packages/authentication/sessions.ts": {
+      "status": "M",
+      "sha256": "e5cf9fc9ac103d0501e52beb5e637054eb81763d1752ae9b52dd2388667ff0b9"
+    },
+    "pos-app/packages/contracts/routes.ts": {
+      "status": "M",
+      "sha256": "6c83352370ada0f02c12701c5532ec89f762d9db055b0122cee3eaec1fecbf4b"
+    },
+    "pos-app/packages/database/commands.ts": {
+      "status": "M",
+      "sha256": "c86664a9ba0b2d209eb413d95770e2e93f205684df479a680f4c1ea2f24a61ee"
+    },
+    "pos-app/packages/database/context.ts": {
+      "status": "M",
+      "sha256": "f73cbdc4843da1feb35b148d76235bc380ad623ca66b518a95691af14c5dfb29"
+    },
+    "pos-app/packages/database/database.ts": {
+      "status": "M",
+      "sha256": "d4d9b05320351d510dddd9eb06d53804f5b186cd6af29bd8aa32ea535dd8bdfa"
+    },
+    "pos-app/packages/database/migrations.ts": {
+      "status": "M",
+      "sha256": "f3466b47c57346cd58973b7b49dcaa560a14b02a41aab74c6838a7962d167721"
+    },
+    "pos-app/packages/events/outbox.ts": {
+      "status": "M",
+      "sha256": "3ca6ac4ce82ab5319d75ab480b241ede2c87e53cdd0b53ad4097ad3ece1b7676"
+    },
+    "pos-app/packages/permissions/policy.ts": {
+      "status": "M",
+      "sha256": "179582a887a5c8ca551052ee1893273e180be5ed12e0f84d3ea4a292ab71b97c"
+    },
+    "pos-app/packages/pos-core/application.ts": {
+      "status": "M",
+      "sha256": "512e0a28a1fd4dde895e35d3482c6ddfc6979971d0d97eee354b3dc44ba0dbac"
+    },
+    "pos-app/packages/pos-core/auditService.ts": {
+      "status": "M",
+      "sha256": "86b2064815b9b54d3a93f341e52db8bb5a0b18e86594157cb752b0d8b6bab58e"
+    },
+    "pos-app/packages/pos-core/authService.ts": {
+      "status": "M",
+      "sha256": "25e82118bff01e02abe07803118c0ede983c888fbe7b2a03d5c29b2e705b615c"
+    },
+    "pos-app/packages/pos-core/backupService.ts": {
+      "status": "M",
+      "sha256": "d33fb10e25efde0d51918433772d29561e7b4a2765dcd738416285be3f9deb80"
+    },
+    "pos-app/packages/pos-core/productService.ts": {
+      "status": "M",
+      "sha256": "2704d16422ba7e4e1106c0731ade93f802687c90ec404d163ca4e771f98d248a"
+    },
+    "pos-app/packages/pos-core/reportService.ts": {
+      "status": "M",
+      "sha256": "9c6f770cdebff6412c9fe43fdd47e46902b3fe68180708bbdc5b4981380ba8e1"
+    },
+    "pos-app/packages/pos-core/saleService.ts": {
+      "status": "M",
+      "sha256": "d2a7ca2faf7765474575ca77b8d92cc333e4f84cd9be7cd872c426965f9a18ed"
+    },
+    "pos-app/packages/pos-core/settingsService.ts": {
+      "status": "M",
+      "sha256": "568ca7eaf109ae85c283f129f430b2274c66fbe3d28ae9f6dbdef8dd17954905"
+    },
+    "pos-app/packages/pos-core/stockService.ts": {
+      "status": "M",
+      "sha256": "a9c6c7aa578e3c131fbb2a33ced275e593b235f412df0073c5e92c89bc048450"
+    },
+    "pos-app/packages/pos-core/userService.ts": {
+      "status": "M",
+      "sha256": "83dc68f79e7e3d08255d22690548f922f3d57f9550f825dbc0dab6858a5cd9d2"
+    },
+    "pos-app/services/core-api/events.ts": {
+      "status": "M",
+      "sha256": "0d54d24f9166323d61106328708ebe48db62fa0215f8626ee34fde72dbcec5a6"
+    },
+    "pos-app/services/core-api/grants.sql": {
+      "status": "M",
+      "sha256": "ad3c7cd1ca0b54ea9e2631a3e7f72f99360ce32bbca2e5990677c92187e34ab0"
+    },
+    "pos-app/services/core-api/http.ts": {
+      "status": "M",
+      "sha256": "128284100305b1c90b6c661e6527f04cca1842387d394dbfab93a74b41ab32e9"
+    },
+    "pos-app/services/core-api/ipc-registry.json": {
+      "status": "M",
+      "sha256": "51075e5c6c04b29dd777f5b5e331bd1ea3e56dbe32e0489ecda24d0215008673"
+    },
+    "pos-app/services/core-api/main.ts": {
+      "status": "M",
+      "sha256": "63e7bd986ad1c098d81e2371529f47495376c7a6345ccddaa9a7478d5cf5bf4c"
+    },
+    "pos-app/services/core-api/openapi.json": {
+      "status": "M",
+      "sha256": "048bd921acaee2aff952945ee97801217fa3b3612afb6ddb47a46af7b69dfba0"
+    },
+    "pos-app/services/core-api/pdf.ts": {
+      "status": "M",
+      "sha256": "fdbb07ada2ab64146524f9d362282737433c139dbd42649197e8a6e78849419d"
+    },
+    "pos-app/services/core-api/spec.ts": {
+      "status": "M",
+      "sha256": "c0bcdaf349119930c970232875e25e58a3a18e7c47695cdbc79d3c11dad068b1"
+    },
+    "pos-app/shared/types.ts": {
+      "status": "M",
+      "sha256": "49024d6fdfaaf7d0ad27ec31bb621ebe1aee775b5aef15acb70c96ff1b5bb0f9"
+    },
+    "pos-app/src/pages/POSPage.tsx": {
+      "status": "M",
+      "sha256": "6ddabd9b078fd4b36caa680d6ecd1d7c5572d4068459705ea0c6a1dca4a4584a"
+    },
+    "pos-app/src/pages/management/BackupScreen.tsx": {
+      "status": "M",
+      "sha256": "f6b04aaa22f91e0f4676294240260b09553d96492743310ca37ad74f30203a2f"
+    },
+    "pos-app/src/types/electron.d.ts": {
+      "status": "M",
+      "sha256": "68d833d53fd62c12c23ebebc462a569181946db671a53d7e7aee5dfa7e51217b"
+    },
+    "pos-app/tests/api.cjs": {
+      "status": "M",
+      "sha256": "dd19f62715fd84ce344560343e4aa8b03aaaa5e1992d159b0cd5b97b834bc96a"
+    },
+    "pos-app/tests/boundaries.cjs": {
+      "status": "M",
+      "sha256": "1c7653746a022b73d3826a3fe32ff5c89043e97e3e26338e604c520ef430f809"
+    },
+    "pos-app/tests/desktop-api.cjs": {
+      "status": "M",
+      "sha256": "08e0fdd1d6909aedea06754885bb26226167a950aecdce6b12af6f0be7904c35"
+    },
+    "pos-app/tests/isolated.cjs": {
+      "status": "M",
+      "sha256": "86ef1b22a01ac961055b0fc3175464e3e4728e688ac50bceacbc46459ab969f5"
+    },
+    "pos-app/tests/network.cjs": {
+      "status": "M",
+      "sha256": "dbb9214b5df13160c20682d0d24cecb8f74d7d3d7d041ea7b83a5cc56bff9e3c"
+    },
+    "pos-app/tests/package-smoke.cjs": {
+      "status": "M",
+      "sha256": "81eeae31e85a1dea87d44e04140363addbaef8b73bdd26d78e936d0b28f2f4b1"
+    },
+    "pos-app/tests/ui-smoke.cjs": {
+      "status": "M",
+      "sha256": "3710c1e95d5075cbf906f7965726b4d2aac03fc982ab7a3407a4258dd58a93a0"
+    },
+    "pos-app/tests/upgrade.cjs": {
+      "status": "M",
+      "sha256": "8aadc0e5b85f847841aa12be79316d82d1c88705477f94e7348aa0a058510844"
+    },
+    "pos-app/packages/authentication/access.ts": {
+      "status": "??",
+      "sha256": "d8fccf96057eeb9a61470094daa4d678cbef4c5662a5dfa785c5dbe20e3cba8a"
+    },
+    "pos-app/packages/database/v4.ts": {
+      "status": "??",
+      "sha256": "08a1f4a29610d926ee68e950852ca4ff1f2c4e434bd814f94860ec126696b08d"
+    },
+    "pos-app/packages/pos-core/organization.ts": {
+      "status": "??",
+      "sha256": "d843e31de781410f8532a909c5ed3a7c315b721c336dbf0753453961e94569dd"
+    },
+    "pos-app/tests/evolution.cjs": {
+      "status": "??",
+      "sha256": "f6bff5b1215783596d51784c6900d16b61234bad101ddf4611053cf6268ef364"
+    },
+    "pos-app/tests/prepare.cjs": {
+      "status": "??",
+      "sha256": "26d17c455e52709b29f10b13c22f5d79029919285397a965654c5a6cf880075a"
+    },
+    "pos-app/tests/schema.cjs": {
+      "status": "??",
+      "sha256": "a2074cbdc5c383af2890fa5cbf330e45c06194a3eed0c7190f0bb25c2a24849e"
+    },
+    "pos-app/tests/tenants.cjs": {
+      "status": "??",
+      "sha256": "ec4e4778fbf5da1c2eec6d91e718860cc968d738b8b538bfaff72b90f700ceac"
+    }
+  },
+  "checkpoint": "846f71d9eb0e09fde1e8a9e0df789bef865a9309",
+  "branch": "phase4/hospitality-ui",
+  "baseline4": [
+    {
+      "command": "npm run test:guard && npm run typecheck && npm test && npm run test:boundaries && npm run test:api && npm run test:tenants && npm run test:ui && npm run test:desktop-api",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "PASS fresh migration, bootstrap, settings, users, product CRUD and snapshots",
+        "PASS exact money, stored tax, invoice detail, replay and independent report totals",
+        "PASS independent-connection barriers: 20 checkouts, 20 replays, edits, stock, last item and void",
+        "PASS FIFO, duplicate, excess, concurrent repayment, void versus repayment",
+        "PASS line and invoice allocations, reversed carts, void replay, zero, penny, 3+5 due less 4.50, ledger totals",
+        "PASS transaction rollback on audit failure and disconnected backend, retry",
+        "PASS sender and frame on 47 channels, cashier filters, attribution, lock/unlock, session revocation",
+        "Safety copy + cross-cluster restore and reconciliation ms 206",
+        "PASS dump, invalid files, contention, safety copy, actual isolated restore and 20 table fingerprints",
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "PASS populated 13-table installation through migrations 1–4",
+        "PASS partial schema, duplicate rollback, 13-table preservation, repeat migration and seeding, historical debt, invoice gap, FK and checksum",
+        "PASS Electron, renderer, client and core dependency boundaries, configuration, 46 original IPC mappings plus scope switching and 75 REST operations",
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "PASS non-owner runtime, migration and ledger privilege separation",
+        "PASS real NestJS bootstrap race and opaque session",
+        "PASS HTTP bootstrap, roles, sessions, input limits, two live cashiers, last unit, own invoice and scoped notifications",
+        "PASS overlapping network stock, retries, key conflicts, void and debt repayment",
+        "PASS inactive, changed permissions, lockout, rate limiting, unlock, fixation, password revocation, expiry and WebSocket disconnect",
+        "PASS unavailable server, connection loss during execution and after commit, same-key recovery, restart and WebSocket reconciliation",
+        "PASS atomic rollback, leased event recovery, failed handler retry, worker race, inbox deduplication, schema validation, database pool interruption",
+        "PASS HTTP contracts, stale version, report projections, archive and export boundaries, 68 anonymous and 49 cashier denials",
+        "PASS sealed absent command, journal retained through login, recovered invoice and changed bill refusal",
+        "METRICS {\"hardware\":\"Intel(R) Core(TM) i5-8400H CPU @ 2.50GHz\",\"logical\":8,\"memoryBytes\":15972769792,\"clients\":4,\"products\":1,\"readMs\":{\"n\":100,\"p50\":7.07,\"p95\":15.67,\"p99\":26.35},\"errors\":0,\"requestsPerSec\":481.72,\"elapsedMs\":207.59,\"cpuMs\":293.55,\"rssBytes\":183758848,\"pool\":4,\"suiteTransactionMs\":{\"n\":515,\"p50\":1.71,\"p95\":68.01,\"p99\":274.17},\"eventMs\":{\"n\":39,\"p50\":81.11,\"p95\":537,\"p99\":1498.8},\"wsDelay\":176}",
+        "PASS settings notification, bounded login attempts, quarantine after eight failed deliveries and final reconciliation",
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "PASS non-owner runtime, migration and ledger privilege separation",
+        "PASS real NestJS bootstrap race and opaque session",
+        "PASS suspension and reactivation never restore old sessions",
+        "PASS competing tenant provisioning, property and branch boundaries, hierarchy, owner protection, delegated grants, rotated sessions and socket revocation",
+        "PASS individual denial on REST and socket, reduced custom role on reauthentication",
+        "PASS three concurrent branches, independent duplicate names, stock, invoices, same command UUID, payments, voids, devices and event scopes",
+        "PASS 63 branch endpoint override denials, missing/forged scope, reused connection after commit and rollback, same-scope composite keys",
+        "PASS each workbook contains its own customer marker and excludes both others",
+        "PASS scoped exports, audit and history, three waves of four concurrent PDFs checked for branch and amounts",
+        "PASS in-flight checkout and revocation ordering, racing switches and concurrent membership assignment",
+        "P3METRIC {\"switchMs\":8.3,\"notificationMs\":91.72,\"threeBranchCheckoutMs\":133.34,\"productPlan\":{\"node\":\"Index Scan\",\"index\":\"products_pkey\",\"ms\":0.081},\"authMs\":4.63,\"productsMs\":4.7,\"checkoutMs\":12.03,\"reportMs\":7.86,\"poolConnections\":4,\"poolWaiting\":0}",
+        "PASS isolated infrastructure restore and reconciliation of 30 tables, including tenant, roles, devices and ledgers",
+        "✓ built in 511ms",
+        "✓ built in 16ms",
+        "✓ built in 1.65s",
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "Receipt PDF generated.",
+        "Checkout controls verified.",
+        "Users, repayment, PDF report and workbook verified.",
+        "PASS two-unit UI sale, discount, tax, change, stock and receipt attribution",
+        "PASS: Linux window, setup/login, all navigation screens, product selection, checkout, real IPC/PostgreSQL, password change, users, repayment, receipt/report PDF, workbook and backup.",
+        "✓ built in 509ms",
+        "✓ built in 19ms",
+        "✓ built in 1.59s",
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "Receipt PDF generated.",
+        "Checkout controls verified.",
+        "Users, repayment, PDF report and workbook verified.",
+        "PASS two-unit UI sale, discount, tax, change, stock and receipt attribution",
+        "PASS Electron branch switch removed prior products, sales and receipt",
+        "PASS: Linux window, setup/login, all navigation screens, product selection, checkout, real IPC/PostgreSQL, password change, users, repayment, receipt/report PDF, workbook and backup.",
+        "PASS independent NestJS process, API-backed Electron and no desktop database settings"
+      ]
+    }
+  ],
+  "oldshots4": [
+    {
+      "command": "node tests/isolated.cjs desktop-api",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "Receipt PDF generated.",
+        "Checkout controls verified.",
+        "Users, repayment, PDF report and workbook verified.",
+        "PASS two-unit UI sale, discount, tax, change, stock and receipt attribution",
+        "PASS Electron branch switch removed prior products, sales and receipt",
+        "PASS: Linux window, setup/login, all navigation screens, product selection, checkout, real IPC/PostgreSQL, password change, users, repayment, receipt/report PDF, workbook and backup.",
+        "PASS independent NestJS process, API-backed Electron and no desktop database settings"
+      ]
+    }
+  ],
+  "dependencies4": [
+    {
+      "command": "npm install --save-dev --save-exact --ignore-scripts --no-fund --no-audit --cache /tmp/securestore-npm-cache @fontsource-variable/oswald@5.3.1 @fontsource-variable/dm-sans@5.3.1 axe-core@4.14.1",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": []
+    }
+  ],
+  "ui41": [
+    {
+      "command": "node tests/isolated.cjs desktop-api",
+      "exit": 1,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "detail": "662:1216/143746.308872:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: \n[360662:1216/143746.346004:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are \"tcp\" and on UNIX \"unix\")\nReceipt PDF generated.\nCheckout controls verified.\n[360662:1216/143756.369234:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are \"tcp\" and on UNIX \"unix\")\nUsers, repayment, PDF report and workbook verified.\nError: UI condition not met\n    at waitFor (/home/mughees-haider/hoteldataset/POS-System-/pos-app/tests/ui-smoke.cjs:43:11)\n    at async run (/home/mughees-haider/hoteldataset/POS-System-/pos-app/tests/ui-smoke.cjs:170:3)\nAssertionError ERR_ASSERTION\n",
+      "evidence": [
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "Receipt PDF generated.",
+        "Checkout controls verified.",
+        "Users, repayment, PDF report and workbook verified.",
+        "AssertionError ERR_ASSERTION"
+      ]
+    }
+  ],
+  "ui42": [
+    {
+      "command": "POS_VISUAL=1 npm run test:desktop-api",
+      "exit": 1,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "detail": "d not parse server address: Unknown address type (examples of valid types are \"tcp\" and on UNIX \"unix\")\nReceipt PDF generated.\nCheckout controls verified.\n[362447:1216/144005.266324:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are \"tcp\" and on UNIX \"unix\")\nUsers, repayment, PDF report and workbook verified.\nPASS two-unit UI sale, discount, tax, change, stock and receipt attribution\nError: UI condition not met document.querySelector('nav [aria-current]')?.textContent.trim()==='Checkout'\n    at waitFor (/home/mughees-haider/hoteldataset/POS-System-/pos-app/tests/ui-smoke.cjs:44:11)\n    at async screen (/home/mughees-haider/hoteldataset/POS-System-/pos-app/tests/ui-smoke.cjs:91:5)\n    at async run (/home/mughees-haider/hoteldataset/POS-System-/pos-app/tests/ui-smoke.cjs:265:5)\nAssertionError ERR_ASSERTION\n",
+      "evidence": [
+        "✓ built in 691ms",
+        "✓ built in 23ms",
+        "✓ built in 1.92s",
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "Receipt PDF generated.",
+        "Checkout controls verified.",
+        "Users, repayment, PDF report and workbook verified.",
+        "PASS two-unit UI sale, discount, tax, change, stock and receipt attribution",
+        "AssertionError ERR_ASSERTION"
+      ]
+    }
+  ],
+  "ui43": [
+    {
+      "command": "npm run test:desktop-api",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "✓ built in 477ms",
+        "✓ built in 19ms",
+        "✓ built in 1.67s",
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "Receipt PDF generated.",
+        "Checkout controls verified.",
+        "Users, repayment, PDF report and workbook verified.",
+        "PASS two-unit UI sale, discount, tax, change, stock and receipt attribution",
+        "PASS UI product creation, role creation and stock adjustment",
+        "PASS Electron branch switch removed prior products, sales and receipt",
+        "PASS: Linux window, setup/login, all navigation screens, product selection, checkout, real IPC/PostgreSQL, password change, users, repayment, receipt/report PDF, workbook and backup.",
+        "PASS independent NestJS process, API-backed Electron and no desktop database settings"
+      ]
+    }
+  ],
+  "ui44": [
+    {
+      "command": "POS_VISUAL=1 npm run test:desktop-api",
+      "exit": 1,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "detail": " org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: \n[366848:1216/144535.775216:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are \"tcp\" and on UNIX \"unix\")\nReceipt PDF generated.\nCheckout controls verified.\n[366848:1216/144554.931598:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are \"tcp\" and on UNIX \"unix\")\nUsers, repayment, PDF report and workbook verified.\nPASS two-unit UI sale, discount, tax, change, stock and receipt attribution\nPASS UI product creation, role creation and stock adjustment\nTypeError: window.webContents.getProcessMemoryInfo is not a function\n    at run (/home/mughees-haider/hoteldataset/POS-System-/pos-app/tests/ui-smoke.cjs:326:43)\nAssertionError ERR_ASSERTION\n",
+      "evidence": [
+        "✓ built in 474ms",
+        "✓ built in 18ms",
+        "✓ built in 1.65s",
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "Receipt PDF generated.",
+        "Checkout controls verified.",
+        "Users, repayment, PDF report and workbook verified.",
+        "PASS two-unit UI sale, discount, tax, change, stock and receipt attribution",
+        "PASS UI product creation, role creation and stock adjustment",
+        "AssertionError ERR_ASSERTION"
+      ]
+    }
+  ],
+  "ui45": [
+    {
+      "command": "POS_VISUAL=1 npm run test:desktop-api",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "✓ built in 489ms",
+        "✓ built in 16ms",
+        "✓ built in 1.59s",
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "Receipt PDF generated.",
+        "Checkout controls verified.",
+        "Users, repayment, PDF report and workbook verified.",
+        "PASS two-unit UI sale, discount, tax, change, stock and receipt attribution",
+        "PASS UI product creation, role creation and stock adjustment",
+        "PASS Electron branch switch removed prior products, sales and receipt",
+        "PASS logout, restricted cashier navigation, denied role read and revoked session reset",
+        "PASS: Linux window, setup/login, all navigation screens, product selection, checkout, real IPC/PostgreSQL, password change, users, repayment, receipt/report PDF, workbook and backup.",
+        "PASS independent NestJS process, API-backed Electron and no desktop database settings"
+      ]
+    }
+  ],
+  "ui46": [
+    {
+      "command": "POS_VISUAL=1 npm run test:desktop-api",
+      "exit": 1,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "detail": "org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: \n[372982:1216/145136.501845:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are \"tcp\" and on UNIX \"unix\")\nReceipt PDF generated.\nCheckout controls verified.\n[372982:1216/145153.327401:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are \"tcp\" and on UNIX \"unix\")\nUsers, repayment, PDF report and workbook verified.\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n2 !== 0\n\n    at run (/home/mughees-haider/hoteldataset/POS-System-/pos-app/tests/ui-smoke.cjs:253:12) {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: 2,\n  expected: 0,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\nAssertionError ERR_ASSERTION\n",
+      "evidence": [
+        "✓ built in 588ms",
+        "✓ built in 18ms",
+        "✓ built in 1.89s",
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "Receipt PDF generated.",
+        "Checkout controls verified.",
+        "Users, repayment, PDF report and workbook verified.",
+        "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+        "AssertionError ERR_ASSERTION"
+      ]
+    }
+  ],
+  "ui47": [
+    {
+      "command": "npm run test:visual",
+      "exit": 1,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "detail": ":152\n  throw new AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n+ actual - expected\n\n+ '1280x801'\n- '1280x800'\n          ^\n\n    at Object.<anonymous> (/home/mughees-haider/hoteldataset/POS-System-/pos-app/tests/visual-verify.cjs:29:10)\n    at Module._compile (node:internal/modules/cjs/loader:1929:14)\n    at Object..js (node:internal/modules/cjs/loader:2060:10)\n    at Module.load (node:internal/modules/cjs/loader:1651:32)\n    at Module._load (node:internal/modules/cjs/loader:1443:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: '1280x801',\n  expected: '1280x800',\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v24.21.0\n",
+      "evidence": [
+        "✓ built in 474ms",
+        "✓ built in 17ms",
+        "✓ built in 1.67s",
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "Receipt PDF generated.",
+        "Checkout controls verified.",
+        "Users, repayment, PDF report and workbook verified.",
+        "PASS two-unit UI sale, discount, tax, change, stock and receipt attribution",
+        "PASS UI product creation, role creation and stock adjustment",
+        "PASS Electron branch switch removed prior products, sales and receipt",
+        "PASS logout, restricted cashier navigation, denied role read and revoked session reset",
+        "PASS: Linux window, setup/login, all navigation screens, product selection, checkout, real IPC/PostgreSQL, password change, users, repayment, receipt/report PDF, workbook and backup.",
+        "PASS independent NestJS process, API-backed Electron and no desktop database settings",
+        "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:"
+      ]
+    }
+  ],
+  "studio4": [
+    {
+      "command": "npm run test:studio",
+      "exit": 1,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "detail": "\n> securestore-pos@1.0.0 test:studio\n> npm run studio && env -u ELECTRON_RUN_AS_NODE electron tests/showcase.cjs\n\n\n> securestore-pos@1.0.0 studio\n> node showcase/build.mjs\n\nvite v7.3.8 building client environment for production...\ntransforming...\n✓ 1751 modules transformed.\nrendering chunks...\ncomputing gzip size...\n../../docs/phase4/studio/studio.css  122.82 kB │ gzip: 76.37 kB\n../../docs/phase4/studio/studio.js   154.15 kB │ gzip: 50.46 kB\n✓ built in 1.97s\n[368572:1216/144715.468011:ERROR:media/gpu/vaapi/vaapi_wrapper.cc:1796] vaInitialize failed: unknown libva error\n[Error: Render frame was disposed before the request completed]\n",
+      "evidence": [
+        "✓ built in 1.97s"
+      ]
+    }
+  ],
+  "studio42": [
+    {
+      "command": "timeout 36s npm run test:studio",
+      "exit": 1,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "detail": "\n> securestore-pos@1.0.0 test:studio\n> npm run studio && env -u ELECTRON_RUN_AS_NODE electron tests/showcase.cjs\n\n\n> securestore-pos@1.0.0 studio\n> node showcase/build.mjs\n\nvite v7.3.8 building client environment for production...\ntransforming...\n✓ 1751 modules transformed.\nrendering chunks...\ncomputing gzip size...\n../../docs/phase4/studio/studio.css  122.82 kB │ gzip: 76.37 kB\n../../docs/phase4/studio/studio.js   154.15 kB │ gzip: 50.46 kB\n✓ built in 1.74s\n[369858:1216/144829.532154:ERROR:media/gpu/vaapi/vaapi_wrapper.cc:1796] vaInitialize failed: unknown libva error\nStudio deadline\n[Error: Render frame was disposed before the request completed]\n",
+      "evidence": [
+        "✓ built in 1.74s"
+      ]
+    }
+  ],
+  "studio43": [
+    {
+      "command": "npm run test:studio",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "✓ built in 1.78s",
+        "PASS isolated previews, 1k grid sort, state variants, dialog focus and Escape { gridMs: 504 }"
+      ]
+    }
+  ],
+  "gold4": [
+    {
+      "command": "node tests/visual-verify.cjs --accept-reviewed",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": []
+    }
+  ],
+  "final4": [
+    {
+      "command": "npm run test:guard",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "Verified private socket, database owner and marker. Seven invalid targets refused."
+      ],
+      "passGroups": null
+    },
+    {
+      "command": "npm run typecheck",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [],
+      "passGroups": null
+    },
+    {
+      "command": "npm test",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "PASS fresh migration, bootstrap, settings, users, product CRUD and snapshots",
+        "PASS exact money, stored tax, invoice detail, replay and independent report totals",
+        "PASS independent-connection barriers: 20 checkouts, 20 replays, edits, stock, last item and void",
+        "PASS FIFO, duplicate, excess, concurrent repayment, void versus repayment",
+        "PASS line and invoice allocations, reversed carts, void replay, zero, penny, 3+5 due less 4.50, ledger totals",
+        "PASS transaction rollback on audit failure and disconnected backend, retry",
+        "PASS sender and frame on 69 channels, cashier filters, attribution, lock/unlock, session revocation",
+        "Safety copy + cross-cluster restore and reconciliation ms 195",
+        "PASS dump, invalid files, contention, safety copy, actual isolated restore and 20 table fingerprints",
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "PASS populated 13-table installation through migrations 1–4",
+        "PASS partial schema, duplicate rollback, 13-table preservation, repeat migration and seeding, historical debt, invoice gap, FK and checksum"
+      ],
+      "passGroups": 10
+    },
+    {
+      "command": "npm run build",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "✓ built in 515ms",
+        "✓ built in 17ms",
+        "✓ built in 1.58s"
+      ],
+      "passGroups": null
+    },
+    {
+      "command": "npm run api:build",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [],
+      "passGroups": null
+    },
+    {
+      "command": "npm run api:spec",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [],
+      "passGroups": null
+    },
+    {
+      "command": "npm run test:boundaries",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "PASS Electron, renderer, client and core dependency boundaries, configuration, 47 earlier and 22 workspace IPC mappings and 75 REST operations"
+      ],
+      "passGroups": 1
+    },
+    {
+      "command": "npm run test:api",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "PASS non-owner runtime, migration and ledger privilege separation",
+        "PASS real NestJS bootstrap race and opaque session",
+        "PASS HTTP bootstrap, roles, sessions, input limits, two live cashiers, last unit, own invoice and scoped notifications",
+        "PASS overlapping network stock, retries, key conflicts, void and debt repayment",
+        "PASS inactive, changed permissions, lockout, rate limiting, unlock, fixation, password revocation, expiry and WebSocket disconnect",
+        "PASS unavailable server, connection loss during execution and after commit, same-key recovery, restart and WebSocket reconciliation",
+        "PASS atomic rollback, leased event recovery, failed handler retry, worker race, inbox deduplication, schema validation, database pool interruption",
+        "PASS HTTP contracts, stale version, report projections, archive and export boundaries, 68 anonymous and 49 cashier denials",
+        "PASS sealed absent command, journal retained through login, recovered invoice and changed bill refusal",
+        "METRICS {\"hardware\":\"Intel(R) Core(TM) i5-8400H CPU @ 2.50GHz\",\"logical\":8,\"memoryBytes\":15972769792,\"clients\":4,\"products\":1,\"readMs\":{\"n\":100,\"p50\":6.9,\"p95\":12.11,\"p99\":25.54},\"errors\":0,\"requestsPerSec\":494.77,\"elapsedMs\":202.12,\"cpuMs\":275.77,\"rssBytes\":182792192,\"pool\":3,\"suiteTransactionMs\":{\"n\":512,\"p50\":1.72,\"p95\":72.12,\"p99\":280.25},\"eventMs\":{\"n\":39,\"p50\":88.05,\"p95\":538.97,\"p99\":1599.53},\"wsDelay\":63}",
+        "PASS settings notification, bounded login attempts, quarantine after eight failed deliveries and final reconciliation"
+      ],
+      "passGroups": 10
+    },
+    {
+      "command": "npm run test:evolution",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "P3METRIC v3_to_v4_concurrent_ms 120",
+        "PASS exact v3 to v4, interruption, retry, concurrency, invalid owner, missing scope and unchanged histories"
+      ],
+      "passGroups": 1
+    },
+    {
+      "command": "npm run test:tenants",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "PASS non-owner runtime, migration and ledger privilege separation",
+        "PASS real NestJS bootstrap race and opaque session",
+        "PASS suspension and reactivation never restore old sessions",
+        "PASS competing tenant provisioning, property and branch boundaries, hierarchy, owner protection, delegated grants, rotated sessions and socket revocation",
+        "PASS individual denial on REST and socket, reduced custom role on reauthentication",
+        "PASS three concurrent branches, independent duplicate names, stock, invoices, same command UUID, payments, voids, devices and event scopes",
+        "PASS 63 branch endpoint override denials, missing/forged scope, reused connection after commit and rollback, same-scope composite keys",
+        "PASS each workbook contains its own customer marker and excludes both others",
+        "PASS scoped exports, audit and history, three waves of four concurrent PDFs checked for branch and amounts",
+        "PASS in-flight checkout and revocation ordering, racing switches and concurrent membership assignment",
+        "P3METRIC {\"switchMs\":7.95,\"notificationMs\":144.25,\"threeBranchCheckoutMs\":128.81,\"productPlan\":{\"node\":\"Index Scan\",\"index\":\"products_pkey\",\"ms\":0.07},\"authMs\":3.78,\"productsMs\":4.53,\"checkoutMs\":11.08,\"reportMs\":7.9,\"poolConnections\":4,\"poolWaiting\":0}",
+        "PASS isolated infrastructure restore and reconciliation of 30 tables, including tenant, roles, devices and ledgers"
+      ],
+      "passGroups": 11
+    },
+    {
+      "command": "npm run test:ui",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "✓ built in 504ms",
+        "✓ built in 20ms",
+        "✓ built in 1.62s",
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "Receipt PDF generated.",
+        "Checkout controls verified.",
+        "Users, repayment, PDF report and workbook verified.",
+        "PASS two-unit UI sale, discount, tax, change, stock and receipt attribution",
+        "PASS: Linux window, setup/login, all navigation screens, product selection, checkout, real IPC/PostgreSQL, password change, users, repayment, receipt/report PDF, workbook and backup."
+      ],
+      "passGroups": 2
+    },
+    {
+      "command": "npm run test:desktop-api",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "✓ built in 491ms",
+        "✓ built in 18ms",
+        "✓ built in 1.63s",
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "Receipt PDF generated.",
+        "Checkout controls verified.",
+        "Users, repayment, PDF report and workbook verified.",
+        "PASS two-unit UI sale, discount, tax, change, stock and receipt attribution",
+        "PASS UI product creation, role creation and stock adjustment",
+        "PASS Electron branch switch removed prior products, sales and receipt",
+        "PASS logout, restricted cashier navigation, denied role read and revoked session reset",
+        "PASS: Linux window, setup/login, all navigation screens, product selection, checkout, real IPC/PostgreSQL, password change, users, repayment, receipt/report PDF, workbook and backup.",
+        "PASS independent NestJS process, API-backed Electron and no desktop database settings"
+      ],
+      "passGroups": 6
+    },
+    {
+      "command": "npm run test:package",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "✓ built in 487ms",
+        "✓ built in 16ms",
+        "✓ built in 1.56s",
+        "  • electron-builder  version=26.18.0 os=7.0.0-48-generic",
+        "  • packaging       platform=linux arch=x64 electron=45.7.0 appOutDir=release/linux-unpacked",
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "PASS window-ready with isolated schema and roles (startup only) release/linux-unpacked/securestore-pos legacy",
+        "PASS window-ready with isolated schema and roles (startup only) ../run-linux.sh legacy",
+        "PASS window-ready with isolated schema and roles (startup only) ../Start SecureStore POS legacy"
+      ],
+      "passGroups": 3
+    },
+    {
+      "command": "npm run test:package-api",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "PASS window-ready with isolated schema and roles (startup only) release/linux-unpacked/securestore-pos api"
+      ],
+      "passGroups": 1
+    },
+    {
+      "command": "npm audit --omit=dev --fetch-retries=1 --cache /tmp/securestore-npm-cache",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "found 0 vulnerabilities"
+      ],
+      "passGroups": null
+    },
+    {
+      "command": "npm audit --fetch-retries=1 --cache /tmp/securestore-npm-cache",
+      "exit": 1,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "detail": "sions of @electron/asar\n    Depends on vulnerable versions of temp\n    node_modules/electron-winstaller\n  rimraf  2.3.0 - 3.0.2 || 4.2.0 - 6.1.3\n  Depends on vulnerable versions of glob\n  node_modules/rimraf\n    temp  >=0.8.4\n    Depends on vulnerable versions of rimraf\n    node_modules/temp\n\nminimatch  7.0.0 - 11.0.7\nSeverity: moderate\nminimatch has potential denial of service via globparts amplification - https://github.com/advisories/GHSA-g3hv-75wg-m249\nminimatch: minimatch.escape() output matches more or less than the literal input - https://github.com/advisories/GHSA-c859-jr93-m5j4\nfix available via `npm audit fix --force`\nWill install electron-builder@25.1.0, which is a breaking change\nnode_modules/@electron/universal/node_modules/minimatch\nnode_modules/minimatch\n\n11 moderate severity vulnerabilities\n\nTo address all issues (including breaking changes), run:\n  npm audit fix --force\n",
+      "evidence": [
+        "11 moderate severity vulnerabilities"
+      ],
+      "passGroups": null
+    },
+    {
+      "command": "npm audit --prefix services/core-api --cache /tmp/securestore-npm-cache --fetch-retries=1",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "found 0 vulnerabilities"
+      ],
+      "passGroups": null
+    },
+    {
+      "command": "git diff --check",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [],
+      "passGroups": null
+    },
+    {
+      "command": "npm run test:studio",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "✓ built in 1.71s",
+        "PASS isolated previews, 1k grid sort, state variants, dialog focus and Escape { gridMs: 776 }"
+      ],
+      "passGroups": 1
+    },
+    {
+      "command": "npm run test:visual",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "✓ built in 483ms",
+        "✓ built in 15ms",
+        "✓ built in 1.64s",
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "Receipt PDF generated.",
+        "Checkout controls verified.",
+        "Users, repayment, PDF report and workbook verified.",
+        "PASS two-unit UI sale, discount, tax, change, stock and receipt attribution",
+        "PASS UI product creation, role creation and stock adjustment",
+        "PASS Electron branch switch removed prior products, sales and receipt",
+        "PASS logout, restricted cashier navigation, denied role read and revoked session reset",
+        "PASS: Linux window, setup/login, all navigation screens, product selection, checkout, real IPC/PostgreSQL, password change, users, repayment, receipt/report PDF, workbook and backup.",
+        "PASS independent NestJS process, API-backed Electron and no desktop database settings",
+        "PASS 12 image comparisons, 74 accessibility and dimension checks, 7 checkout widths and 200% zoom"
+      ],
+      "passGroups": 7
+    }
+  ],
+  "tenantUI": [
+    {
+      "command": "node tests/isolated.cjs desktop-api",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "Receipt PDF generated.",
+        "Checkout controls verified.",
+        "Users, repayment, PDF report and workbook verified.",
+        "PASS two-unit UI sale, discount, tax, change, stock and receipt attribution",
+        "PASS UI product creation, role creation and stock adjustment",
+        "PASS Electron branch switch removed prior products, sales and receipt",
+        "PASS restricted cashier switches between two businesses and returns to original catalogue",
+        "PASS logout, restricted cashier navigation, denied role read and revoked session reset",
+        "PASS: Linux window, setup/login, all navigation screens, product selection, checkout, real IPC/PostgreSQL, password change, users, repayment, receipt/report PDF, workbook and backup.",
+        "PASS independent NestJS process, API-backed Electron and no desktop database settings"
+      ],
+      "passGroups": 7
+    }
+  ],
+  "extended4": [
+    {
+      "command": "npm run test:visual",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "✓ built in 497ms",
+        "✓ built in 16ms",
+        "✓ built in 1.68s",
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "Receipt PDF generated.",
+        "Checkout controls verified.",
+        "Users, repayment, PDF report and workbook verified.",
+        "PASS two-unit UI sale, discount, tax, change, stock and receipt attribution",
+        "PASS UI product creation, role creation and stock adjustment",
+        "PASS Electron branch switch removed prior products, sales and receipt",
+        "PASS restricted cashier switches between two businesses and returns to original catalogue",
+        "PASS logout, restricted cashier navigation, denied role read and revoked session reset",
+        "PASS: Linux window, setup/login, all navigation screens, product selection, checkout, real IPC/PostgreSQL, password change, users, repayment, receipt/report PDF, workbook and backup.",
+        "PASS independent NestJS process, API-backed Electron and no desktop database settings",
+        "PASS 12 image comparisons, 76 accessibility and dimension checks, 7 checkout widths and 200% zoom"
+      ],
+      "passGroups": 8
+    },
+    {
+      "command": "git diff --check",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [],
+      "passGroups": null
+    }
+  ],
+  "finalSummary": {
+    "date": "2026-12-16",
+    "branch": "phase4/hospitality-ui",
+    "head": "846f71d9eb0e09fde1e8a9e0df789bef865a9309",
+    "phase4Committed": false,
+    "pushed": false,
+    "staged": 0,
+    "modified": 24,
+    "untracked": 19,
+    "phase5": "conditionally ready, not authorized",
+    "commands": {
+      "passed": 19,
+      "failed": 1,
+      "skipped": 0,
+      "blocked": 0
+    },
+    "supplemental": {
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "blocked": 0
+    },
+    "scans": 76,
+    "axeViolations": 0,
+    "screenshots": 109,
+    "reviewedSignatures": 12,
+    "reviewedWidths": [
+      360,
+      390,
+      768,
+      1024,
+      1280,
+      1440,
+      1920
+    ],
+    "zoomPercent": 200
+  },
+  "iterationNotes": [
+    "Guard approval review timeout, then pg_config EPERM within sandbox. Guarded retry succeeded.",
+    "Intermediate typecheck and JSX errors fixed before final4.",
+    "ui41 and ui42 caught false dirty prompts and axe findings. ui43 passed after fixes.",
+    "ui44 incorrect process metric API. ui45 passed after renderer PID lookup.",
+    "studio4 stalled, test process closed. studio42 reached the deadline. studio43 and final4 passed with bounded rendering checks.",
+    "Sandbox rejected convert spawn for node tests/visual-verify.cjs --accept-reviewed. Approved gold4 retry passed.",
+    "ui46 duplicate first-sale cancellation assertion during later checkout. ui47 one-pixel native window discrepancy. Fixed and verified in final4.",
+    "tenantUI and extended4 added restricted two-business cashier switch after final4. Latest observations replace the 74-view run."
+  ],
+  "modifiedFiles": {
+    "pos-app/electron/ipc/handlers.ts": {
+      "status": "M",
+      "sha256": "af93fce3b6e0ec218d0692f92a51ed1e063908510f3d8e86cee3d5990c35cee2"
+    },
+    "pos-app/electron/preload.ts": {
+      "status": "M",
+      "sha256": "ed09af3f19d100bc2163178bcc452db6cb8e80ed2bd45ed59ddea7d5830bb725"
+    },
+    "pos-app/package-lock.json": {
+      "status": "M",
+      "sha256": "1f2eea68f45f7cdbdee53fae63ed406de27682f6ca7ce5d2b13ed85affb790b4"
+    },
+    "pos-app/package.json": {
+      "status": "M",
+      "sha256": "41012a812d3a4e75349168a0f02ea582db3bf90c7d8279c5a8f2c3c24f3a9804"
+    },
+    "pos-app/services/core-api/ipc-registry.json": {
+      "status": "M",
+      "sha256": "a865610d4907b2c4f8eed068afa9951cc5b4c9ac5ffe85d5799ca8f467379d4d"
+    },
+    "pos-app/shared/types.ts": {
+      "status": "M",
+      "sha256": "5a79e6fc0e75949daae78adfd0a8ea8d6b0d35f0afd9fb4fe44f962d2c80db94"
+    },
+    "pos-app/src/index.css": {
+      "status": "M",
+      "sha256": "bd20cf1e399ecabb73770640f771c4a743716e52f0d815a5d9d42cae33d9bacb"
+    },
+    "pos-app/src/main.tsx": {
+      "status": "M",
+      "sha256": "c11e9239957c6cfc925a59faa6d6320b4e1ec5f5fa8941a6889722e25b65241b"
+    },
+    "pos-app/src/pages/POSPage.tsx": {
+      "status": "M",
+      "sha256": "a94af3a5ca8065fc55e6ef2fd70a8b7afa9decdaa7a82a93f20cd3dc5dceda99"
+    },
+    "pos-app/src/pages/management/AccountScreen.tsx": {
+      "status": "M",
+      "sha256": "eaa3036637052fb30257ce9b707fa9fdb4ab4922745cabd04a6acefdbe6c9602"
+    },
+    "pos-app/src/pages/management/BackupScreen.tsx": {
+      "status": "M",
+      "sha256": "7d61f78024ff210336272a0b38a07031e8c6d3b517be3f17a4951ce567261e31"
+    },
+    "pos-app/src/pages/management/DebtsScreen.tsx": {
+      "status": "M",
+      "sha256": "84c477d07d4fc4cec1bd4e870b2b0b7bda6a1a75f436073cfa8da8f2ad08dad8"
+    },
+    "pos-app/src/pages/management/ProductsScreen.tsx": {
+      "status": "M",
+      "sha256": "b2c26814f8a3f9c7d35c72cda74a7ebfeb7e100d90cae9a4ed26f3b4a890ceb2"
+    },
+    "pos-app/src/pages/management/ReportsScreen.tsx": {
+      "status": "M",
+      "sha256": "d3b47015d069fa59c067c11a78d6e8fbbd643b43107463c2ef168f1ef600c35d"
+    },
+    "pos-app/src/pages/management/SettingsScreen.tsx": {
+      "status": "M",
+      "sha256": "1f3100cf3ba4faeb6b7a987ee22d58cca701a61acae735043ea417ce91c93f99"
+    },
+    "pos-app/src/pages/management/StockScreen.tsx": {
+      "status": "M",
+      "sha256": "942a61c91f6b15828307bd7dde80bc033f44414663520dc4ea8d89b4164c84a7"
+    },
+    "pos-app/src/pages/management/UsersScreen.tsx": {
+      "status": "M",
+      "sha256": "24c78625ffb7e31c15cf028eb5cbbe7a52c216971d5e538ad424477558d90794"
+    },
+    "pos-app/src/pages/management/shared.tsx": {
+      "status": "M",
+      "sha256": "33d86458140eeb11f25e6e5927d43228e60978db57de4587930a4a9da7b2bb61"
+    },
+    "pos-app/src/types/electron.d.ts": {
+      "status": "M",
+      "sha256": "aeda69e64ea7594bb245382ecdce8e1c1442d74ebe6062390d38c811c797ac61"
+    },
+    "pos-app/tests/boundaries.cjs": {
+      "status": "M",
+      "sha256": "841e8b035a0e78dbbd1eab1170113e528d07f78d16611f6a7687610586f1911f"
+    },
+    "pos-app/tests/desktop-api.cjs": {
+      "status": "M",
+      "sha256": "10f6f0223dec3ae5eb4a709d8212b96fd6f95a6092a5b2d37ccb8ff3da73ed92"
+    },
+    "pos-app/tests/isolated.cjs": {
+      "status": "M",
+      "sha256": "5aa96109def673df13db593b34c2fd31f2dfd29e907c9860cd5ac0778b698402"
+    },
+    "pos-app/tests/ui-smoke.cjs": {
+      "status": "M",
+      "sha256": "ead565a7dcf90022e6a67387850f537e074e3abbf2273acf652831c8e6d77e5b"
+    },
+    "pos-app/tsconfig.json": {
+      "status": "M",
+      "sha256": "a2db928806ee1ea734144b7697562b92ea0952a3a523a345ac0813442f1c4f29"
+    },
+    "pos-app/public/licenses/dm-sans.txt": {
+      "status": "??",
+      "sha256": "6fbd040a29c2037a765dfb9f2561e9965b5c95c6dcb5dce516089d63d5f17af7"
+    },
+    "pos-app/public/licenses/lucide.txt": {
+      "status": "??",
+      "sha256": "b495047bd93a9b06913511076f504daba17d5bbeb3e0650f3bb53a4220329c57"
+    },
+    "pos-app/public/licenses/oswald.txt": {
+      "status": "??",
+      "sha256": "23916cdee678823c3c517c699cb2e043088de0d46c959eeaa168b54bb84534df"
+    },
+    "pos-app/showcase/build.mjs": {
+      "status": "??",
+      "sha256": "caef459b0f4b53aae08067626f9a56c366bc691b1210937f985cbd47bec477bf"
+    },
+    "pos-app/showcase/main.tsx": {
+      "status": "??",
+      "sha256": "af437d0f5e80a93371f19ec4e9ae7eb47f3a72c63dd420ba66b9544b7f07b4b0"
+    },
+    "pos-app/showcase/studio.css": {
+      "status": "??",
+      "sha256": "9374dd49be85778e9836245a7888e11b983e02f8414a66468eda21a3a1b71c55"
+    },
+    "pos-app/src/design/foundation.css": {
+      "status": "??",
+      "sha256": "962a3d7fef0b323bfc9b471b8d39b53f04248e54c8cf7598fb8027c5ae7b5334"
+    },
+    "pos-app/src/design/management.css": {
+      "status": "??",
+      "sha256": "6cb058517880148eee1e34a832c67d4dc5e329627180038eeb2da88843c88e96"
+    },
+    "pos-app/src/design/primitives.tsx": {
+      "status": "??",
+      "sha256": "17ffebdb4955c482e4e6e4b0d7349294524becfcc33955489bcf89a2d4dcd8f0"
+    },
+    "pos-app/src/design/shell.css": {
+      "status": "??",
+      "sha256": "01e991bf906d1f11295ac38b63662a5822eb550f62d223b134783acdd4c3ecaf"
+    },
+    "pos-app/src/design/tokens.css": {
+      "status": "??",
+      "sha256": "1750c5d4d635c6fa4f7f660974f9ba3cf18af784ec9ee26dee127abaf1bbddd4"
+    },
+    "pos-app/src/features/Access.tsx": {
+      "status": "??",
+      "sha256": "a2b695e05e38f4a5d57d0b6b07dcc0a71258d53e74bbab51095fe09e9a8fbe55"
+    },
+    "pos-app/src/features/Administration.tsx": {
+      "status": "??",
+      "sha256": "ce11f82ce6907f8334f60b5e742be63c7f022e7c42b1107a292a4ad3bd347ccd"
+    },
+    "pos-app/src/features/Catalogue.tsx": {
+      "status": "??",
+      "sha256": "58819a5fe9a8ebda7336463c5d134aebb9131f45c561f8b7bf52c293abcec647"
+    },
+    "pos-app/src/features/Overview.tsx": {
+      "status": "??",
+      "sha256": "c51fd987f145685d3e0fadf4c474170baac68e1c5d91925b7525a018948f3727"
+    },
+    "pos-app/src/features/Shell.tsx": {
+      "status": "??",
+      "sha256": "d0d8c5a8070f432754f8f3eceb5f1f50fc14713a2d4075875633d7ea54443a4f"
+    },
+    "pos-app/tests/showcase.cjs": {
+      "status": "??",
+      "sha256": "1ab3f1b185898fe4c564fb99e5d9ab19a4a86a9f7e170f20d1e462a7f7c0d953"
+    },
+    "pos-app/tests/visual-baseline.json": {
+      "status": "??",
+      "sha256": "02f8a16be74b75ba51ac7c8598662a5ca75586e3f529dc6b03054e236966f934"
+    },
+    "pos-app/tests/visual-verify.cjs": {
+      "status": "??",
+      "sha256": "0420194032a122836d9cbe7c6c098b0955247114c72e35b04dbcbae113136606"
+    }
+  },
+  "parentFiles": {
+    "AGENTS.md": "19c45c29ce7a9418d91309365022fc3bca5ae97e21e5c0ea34601d319c32f590",
+    "docs/PHASE4_EXECUTION.md": "bdf3bb507e778aa0aab75e707e35b2b29a1e01121bad9921b4207e7633736125",
+    "docs/PHASE4_TASKS.json": "59b04787072eca3ec429c83a8e0673a2f4f6be7f99f5988a30852f2055970bda",
+    "docs/PHASE4_CHECKS.json": "self, excluded from hashing",
+    "docs/EMBRA_REFERENCE_ANALYSIS.md": "a09935b65eedbbc3f705dbaa6b04cc03a0a03f8263542954091042705aacae97",
+    "docs/EMBRA_DESIGN_SYSTEM.md": "84abc73e2a02cbefeb54d9c18188f744e17ed63feec2729ea4d9791a6f152510",
+    "docs/DESIGN_TOKEN_REGISTRY.md": "01adbc6fff148c77d43a2818b7afcafc466900ad1d82649d841454e1385d03f4",
+    "docs/COMPONENT_REGISTRY.md": "0ed2f8ed434e85e3fce19672faa74069db69be53f6c35b96ff6bf44769c4085d",
+    "docs/FRONTEND_ARCHITECTURE.md": "90fbba486028de528f9c223240315d3c32022f1d69adf34b45e86bf3dbf937ec",
+    "docs/FRONTEND_SCREEN_INVENTORY.md": "167fa5688aebb487a88507297892ed1106370506344aef9b80a999d06f463738",
+    "docs/FRONTEND_TRANSFORMATION_PLAN.md": "43c5a08adda899f2a3036b9cf40e760d8b8358262535a327d1f4db0ad708902b",
+    "docs/FUTURE_HOSPITALITY_UI_SPECIFICATIONS.md": "6b49fef15caae50da107d2d2b45b4a5777c3745c0f6ec221f7c0e130e90085bf",
+    "docs/ACCESSIBILITY_REPORT.md": "1a43c13f94bc6c2e72fc535e5851b1245289efa4c49d26f4d1955bdf91ef1bb3",
+    "docs/VISUAL_REGRESSION_REPORT.md": "ab1f3bd5211b51fdb8d72e5b6d600db57cebcbb1907d00d04e5652c71ca31dc7",
+    "docs/ASSET_LICENSE_REGISTRY.md": "59b7b6c63f48077cfde6bc2f959d9dc03d7b2a928474db544907bc8eb6e02c11",
+    "docs/TESTING_STRATEGY.md": "72414123ea6d1638b92dff060f80c353ed5890346cf0b07595966c1f33b4367e",
+    "docs/FEATURE_REGISTRY.md": "477601b123a31446651f8239dfebe06a5e7f132e2f40a84ead2ce3eb88a0cefa",
+    "docs/SECURITY_FINDINGS.md": "032b9af3c1a0e2466bf0bdd91cdf8a75abf7407138743fc320886afd8fbad58b",
+    "docs/TECHNICAL_DEBT_REGISTER.md": "cc56927e955af89ad1c00c81e07889a624b2d28e49d347d834097f9d34638686",
+    "docs/DECISION_LOG.md": "96410bd341e9683e963cafcb71d0097e44260b60b7257d48e65924948d9e2efa",
+    "docs/DEVELOPMENT_ROADMAP.md": "a73a10917591c97f8744908211cacb8a697050eaaf44b21a962158d047ddfc56",
+    "docs/PROJECT_STATUS.md": "d6229943d95d4a2d2d51b339a6808b2bb4b0a0b043ec57a5947d7cd75cbddd85",
+    "docs/phase4-review.zip": "b846f0df20f24e282444f6db1f0f1049415cee308cefba8e0da5780c085ea3d9"
+  },
+  "artifacts": {
+    "docs/phase4/after/checkout-1024.png": "46cfe322bb0cd1720053d3f937f2701a9686cabb568b7188fc474bb76105a9b8",
+    "docs/phase4/after/checkout-1280.png": "58a1aeb990b284b45d1a5c845763d4ccc9bfda293f5d8875fee6ede4ca8d7a56",
+    "docs/phase4/after/checkout-1440.png": "4202cdc67ce7b0acff36043756ae36e793d46ecfe0b29a6ceeaa3b029e6cc954",
+    "docs/phase4/after/checkout-1920.png": "80c9581ae05dab242ad2fbd9ccbae25406bbea68e2cd61f880207bfe49840f8c",
+    "docs/phase4/after/checkout-360.png": "3cd2f0849d4d6c6690c6bcacbff356d27b4cdcfcfd6f83155e50e9106ad7b9ff",
+    "docs/phase4/after/checkout-390.png": "0e24c92acceb6820be3ddf979fa5f7bea132d3af06b7c773dff3ef6ded2e31b9",
+    "docs/phase4/after/checkout-768.png": "403b5d884007c0eb7cbfe3084032d64175878ba241869cbdad2c5cdcb2f7f888",
+    "docs/phase4/after/dark/access-active.png": "edfc6208ae37261463d8d24fda4f3343e0a926eb9bd325de0d092a0ab888c0d3",
+    "docs/phase4/after/dark/audit-active.png": "18c1f3de31e471b9e08005963167b039c10d5cb0178b023802eb8496e4460c45",
+    "docs/phase4/after/dark/backups.png": "3ed5551ca9afb03da95879e3773f157da42b2865dded0f575883cab512b1e86e",
+    "docs/phase4/after/dark/branch-empty.png": "c84ee39ff3be153438bec5a824d63ca3ae5801f9ce44c872b61f1d77d84fbb5f",
+    "docs/phase4/after/dark/branches.png": "cff1526ff3657461f2eb210b4706ef6c8ca60c8c912bfc08ef760733757bffed",
+    "docs/phase4/after/dark/business-active.png": "147d27bcfdb9117012c540676d8b2a234d3d37cf7210bdf8313e38e2bef47650",
+    "docs/phase4/after/dark/business-empty.png": "07931eb3eb61a7ab324baed94db173e6a59a4719f161ab1c6ca2c25b8b1462a9",
+    "docs/phase4/after/dark/cart.png": "b822f9c9911473d72cdaf12e9cdce12b2730905571552b9570c831260f5b3a52",
+    "docs/phase4/after/dark/cashier.png": "247f5b20962e8805692e27193bf83a4472be21fafa28cd6e2e804709d8508e2e",
+    "docs/phase4/after/dark/catalogue.png": "27a79c2b21839e7675b3ff5fa2ec9905d32e60280eac0670cd31b74c8a1599b1",
+    "docs/phase4/after/dark/change-access.png": "5746e3e5e00f2261d8cd58d95db81519c7f96f3db728fd0af5158a9fa700fabd",
+    "docs/phase4/after/dark/checkout.png": "49683027d37473f77062e7cce7e0fe9d234bf6d01bfbdc71e2c2278582b071b2",
+    "docs/phase4/after/dark/debts.png": "41caf4181095edb465968c30c23b25566a08a656b27d83e9682c810a1878a23b",
+    "docs/phase4/after/dark/devices-active.png": "c4d60418f2e5209bfc734d918d968909cfa20ff04fce84843ed0f11e3391ac5e",
+    "docs/phase4/after/dark/discard.png": "91197f8f4cf0ef081299f2a2f777249d81905c728fdd9896b4ce7b0ab46a68d7",
+    "docs/phase4/after/dark/expired.png": "59ee7d67cd42a93510c82e430433d1285da68930243a24507cce5fa729396536",
+    "docs/phase4/after/dark/login-error.png": "577e867ba11ff9d4d4f5d05bd63f17326ad265e14b3d82d1c33dc0302ff7f383",
+    "docs/phase4/after/dark/login.png": "9ab372611b0bae40991e89004bfa28a8231b1028cc1cf7b8be9a521bb07a7177",
+    "docs/phase4/after/dark/my-account.png": "7d7aecb28a76960c12f0d93ee2540b61b9cbb6ab30621819489fe6942d37ed67",
+    "docs/phase4/after/dark/overview.png": "ebf02f278248bac3dff28d18f9e4bce0afbcfc940917c6b8262f6e221404ae1f",
+    "docs/phase4/after/dark/partial.png": "2ae6964225dc46b5d88fa7fa7dd3b1f50d0a98bb3b775e2c1f63e7634f52aad2",
+    "docs/phase4/after/dark/payment-error.png": "66fa25cd6f8eb7bb86beb176c0395a8a00e2143ad9fba5dc3c5a102155592f1a",
+    "docs/phase4/after/dark/payments.png": "4f4ebd8897f6605b1763b503e41ab7d6e4892e04823bb2ab3729decf2475a9f9",
+    "docs/phase4/after/dark/products.png": "f8f984b8bd3a34972451e5a289c67499e0eda7ed29c200de588e826a48c4b436",
+    "docs/phase4/after/dark/properties.png": "8721bf3f87aa8731c13bbee1dda6f35c4f6d03c68092b7fce9405614990f2531",
+    "docs/phase4/after/dark/receipt.png": "0a8ab87b3188ce3815c334595f90cd5b01980bc433edf2fdc7b2c2eb55b402e6",
+    "docs/phase4/after/dark/repayment.png": "392b639f28982b985680b9cbbbfd64080af91cafd74a3dd6a60d57dc41c389d3",
+    "docs/phase4/after/dark/reports-active.png": "6527419c66b6ab3255f3f3e6e061f7e88e3162fe6bee381e5eb44d4816e5a3e2",
+    "docs/phase4/after/dark/reports.png": "7b1d98c5547a6a1a2a309f86ed07ad67a1769d99a8dd47e3d6aa490b8b8f8ad6",
+    "docs/phase4/after/dark/review.png": "5697af06c5f168dbd4a4b4d72c0716d63cace3b330f89fa4b07891de909c5543",
+    "docs/phase4/after/dark/roles.png": "01529434b825d64b94182133811e66492d452dc696e44b91f89227ddd3057452",
+    "docs/phase4/after/dark/sales-chart.png": "091f23fa2f16a6630e2c6b9ba156a7c190802ac181093520f683a8dbb15bc8d4",
+    "docs/phase4/after/dark/search.png": "cede082386384f6db1511359c21f94950a40cdd3cf862a306aa24efd2dde6cea",
+    "docs/phase4/after/dark/settings.png": "d0fa8147000ab63f8a63dffc9181172768d9274e34ecf1c12fed8515c1d15170",
+    "docs/phase4/after/dark/setup.png": "363fef4e1f6717bfe4a111ebc04e938f4e9aba9ac0c89a42d831ceab7ea23019",
+    "docs/phase4/after/dark/stock-history.png": "22af91f18ebbb0112bde90406ca444c646af4b652790cd2b9ac003864c5fb91b",
+    "docs/phase4/after/dark/stock.png": "f9b321da12efd6bd15708acdd009a976a33caefa9839f6776c5224e7e5b4b673",
+    "docs/phase4/after/dark/users.png": "418c60aebc0c6634c32c4b367c306a0b0ecc1c6ffdab4d4f4a0b4b958d677a9f",
+    "docs/phase4/after/light/access-active.png": "3cd42121d19ad3f289467fd987c80f2d626f64c750748b72ba57c3421ef7bdd3",
+    "docs/phase4/after/light/audit-active.png": "f966b18526741b32fe696f64463235c151b00b33e7136fa336d11115fd645c5d",
+    "docs/phase4/after/light/backups.png": "1f0734b88a934776a82ac51a14c432bf2192a4db663ba685e695599dfa30d8fe",
+    "docs/phase4/after/light/branch-empty.png": "26a618ed15b3726d5e697bac70d7fc717d24fe6ad233491f09980d26fa51802d",
+    "docs/phase4/after/light/branches.png": "168234378eb81df321fb44e754824071ae1678e7eb43eb3079b490d400a96a02",
+    "docs/phase4/after/light/business-active.png": "b036ae17f254c0678633b43cd652713047b0bdad8b5fde1e81ee916b37901d21",
+    "docs/phase4/after/light/business-empty.png": "8751cd77e95b7b773a5c30527e2f3e653f5dcdc68d2e8e63f7b11ea97dffd9d0",
+    "docs/phase4/after/light/cart.png": "0e24b03b5dcde90ca8e697657ab79b23af22bc520e82fcb0001d0ddb0f9a0b10",
+    "docs/phase4/after/light/cashier.png": "a7dbfc077e7948763c0ddee1fd4966b1d3e6e0635c418f07e85af0aeb2a3aef9",
+    "docs/phase4/after/light/catalogue.png": "3b32a2e1eb953574826c17925912fde397aeb62e881debf84ed0b787af30c2c9",
+    "docs/phase4/after/light/change-access.png": "40b2faf713fa66246932822a5600d370daafb466f196d943ca56eed16a806bcd",
+    "docs/phase4/after/light/checkout.png": "4e8614304b15d64dd6018ef11d33bf1be5fd1568e60d54baba5dd515a0391361",
+    "docs/phase4/after/light/debts.png": "a8a123ac5ca30b8a43cb081e12ca276f10bac0493f4f9c395dca8cf81aa10564",
+    "docs/phase4/after/light/devices-active.png": "3143214b259ac67b273d4ce5ad391371d6abf1bda4a8dcc82fc8ce9485cb8b5c",
+    "docs/phase4/after/light/discard.png": "fbb7330a8fca263e72de69cf698a0a6210801fca3eb77755bc02b3c5ea5f7f41",
+    "docs/phase4/after/light/expired.png": "02f0da371b2d9fd02b9ef8c9fff043a0ad7455ec46ba55286e017bb6480cb8cd",
+    "docs/phase4/after/light/login-error.png": "f31bf5a7e7619fd33592e28e1e40a35390130ab56832e607feb5875ed96052f5",
+    "docs/phase4/after/light/login.png": "3d6ddadba699f869cd3e97816a3e0ec51885e54f0300be7f72a591c04e6ab5b6",
+    "docs/phase4/after/light/my-account.png": "34e5d0a6f97d3880cf0042e308bd504377dc3ea3ca8bb20d350d593617e6ffd1",
+    "docs/phase4/after/light/overview.png": "cbd7793a5a0bb82f1db39d288aad4942fe40bee5cadf4d1e0508a3392140e2fd",
+    "docs/phase4/after/light/partial.png": "478174d1df05a75e32b796871e90474d5be3fbd7bc7ef38fb89082ba1b0e8528",
+    "docs/phase4/after/light/payment-error.png": "cf8b27ad321672566d8ca62ecc7865393c0a037dd708ef8a719869d4a742aef7",
+    "docs/phase4/after/light/payments.png": "4a3cea988e7c6a70270fb6ff5d8cca2c01c97a9323d95a780e49b1ece1dd5f6c",
+    "docs/phase4/after/light/products.png": "ac6cca1ae81ac27bdf696d718369d75dbf59d42effef4583f685c28f007b5a89",
+    "docs/phase4/after/light/properties.png": "fb2d0d23685cc92270e6c4c3f1dfc6196d6717cc893c3c9ac7cf1cf9908de6c3",
+    "docs/phase4/after/light/receipt.png": "5ca17a817740a7742a4ceeaa2ce4138bb9302c7dbb9ff8ec065108430f0c871a",
+    "docs/phase4/after/light/repayment.png": "141b64202cc6435c6db4c164458ec1ff13f30d86e6b98de35a95cb3b96c5e3e7",
+    "docs/phase4/after/light/reports-active.png": "1ecb150b93eefecbec33fb8695dce388c2283ff456e71359f0d6446267d1dcf2",
+    "docs/phase4/after/light/reports.png": "71acb933dd644367abe3cbeeb08d971ee2635b32a01e5c4c4395952c4b830998",
+    "docs/phase4/after/light/review.png": "60e46b4953ba380c48b843372a56fd013ad8774261acc9eb76d22225b60af2d6",
+    "docs/phase4/after/light/roles.png": "9b6ce946dd318e8a2c0321d8180fb930cd1221931994100469fded6446eb25a0",
+    "docs/phase4/after/light/sales-chart.png": "12e1472fffb42ba1c7f760da1a1e83579044b609b7f6ffa491ec2931c5097448",
+    "docs/phase4/after/light/search.png": "64f22010a344465656633c718368aedfa18b079dda721adb01ec2bd15138a627",
+    "docs/phase4/after/light/settings.png": "fb51dfae8018dc3b83fd6fb04c5942b004b3431d06dd359c29ed3cad42daefe4",
+    "docs/phase4/after/light/setup.png": "64f70e46b8d248cfe10d9d6fbdcae65703c7b3a7ea7048bc98fb42c8ed97e75b",
+    "docs/phase4/after/light/stock-history.png": "88474ed0dccc6a83d4907d40a334d67d58da6f1f2d46079f6ebdd74a4dc87568",
+    "docs/phase4/after/light/stock.png": "ee6b502291963de5a549c3d3f03f6926c3649eebee22c7b68b0fb693ca9ac798",
+    "docs/phase4/after/light/users.png": "e1771ba5bad211c8b5ac5d35888ee9ceddf53f432644634db33b69e3cb0a0c35",
+    "docs/phase4/after/observations.json": "6dd928490a66606f21f8475913afaae5edbe478b43514335d0df0b863454b37c",
+    "docs/phase4/after/zoom.png": "38fa1b799678c042b68e4bc3a11b2d2ba63d567d7ac5437b679a856c47368fd8",
+    "docs/phase4/before/backups.png": "d4ed9a697ba201908aedc165d5049e561873935f62e6b059882146d4d1f029ab",
+    "docs/phase4/before/cart.png": "f70b1df99a833555c46c4e13fbc2eb30d195354cd4f34020d92749d7a2738946",
+    "docs/phase4/before/checkout.png": "5343f610a46171c60084a9b21c5f03f0c6daa62212220b1e6e18729b43e9693e",
+    "docs/phase4/before/debts.png": "956d6cf3f53458993640a9de880a845c077bb98ecdcb147f32b88cc84ab1d688",
+    "docs/phase4/before/login.png": "82b6cda6a81f60cc0496aa3db2fcb85b09477ed2dfeb4f8dd82bcade9013dcd0",
+    "docs/phase4/before/my-account.png": "07ee42414ca2cce8af74083ce7edaac288d72093c9ff05c95af305d447ddc028",
+    "docs/phase4/before/products.png": "b4a6a3af61a669a1323df72d91c536a0d65c102f9adf1f3f32e0b95766f125f7",
+    "docs/phase4/before/receipt.png": "bff4d0a30d0238db386ac200a1b704abb72fefb2cadedb5e01a1dcf561553393",
+    "docs/phase4/before/reports.png": "85c9aa41a48469e710118aebe3a19d111b9147fc9a74a295e5178847964f3965",
+    "docs/phase4/before/review.png": "f57c2f2e4b3eef5e3c0b25e6b6d3cb599782b53b0f536612f8eb36ca2e85aa44",
+    "docs/phase4/before/settings.png": "7659b167528febfcd6ee484b4ff6397e4a1a6e3337165529bef201a7a2e5b752",
+    "docs/phase4/before/setup.png": "6d5d5100b18d648be1897682496c46b9adbf709ff986e3e47cca8acb4193eaac",
+    "docs/phase4/before/stock.png": "430a0e917e0c0faf0581985a1ae438149f343ae7b1d8efd1ba3d5d31f24faaf4",
+    "docs/phase4/before/users.png": "f797caaaf5017c72e464e5bf0d7e1dc7d63e5d2da9d83b6e6fc7734cfc176765",
+    "docs/phase4/index.html": "f6436b5381928c63344e9cc087f17d2e0dab80b69ef5d237de43b0d5c8a44340",
+    "docs/phase4/previews/components.png": "55d0fcb171fdf0b5aaff046eac16a8281625ad719861be83fd86d4ef86f92ad4",
+    "docs/phase4/previews/denied.png": "ea56bc289515bfb7c42ac218e81f57bc7b1f56b4ddd2ceffd1023db6bd76fb71",
+    "docs/phase4/previews/drawer.png": "303fdbab086dd1a9f3ee0287fbb3e9b430d2e793e08f8d3c2940acafc4da95cc",
+    "docs/phase4/previews/empty.png": "8d1d94ccec2c70d200a8ae375497ed26f7488247ce06ee047405a9c3a49b9b54",
+    "docs/phase4/previews/error.png": "8611528d38f6b66c5e9b5e8b0ee05e674584a341887ae612fd26b0d8117963bc",
+    "docs/phase4/previews/floor.png": "6316b51fee9483abc8a7fbda08c6bc834cd638ae23d5f7f1cdafe0c89ac73bbb",
+    "docs/phase4/previews/kitchen.png": "6d543a89ca6f5af110991a18168d514e68f7d1bb16e5aa9e74c734d0450fa4f5",
+    "docs/phase4/previews/loading.png": "0690b1382d106d38f5389799efc6b2800eddeb215095dbbf18bad63c635ce93d",
+    "docs/phase4/previews/metrics.json": "510057ab89ca3841748da9b00c5701bdba3d2092d7ac98c2042c8b5bec3b1300",
+    "docs/phase4/previews/offline.png": "79c91400d5c9be0514e408d2ee0b7f2d036a0272b83f1d36c0c7f51d507d12c5",
+    "docs/phase4/previews/reservations.png": "3066f7643b4836cb9a66299cf20a03021926d22319288cd05071f5fac6924eb8",
+    "docs/phase4/previews/waiter.png": "db49707c8ecdba6df18923d40f516c787b1bef2de7f22488b97a4bd3de4cd61d",
+    "docs/phase4/studio/index.html": "f6b1eb483a861b11a6e4542694df1c4f7079687ed766a925f7e27e24dc60bd87",
+    "docs/phase4/studio/licenses/dm-sans.txt": "6fbd040a29c2037a765dfb9f2561e9965b5c95c6dcb5dce516089d63d5f17af7",
+    "docs/phase4/studio/licenses/lucide.txt": "b495047bd93a9b06913511076f504daba17d5bbeb3e0650f3bb53a4220329c57",
+    "docs/phase4/studio/licenses/oswald.txt": "23916cdee678823c3c517c699cb2e043088de0d46c959eeaa168b54bb84534df",
+    "docs/phase4/studio/licenses/react-dom.txt": "52412d7bc7ce4157ea628bbaacb8829e0a9cb3c58f57f99176126bc8cf2bfc85",
+    "docs/phase4/studio/licenses/react.txt": "52412d7bc7ce4157ea628bbaacb8829e0a9cb3c58f57f99176126bc8cf2bfc85",
+    "docs/phase4/studio/licenses/scheduler.txt": "52412d7bc7ce4157ea628bbaacb8829e0a9cb3c58f57f99176126bc8cf2bfc85",
+    "docs/phase4/studio/studio.css": "496bf80bae31045cf71204a88ec47deb758d5bd4b8a271492f462f42c2fe0998",
+    "docs/phase4/studio/studio.js": "dd4e137f4abd48c146b79b29082b32898b8c5876e5cd90773d39ed28a7d7a60a"
+  },
+  "bundleBytes": {
+    "index-o5IZD3Mn.css": 50862,
+    "oswald-latin-wght-normal-CzS3kehr.woff2": 28488,
+    "dm-sans-latin-wght-normal-Xz1IZZA0.woff2": 36932,
+    "index-C_xGhu6-.js": 502287
+  }
+}

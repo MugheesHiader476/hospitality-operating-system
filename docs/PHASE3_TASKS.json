@@ -1,0 +1,732 @@
+[
+  {
+    "id": "P3-A",
+    "title": "PROJECT CONTEXT AND BASELINE PROTECTION",
+    "status": "Verified locally",
+    "requirements": [
+      "POS-08"
+    ],
+    "acceptance": "Protect the reviewed 80-path baseline and isolate a local branch",
+    "files": [
+      "docs/PHASE2_CHECKS.json",
+      "docs/PHASE3_EXECUTION.md"
+    ],
+    "tests": [
+      "npm run test:guard",
+      "npm run test:boundaries"
+    ],
+    "evidence": [
+      "accept3/1",
+      "accept3/7",
+      "baseline3"
+    ],
+    "remaining": []
+  },
+  {
+    "id": "P3-B",
+    "title": "OUTSTANDING DEFECTS AND SAFE EXECUTION",
+    "status": "Partially verified",
+    "requirements": [
+      "SEC-02",
+      "POS-07"
+    ],
+    "acceptance": "Review earlier limits, guard execution, repair compatible dependencies and stress reports",
+    "files": [
+      "POS-System-/pos-app/package.json",
+      "POS-System-/pos-app/package-lock.json",
+      "POS-System-/pos-app/services/core-api/pdf.ts",
+      "POS-System-/pos-app/tests/isolated.cjs"
+    ],
+    "tests": [
+      "npm run test:guard",
+      "npm run test:tenants",
+      "npm audit --omit=dev --fetch-retries=1 --cache /tmp/securestore-npm-cache",
+      "npm audit --fetch-retries=1 --cache /tmp/securestore-npm-cache",
+      "npm audit --prefix services/core-api --cache /tmp/securestore-npm-cache --fetch-retries=1"
+    ],
+    "evidence": [
+      "accept3/1",
+      "accept3/11",
+      "accept3/16",
+      "accept3/17",
+      "accept3/18",
+      "tenantEvidence/1",
+      "baseline3"
+    ],
+    "remaining": [
+      "P3-D1",
+      "P3-D2"
+    ]
+  },
+  {
+    "id": "P3-C",
+    "title": "COMPLETE DATABASE ARCHITECTURE REVIEW",
+    "status": "Documented",
+    "requirements": [
+      "TEN-01"
+    ],
+    "acceptance": "Reconcile the physical catalog with 101 design records and their lifecycle",
+    "files": [
+      "docs/DATABASE_DATA_DICTIONARY.md",
+      "POS-System-/pos-app/tests/schema.cjs",
+      "docs/DATABASE_ER.md"
+    ],
+    "tests": [
+      "npm run schema:inventory"
+    ],
+    "evidence": [
+      "accept3/10"
+    ],
+    "remaining": []
+  },
+  {
+    "id": "P3-D",
+    "title": "MULTI-TENANT DOMAIN MODEL",
+    "status": "Verified locally",
+    "requirements": [
+      "TEN-01"
+    ],
+    "acceptance": "Create independent businesses, properties and outlets with explicit ownership",
+    "files": [
+      "POS-System-/pos-app/packages/pos-core/organization.ts",
+      "POS-System-/pos-app/packages/database/v4.ts"
+    ],
+    "tests": [
+      "npm run test:tenants"
+    ],
+    "evidence": [
+      "accept3/11",
+      "tenantEvidence/1"
+    ],
+    "remaining": []
+  },
+  {
+    "id": "P3-E",
+    "title": "TENANT AND BRANCH ISOLATION",
+    "status": "Verified locally",
+    "requirements": [
+      "RBAC-02",
+      "SEC-02"
+    ],
+    "acceptance": "Bind every operational transaction to verified scope and enforce database policy",
+    "files": [
+      "POS-System-/pos-app/packages/database/database.ts",
+      "POS-System-/pos-app/services/core-api/grants.sql",
+      "POS-System-/pos-app/packages/database/v4.ts"
+    ],
+    "tests": [
+      "npm run test:api",
+      "npm run test:tenants"
+    ],
+    "evidence": [
+      "accept3/8",
+      "accept3/11",
+      "tenantEvidence/1"
+    ],
+    "remaining": []
+  },
+  {
+    "id": "P3-F",
+    "title": "SAFE EXISTING DATA MIGRATION",
+    "status": "Verified locally",
+    "requirements": [
+      "POS-02",
+      "POS-07"
+    ],
+    "acceptance": "Map only reviewed synthetic originals and preserve business values",
+    "files": [
+      "POS-System-/pos-app/packages/database/v4.ts",
+      "POS-System-/pos-app/tests/upgrade.cjs",
+      "POS-System-/pos-app/tests/evolution.cjs"
+    ],
+    "tests": [
+      "npm test",
+      "npm run test:evolution"
+    ],
+    "evidence": [
+      "accept3/3",
+      "accept3/9"
+    ],
+    "remaining": [
+      "P3-D3"
+    ]
+  },
+  {
+    "id": "P3-G",
+    "title": "DATABASE MIGRATION ENGINEERING",
+    "status": "Verified locally",
+    "requirements": [
+      "POS-02"
+    ],
+    "acceptance": "Reject drift and unsafe retries and verify serial upgrade and recovery",
+    "files": [
+      "POS-System-/pos-app/packages/database/migrations.ts",
+      "POS-System-/pos-app/packages/database/v4.ts"
+    ],
+    "tests": [
+      "npm test",
+      "npm run test:evolution",
+      "npm run schema:inventory"
+    ],
+    "evidence": [
+      "accept3/3",
+      "accept3/9",
+      "accept3/10"
+    ],
+    "remaining": []
+  },
+  {
+    "id": "P3-H",
+    "title": "IDENTITY, MEMBERSHIPS AND AUTHORIZATION",
+    "status": "Verified locally",
+    "requirements": [
+      "RBAC-01",
+      "SEC-01"
+    ],
+    "acceptance": "Authorize active memberships, rotate sessions and revoke stale access",
+    "files": [
+      "POS-System-/pos-app/packages/authentication/access.ts",
+      "POS-System-/pos-app/packages/pos-core/userService.ts"
+    ],
+    "tests": [
+      "npm run test:api",
+      "npm run test:tenants"
+    ],
+    "evidence": [
+      "accept3/8",
+      "accept3/11",
+      "tenantEvidence/1"
+    ],
+    "remaining": [
+      "P3-D4"
+    ]
+  },
+  {
+    "id": "P3-I",
+    "title": "GRANULAR ROLE AND PERMISSION ENGINE",
+    "status": "Verified locally",
+    "requirements": [
+      "RBAC-01",
+      "RBAC-02"
+    ],
+    "acceptance": "Enforce delegated allowlists, protected owner and individual denials",
+    "files": [
+      "POS-System-/pos-app/packages/permissions/policy.ts",
+      "POS-System-/pos-app/packages/pos-core/organization.ts"
+    ],
+    "tests": [
+      "npm run test:boundaries",
+      "npm run test:api",
+      "npm run test:tenants"
+    ],
+    "evidence": [
+      "accept3/7",
+      "accept3/8",
+      "accept3/11",
+      "tenantEvidence/1"
+    ],
+    "remaining": []
+  },
+  {
+    "id": "P3-J",
+    "title": "EXISTING POS TENANT-AWARE TRANSFORMATION",
+    "status": "Verified locally",
+    "requirements": [
+      "POS-08",
+      "TEN-01"
+    ],
+    "acceptance": "Route retail operations through the active branch without duplicating domain logic",
+    "files": [
+      "POS-System-/pos-app/packages/pos-core/application.ts",
+      "POS-System-/pos-app/packages/database/database.ts"
+    ],
+    "tests": [
+      "npm test",
+      "npm run test:api",
+      "npm run test:tenants",
+      "npm run test:desktop-api"
+    ],
+    "evidence": [
+      "accept3/3",
+      "accept3/8",
+      "accept3/11",
+      "accept3/13",
+      "tenantEvidence/1"
+    ],
+    "remaining": []
+  },
+  {
+    "id": "P3-K",
+    "title": "CATALOGUE AND INVENTORY OWNERSHIP",
+    "status": "Verified locally",
+    "requirements": [
+      "POS-05",
+      "TEN-01"
+    ],
+    "acceptance": "Separate catalogue identity from stock, price and movements",
+    "files": [
+      "POS-System-/pos-app/packages/pos-core/productService.ts",
+      "POS-System-/pos-app/packages/pos-core/stockService.ts"
+    ],
+    "tests": [
+      "npm run test:api",
+      "npm run test:tenants"
+    ],
+    "evidence": [
+      "accept3/8",
+      "accept3/11",
+      "tenantEvidence/1"
+    ],
+    "remaining": []
+  },
+  {
+    "id": "P3-L",
+    "title": "FINANCIAL OWNERSHIP AND TRANSACTION ISOLATION",
+    "status": "Verified locally",
+    "requirements": [
+      "POS-04",
+      "POS-06"
+    ],
+    "acceptance": "Reconcile payments, debt, invoices and movements independently per branch",
+    "files": [
+      "POS-System-/pos-app/packages/pos-core/saleService.ts",
+      "POS-System-/pos-app/packages/database/commands.ts",
+      "POS-System-/pos-app/tests/tenants.cjs"
+    ],
+    "tests": [
+      "npm test",
+      "npm run test:api",
+      "npm run test:tenants"
+    ],
+    "evidence": [
+      "accept3/3",
+      "accept3/8",
+      "accept3/11",
+      "tenantEvidence/1"
+    ],
+    "remaining": []
+  },
+  {
+    "id": "P3-M",
+    "title": "CONFIGURATION AND INDUSTRY PROFILES",
+    "status": "Verified locally",
+    "requirements": [
+      "TEN-01",
+      "POS-09"
+    ],
+    "acceptance": "Preserve retail and resolve safe overrides in a new business",
+    "files": [
+      "POS-System-/pos-app/packages/pos-core/organization.ts",
+      "POS-System-/pos-app/packages/contracts/routes.ts"
+    ],
+    "tests": [
+      "npm run test:evolution",
+      "npm run test:tenants"
+    ],
+    "evidence": [
+      "accept3/9",
+      "accept3/11",
+      "tenantEvidence/1"
+    ],
+    "remaining": []
+  },
+  {
+    "id": "P3-N",
+    "title": "DEVICE AND EDGE INFRASTRUCTURE FOUNDATION",
+    "status": "Verified locally",
+    "requirements": [
+      "TEN-01",
+      "RBAC-02"
+    ],
+    "acceptance": "Register, observe and revoke scoped device metadata without device secrets",
+    "files": [
+      "POS-System-/pos-app/packages/pos-core/organization.ts",
+      "POS-System-/pos-app/tests/tenants.cjs"
+    ],
+    "tests": [
+      "npm run test:tenants"
+    ],
+    "evidence": [
+      "accept3/11",
+      "tenantEvidence/1"
+    ],
+    "remaining": [
+      "P3-D4"
+    ]
+  },
+  {
+    "id": "P3-O",
+    "title": "API EVOLUTION",
+    "status": "Verified locally",
+    "requirements": [
+      "POS-08",
+      "SEC-02"
+    ],
+    "acceptance": "Regenerate and check 75 HTTP operations and 47 IPC mappings",
+    "files": [
+      "POS-System-/pos-app/packages/contracts/routes.ts",
+      "POS-System-/pos-app/services/core-api/spec.ts",
+      "POS-System-/pos-app/services/core-api/openapi.json",
+      "POS-System-/pos-app/services/core-api/ipc-registry.json"
+    ],
+    "tests": [
+      "npm run api:spec",
+      "npm run test:boundaries",
+      "npm run test:api",
+      "npm run test:tenants"
+    ],
+    "evidence": [
+      "accept3/6",
+      "accept3/7",
+      "accept3/8",
+      "accept3/11",
+      "tenantEvidence/1"
+    ],
+    "remaining": []
+  },
+  {
+    "id": "P3-P",
+    "title": "DURABLE EVENT AND WEBSOCKET ISOLATION",
+    "status": "Verified locally",
+    "requirements": [
+      "OFF-02",
+      "RBAC-02"
+    ],
+    "acceptance": "Retain branch ordering, checked delivery, retry and reconnect",
+    "files": [
+      "POS-System-/pos-app/packages/events/outbox.ts",
+      "POS-System-/pos-app/services/core-api/events.ts",
+      "POS-System-/pos-app/packages/api-client/client.ts"
+    ],
+    "tests": [
+      "npm run test:boundaries",
+      "npm run test:api",
+      "npm run test:tenants"
+    ],
+    "evidence": [
+      "accept3/7",
+      "accept3/8",
+      "accept3/11",
+      "tenantEvidence/1"
+    ],
+    "remaining": []
+  },
+  {
+    "id": "P3-Q",
+    "title": "TENANT-AWARE AUDIT AND DATA GOVERNANCE",
+    "status": "Verified locally",
+    "requirements": [
+      "SEC-06",
+      "RBAC-02"
+    ],
+    "acceptance": "Separate identity and operational audit and filter sensitive outputs",
+    "files": [
+      "POS-System-/pos-app/packages/pos-core/auditService.ts",
+      "POS-System-/pos-app/packages/pos-core/reportService.ts"
+    ],
+    "tests": [
+      "npm run test:api",
+      "npm run test:tenants"
+    ],
+    "evidence": [
+      "accept3/8",
+      "accept3/11",
+      "tenantEvidence/1"
+    ],
+    "remaining": [
+      "P3-D6"
+    ]
+  },
+  {
+    "id": "P3-R",
+    "title": "BACKUP AND RECOVERY ISOLATION",
+    "status": "Verified locally",
+    "requirements": [
+      "POS-07",
+      "SEC-06"
+    ],
+    "acceptance": "Isolate branch exports and compare all 30 restored tables",
+    "files": [
+      "POS-System-/pos-app/packages/pos-core/backupService.ts",
+      "POS-System-/pos-app/tests/tenants.cjs"
+    ],
+    "tests": [
+      "npm test",
+      "npm run test:tenants"
+    ],
+    "evidence": [
+      "accept3/3",
+      "accept3/11",
+      "tenantEvidence/1"
+    ],
+    "remaining": [
+      "P3-D3"
+    ]
+  },
+  {
+    "id": "P3-S",
+    "title": "MINIMAL EXISTING FRONTEND INTEGRATION",
+    "status": "Verified locally",
+    "requirements": [
+      "POS-03",
+      "POS-08"
+    ],
+    "acceptance": "Switch authorized outlets in Electron and discard old operational data",
+    "files": [
+      "POS-System-/pos-app/src/pages/POSPage.tsx",
+      "POS-System-/pos-app/packages/api-client/journal.ts",
+      "POS-System-/pos-app/tests/ui-smoke.cjs"
+    ],
+    "tests": [
+      "npm run test:ui",
+      "npm run test:desktop-api",
+      "npm run test:package",
+      "npm run test:package-api"
+    ],
+    "evidence": [
+      "accept3/12",
+      "accept3/13",
+      "accept3/14",
+      "accept3/15"
+    ],
+    "remaining": [
+      "P3-D6"
+    ]
+  },
+  {
+    "id": "P3-T",
+    "title": "FUTURE HOSPITALITY DATABASE READINESS",
+    "status": "Documented",
+    "requirements": [
+      "TEN-01",
+      "ALLOC-02",
+      "ORD-01"
+    ],
+    "acceptance": "Record future service owners, dependencies, atomic boundaries and acceptance cases",
+    "files": [
+      "docs/DATABASE_DESIGN.md",
+      "docs/DATABASE_DATA_DICTIONARY.md"
+    ],
+    "tests": [
+      "npm run schema:inventory"
+    ],
+    "evidence": [
+      "accept3/10"
+    ],
+    "remaining": []
+  },
+  {
+    "id": "P3-U",
+    "title": "COMPREHENSIVE MIGRATION AND DATA PRESERVATION TESTING",
+    "status": "Verified locally",
+    "requirements": [
+      "POS-02",
+      "POS-07"
+    ],
+    "acceptance": "Exercise populated legacy and v3 fixtures, invalid mapping and interrupted backfill",
+    "files": [
+      "POS-System-/pos-app/tests/upgrade.cjs",
+      "POS-System-/pos-app/tests/evolution.cjs",
+      "POS-System-/pos-app/tests/prepare.cjs"
+    ],
+    "tests": [
+      "npm test",
+      "npm run test:evolution",
+      "npm run test:tenants"
+    ],
+    "evidence": [
+      "accept3/3",
+      "accept3/9",
+      "accept3/11",
+      "tenantEvidence/1"
+    ],
+    "remaining": []
+  },
+  {
+    "id": "P3-V",
+    "title": "ADVERSARIAL TENANT ISOLATION TESTING",
+    "status": "Verified locally",
+    "requirements": [
+      "RBAC-02",
+      "SEC-01",
+      "SEC-02"
+    ],
+    "acceptance": "Verify negative access by real HTTP, WebSocket and SQL clients",
+    "files": [
+      "POS-System-/pos-app/tests/contracts.cjs",
+      "POS-System-/pos-app/tests/tenants.cjs",
+      "POS-System-/pos-app/tests/network.cjs"
+    ],
+    "tests": [
+      "npm run test:api",
+      "npm run test:tenants"
+    ],
+    "evidence": [
+      "accept3/8",
+      "accept3/11",
+      "tenantEvidence/1"
+    ],
+    "remaining": []
+  },
+  {
+    "id": "P3-W",
+    "title": "CONCURRENCY AND TRANSACTION VERIFICATION",
+    "status": "Verified locally",
+    "requirements": [
+      "POS-04",
+      "POS-05",
+      "OFF-02"
+    ],
+    "acceptance": "Observe blocked clients, release barriers and reconcile after races",
+    "files": [
+      "POS-System-/pos-app/tests/network.cjs",
+      "POS-System-/pos-app/tests/tenants.cjs"
+    ],
+    "tests": [
+      "npm test",
+      "npm run test:api",
+      "npm run test:tenants"
+    ],
+    "evidence": [
+      "accept3/3",
+      "accept3/8",
+      "accept3/11",
+      "tenantEvidence/1"
+    ],
+    "remaining": []
+  },
+  {
+    "id": "P3-X",
+    "title": "SECURITY, PERFORMANCE AND DEPENDENCY VERIFICATION",
+    "status": "Partially verified",
+    "requirements": [
+      "SEC-02",
+      "POS-08"
+    ],
+    "acceptance": "Measure scoped workload and inspect dependencies and privilege boundaries",
+    "files": [
+      "POS-System-/pos-app/tests/tenants.cjs",
+      "POS-System-/pos-app/tests/network.cjs",
+      "docs/SECURITY_FINDINGS.md"
+    ],
+    "tests": [
+      "npm run test:api",
+      "npm run test:tenants",
+      "npm audit --omit=dev --fetch-retries=1 --cache /tmp/securestore-npm-cache",
+      "npm audit --fetch-retries=1 --cache /tmp/securestore-npm-cache",
+      "npm audit --prefix services/core-api --cache /tmp/securestore-npm-cache --fetch-retries=1"
+    ],
+    "evidence": [
+      "accept3/8",
+      "accept3/11",
+      "accept3/16",
+      "accept3/17",
+      "accept3/18",
+      "tenantEvidence/1"
+    ],
+    "remaining": [
+      "P3-D1",
+      "P3-D5"
+    ]
+  },
+  {
+    "id": "P3-Y",
+    "title": "FULL REGRESSION VERIFICATION",
+    "status": "Verified locally",
+    "requirements": [
+      "POS-01",
+      "POS-08"
+    ],
+    "acceptance": "Rerun legacy, API, Electron, build and packaging regressions",
+    "files": [
+      "POS-System-/pos-app/package.json",
+      "POS-System-/pos-app/tests/isolated.cjs"
+    ],
+    "tests": [
+      "npm run test:guard",
+      "npm run typecheck",
+      "npm test",
+      "npm run build",
+      "npm run api:build",
+      "npm run api:spec",
+      "npm run test:boundaries",
+      "npm run test:api",
+      "npm run test:evolution",
+      "npm run schema:inventory",
+      "npm run test:tenants",
+      "npm run test:ui",
+      "npm run test:desktop-api",
+      "npm run test:package",
+      "npm run test:package-api",
+      "git diff --check"
+    ],
+    "evidence": [
+      "accept3/1",
+      "accept3/2",
+      "accept3/3",
+      "accept3/4",
+      "accept3/5",
+      "accept3/6",
+      "accept3/7",
+      "accept3/8",
+      "accept3/9",
+      "accept3/10",
+      "accept3/11",
+      "accept3/12",
+      "accept3/13",
+      "accept3/14",
+      "accept3/15",
+      "accept3/19",
+      "tenantEvidence/1"
+    ],
+    "remaining": []
+  },
+  {
+    "id": "P3-Z",
+    "title": "ACCEPTANCE GATES, DOCUMENTATION AND HANDOVER",
+    "status": "Conditional handover",
+    "requirements": [
+      "TEN-01",
+      "POS-08"
+    ],
+    "acceptance": "Record final evidence, remaining risks and the stop before Phase 4",
+    "files": [
+      "docs/PHASE3_EXECUTION.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/PHASE3_CHECKS.json"
+    ],
+    "tests": [
+      "npm run test:guard",
+      "npm run test:boundaries",
+      "npm run test:api",
+      "npm run test:evolution",
+      "npm run test:tenants",
+      "npm run test:desktop-api",
+      "npm audit --omit=dev --fetch-retries=1 --cache /tmp/securestore-npm-cache",
+      "npm audit --fetch-retries=1 --cache /tmp/securestore-npm-cache",
+      "npm audit --prefix services/core-api --cache /tmp/securestore-npm-cache --fetch-retries=1",
+      "git diff --check"
+    ],
+    "evidence": [
+      "accept3/1",
+      "accept3/7",
+      "accept3/8",
+      "accept3/9",
+      "accept3/11",
+      "accept3/13",
+      "accept3/16",
+      "accept3/17",
+      "accept3/18",
+      "accept3/19",
+      "tenantEvidence/1"
+    ],
+    "remaining": [
+      "P3-D1",
+      "P3-D2",
+      "P3-D3",
+      "P3-D4",
+      "P3-D5",
+      "P3-D6"
+    ]
+  }
+]

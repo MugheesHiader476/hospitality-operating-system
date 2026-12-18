@@ -1,0 +1,47 @@
+{
+ "phase": 6,
+ "date": "2026-12-17",
+ "checks": [
+  {
+   "command": "npm run typecheck",
+   "exit": 0
+  },
+  {
+   "command": "npm run build",
+   "exit": 0
+  },
+  {
+   "command": "npm test",
+   "exit": 0
+  },
+  {
+   "command": "npm run test:tenants",
+   "exit": 0
+  },
+  {
+   "command": "npm run test:api",
+   "exit": 0
+  },
+  {
+   "command": "npm run test:evolution",
+   "exit": 0
+  },
+  {
+   "command": "npm run test:boundaries",
+   "exit": 0
+  },
+  {
+   "command": "node tests/isolated.cjs restaurant (run 1)",
+   "exit": 0
+  },
+  {
+   "command": "node tests/isolated.cjs restaurant (run 2)",
+   "exit": 0
+  },
+  {
+   "command": "npm run test:restaurant-ui",
+   "exit": null,
+   "note": "not run: Electron chrome-sandbox/AppArmor blocker"
+  }
+ ]
+}

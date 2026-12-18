@@ -1,0 +1,2073 @@
+[
+  {
+    "id": "P2-01",
+    "requirement": "POS-08",
+    "subphase": "2A",
+    "acceptance": "Carry P1 retail operations through one backend and both supported desktop modes.",
+    "status": "Verified",
+    "files": [
+      "docs/PHASE2_EXECUTION.md",
+      "docs/PHASE2_CHECKS.json",
+      "docs/PHASE1_TASKS.json"
+    ],
+    "tests": [
+      "C01",
+      "C02",
+      "C03",
+      "C04",
+      "C05",
+      "C06",
+      "C07",
+      "C08",
+      "C09",
+      "C10",
+      "C11",
+      "C12",
+      "C13",
+      "C14",
+      "C15",
+      "C16"
+    ],
+    "evidence": [
+      "PHASE2_EXECUTION.md sections A through K"
+    ],
+    "dependencies": [],
+    "blockers": [],
+    "relatedRequirements": [],
+    "title": "Mission"
+  },
+  {
+    "id": "P2-02",
+    "requirement": "POS-08",
+    "subphase": "2A",
+    "acceptance": "Reconcile project documents, branches, tooling and service paths with the working tree.",
+    "status": "Verified",
+    "files": [
+      "docs/PHASE2_EXECUTION.md",
+      "docs/PHASE2_CHECKS.json",
+      "docs/PHASE1_TASKS.json"
+    ],
+    "tests": [
+      "C01",
+      "C03",
+      "C09",
+      "C11",
+      "C13",
+      "C14"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Protection checkpoint and phase1Baseline"
+    ],
+    "dependencies": [],
+    "blockers": [],
+    "relatedRequirements": [],
+    "title": "Recover complete project context"
+  },
+  {
+    "id": "P2-03",
+    "requirement": "POS-08",
+    "subphase": "2A",
+    "acceptance": "Match all P1 path hashes and rerun all eight baseline commands.",
+    "status": "Verified",
+    "files": [
+      "docs/PHASE2_EXECUTION.md",
+      "docs/PHASE2_CHECKS.json",
+      "docs/PHASE1_TASKS.json"
+    ],
+    "tests": [
+      "C01",
+      "C03",
+      "C09",
+      "C11",
+      "C13",
+      "C14"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Protection checkpoint and phase1Baseline"
+    ],
+    "dependencies": [
+      "P2-02"
+    ],
+    "blockers": [],
+    "relatedRequirements": [],
+    "title": "Verify Phase 1 baseline"
+  },
+  {
+    "id": "P2-04",
+    "requirement": "POS-08",
+    "subphase": "2A",
+    "acceptance": "Keep a local checkpoint with only the 44 reviewed paths and retain artifact digests.",
+    "status": "Verified",
+    "files": [
+      "docs/PHASE2_EXECUTION.md",
+      "docs/PHASE2_CHECKS.json",
+      "docs/PHASE1_TASKS.json"
+    ],
+    "tests": [
+      "C01",
+      "C03",
+      "C09",
+      "C11",
+      "C13",
+      "C14"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Protection checkpoint and phase1Baseline"
+    ],
+    "dependencies": [
+      "P2-03"
+    ],
+    "blockers": [],
+    "relatedRequirements": [],
+    "title": "Preserve Phase 1 work"
+  },
+  {
+    "id": "P2-05",
+    "requirement": "POS-08",
+    "subphase": "2A",
+    "acceptance": "Classify the 18 P1 partial tasks and account for all 11 moderate audit entries.",
+    "status": "Partially verified",
+    "files": [
+      "docs/PHASE2_EXECUTION.md",
+      "docs/PHASE2_CHECKS.json",
+      "docs/PHASE1_TASKS.json"
+    ],
+    "tests": [
+      "C13",
+      "C14",
+      "C15"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Protection checkpoint and phase1Baseline"
+    ],
+    "dependencies": [
+      "P2-04"
+    ],
+    "blockers": [
+      "Full desktop development audit still has 11 moderate findings. Packaging release remains open."
+    ],
+    "relatedRequirements": [],
+    "title": "Review all remaining Phase 1 blockers"
+  },
+  {
+    "id": "P2-06",
+    "requirement": "POS-08",
+    "subphase": "2B",
+    "acceptance": "Reject all seven unsafe configurations and independently prove fixture ownership.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/tests/isolated.cjs",
+      "POS-System-/pos-app/tests/guard.cjs",
+      "POS-System-/pos-app/packages/database/database.ts"
+    ],
+    "tests": [
+      "C01",
+      "C03",
+      "C08"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Private sockets, marker, owner and seven refused targets"
+    ],
+    "dependencies": [
+      "P2-05"
+    ],
+    "blockers": [],
+    "relatedRequirements": [],
+    "title": "Establish test isolation"
+  },
+  {
+    "id": "P2-07",
+    "requirement": "POS-08",
+    "subphase": "2C",
+    "acceptance": "Map all ten services and their state, native, data, logging and test dependencies.",
+    "status": "Verified",
+    "files": [
+      "docs/BACKEND_ARCHITECTURE.md",
+      "POS-System-/pos-app/tests/boundaries.cjs",
+      "POS-System-/pos-app/packages/pos-core/application.ts"
+    ],
+    "tests": [
+      "C02",
+      "C07"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Dependency graph and import checks"
+    ],
+    "dependencies": [
+      "P2-06"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Analyze every maintained service"
+  },
+  {
+    "id": "P2-08",
+    "requirement": "POS-08",
+    "subphase": "2C",
+    "acceptance": "Exclude native and framework imports from business packages.",
+    "status": "Verified",
+    "files": [
+      "docs/BACKEND_ARCHITECTURE.md",
+      "POS-System-/pos-app/tests/boundaries.cjs",
+      "POS-System-/pos-app/packages/pos-core/application.ts"
+    ],
+    "tests": [
+      "C02",
+      "C07"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Dependency graph and import checks"
+    ],
+    "dependencies": [
+      "P2-07"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Define architectural boundaries"
+  },
+  {
+    "id": "P2-09",
+    "requirement": "POS-08",
+    "subphase": "2D",
+    "acceptance": "Build shared packages within the maintained checkout without relocating unrelated apps.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/package.json",
+      "POS-System-/pos-app/services/core-api/main.ts",
+      "POS-System-/pos-app/services/core-api/http.ts",
+      "POS-System-/pos-app/packages/database/migrations.ts",
+      "POS-System-/pos-app/electron/main.ts"
+    ],
+    "tests": [
+      "C02",
+      "C05",
+      "C07",
+      "C08",
+      "C10"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Independent service startup, version, role and writer refusal"
+    ],
+    "dependencies": [
+      "P2-08"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Establish incremental repository architecture"
+  },
+  {
+    "id": "P2-10",
+    "requirement": "POS-08",
+    "subphase": "2D",
+    "acceptance": "Start NestJS independently and verify version, readiness and shutdown.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/package.json",
+      "POS-System-/pos-app/services/core-api/main.ts",
+      "POS-System-/pos-app/services/core-api/http.ts",
+      "POS-System-/pos-app/packages/database/migrations.ts",
+      "POS-System-/pos-app/electron/main.ts"
+    ],
+    "tests": [
+      "C02",
+      "C05",
+      "C07",
+      "C08",
+      "C10"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Independent service startup, version, role and writer refusal"
+    ],
+    "dependencies": [
+      "P2-09"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Establish the NestJS backend"
+  },
+  {
+    "id": "P2-11",
+    "requirement": "POS-08",
+    "subphase": "2D",
+    "acceptance": "Reject a conflicting persistent writer and remove desktop database credentials in API mode.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/package.json",
+      "POS-System-/pos-app/services/core-api/main.ts",
+      "POS-System-/pos-app/services/core-api/http.ts",
+      "POS-System-/pos-app/packages/database/migrations.ts",
+      "POS-System-/pos-app/electron/main.ts"
+    ],
+    "tests": [
+      "C02",
+      "C05",
+      "C07",
+      "C08",
+      "C10"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Independent service startup, version, role and writer refusal"
+    ],
+    "dependencies": [
+      "P2-10"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Establish authoritative backend ownership"
+  },
+  {
+    "id": "P2-12",
+    "requirement": "POS-08",
+    "subphase": "2E",
+    "acceptance": "Use the validated PostgreSQL pool and exact financial conversions in both modes.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/packages/database/database.ts",
+      "POS-System-/pos-app/packages/database/migrations.ts",
+      "POS-System-/pos-app/packages/database/v3.ts",
+      "POS-System-/pos-app/packages/database/commands.ts",
+      "POS-System-/pos-app/tests/upgrade.cjs"
+    ],
+    "tests": [
+      "C03",
+      "C08"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Catalog checks, 13-table preservation, repeated migration, rollback and transaction barriers"
+    ],
+    "dependencies": [
+      "P2-11"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Extract database infrastructure"
+  },
+  {
+    "id": "P2-13",
+    "requirement": "POS-08",
+    "subphase": "2E",
+    "acceptance": "Rollback business, receipt, movement, audit and event effects together on failure.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/packages/database/database.ts",
+      "POS-System-/pos-app/packages/database/migrations.ts",
+      "POS-System-/pos-app/packages/database/v3.ts",
+      "POS-System-/pos-app/packages/database/commands.ts",
+      "POS-System-/pos-app/tests/upgrade.cjs"
+    ],
+    "tests": [
+      "C03",
+      "C08"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Catalog checks, 13-table preservation, repeated migration, rollback and transaction barriers"
+    ],
+    "dependencies": [
+      "P2-12"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Define transaction execution contracts"
+  },
+  {
+    "id": "P2-14",
+    "requirement": "POS-08",
+    "subphase": "2E",
+    "acceptance": "Advance v2 to v3 with original records intact and reject catalog drift.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/packages/database/database.ts",
+      "POS-System-/pos-app/packages/database/migrations.ts",
+      "POS-System-/pos-app/packages/database/v3.ts",
+      "POS-System-/pos-app/packages/database/commands.ts",
+      "POS-System-/pos-app/tests/upgrade.cjs"
+    ],
+    "tests": [
+      "C03",
+      "C08"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Catalog checks, 13-table preservation, repeated migration, rollback and transaction barriers"
+    ],
+    "dependencies": [
+      "P2-13"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Preserve existing schema"
+  },
+  {
+    "id": "P2-15",
+    "requirement": "POS-08",
+    "subphase": "2F",
+    "acceptance": "Route the ten extracted services through the same application entry.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/packages/pos-core/application.ts",
+      "POS-System-/pos-app/packages/database/context.ts",
+      "POS-System-/pos-app/packages/pos-core/auditService.ts",
+      "POS-System-/pos-app/packages/pos-core/authService.ts",
+      "POS-System-/pos-app/packages/pos-core/backupService.ts",
+      "POS-System-/pos-app/packages/pos-core/debtService.ts",
+      "POS-System-/pos-app/packages/pos-core/productService.ts",
+      "POS-System-/pos-app/packages/pos-core/reportService.ts",
+      "POS-System-/pos-app/packages/pos-core/saleService.ts",
+      "POS-System-/pos-app/packages/pos-core/settingsService.ts",
+      "POS-System-/pos-app/packages/pos-core/stockService.ts",
+      "POS-System-/pos-app/packages/pos-core/userService.ts",
+      "POS-System-/pos-app/electron/documents.ts"
+    ],
+    "tests": [
+      "C02",
+      "C03",
+      "C07",
+      "C08",
+      "C10"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Shared services, UI and client transport checks"
+    ],
+    "dependencies": [
+      "P2-14"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Extract all existing operational services"
+  },
+  {
+    "id": "P2-16",
+    "requirement": "POS-08",
+    "subphase": "2F",
+    "acceptance": "Preserve cent arithmetic, invoice sequence, cash allocation, stock and replay invariants.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/packages/pos-core/application.ts",
+      "POS-System-/pos-app/packages/database/context.ts",
+      "POS-System-/pos-app/packages/pos-core/auditService.ts",
+      "POS-System-/pos-app/packages/pos-core/authService.ts",
+      "POS-System-/pos-app/packages/pos-core/backupService.ts",
+      "POS-System-/pos-app/packages/pos-core/debtService.ts",
+      "POS-System-/pos-app/packages/pos-core/productService.ts",
+      "POS-System-/pos-app/packages/pos-core/reportService.ts",
+      "POS-System-/pos-app/packages/pos-core/saleService.ts",
+      "POS-System-/pos-app/packages/pos-core/settingsService.ts",
+      "POS-System-/pos-app/packages/pos-core/stockService.ts",
+      "POS-System-/pos-app/packages/pos-core/userService.ts",
+      "POS-System-/pos-app/electron/documents.ts"
+    ],
+    "tests": [
+      "C02",
+      "C03",
+      "C07",
+      "C08",
+      "C10"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Shared services, UI and client transport checks"
+    ],
+    "dependencies": [
+      "P2-15"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Extract financial business logic"
+  },
+  {
+    "id": "P2-17",
+    "requirement": "POS-08",
+    "subphase": "2F",
+    "acceptance": "Derive actor, scope, session and grants from trusted request context.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/packages/pos-core/application.ts",
+      "POS-System-/pos-app/packages/database/context.ts",
+      "POS-System-/pos-app/packages/pos-core/auditService.ts",
+      "POS-System-/pos-app/packages/pos-core/authService.ts",
+      "POS-System-/pos-app/packages/pos-core/backupService.ts",
+      "POS-System-/pos-app/packages/pos-core/debtService.ts",
+      "POS-System-/pos-app/packages/pos-core/productService.ts",
+      "POS-System-/pos-app/packages/pos-core/reportService.ts",
+      "POS-System-/pos-app/packages/pos-core/saleService.ts",
+      "POS-System-/pos-app/packages/pos-core/settingsService.ts",
+      "POS-System-/pos-app/packages/pos-core/stockService.ts",
+      "POS-System-/pos-app/packages/pos-core/userService.ts",
+      "POS-System-/pos-app/electron/documents.ts"
+    ],
+    "tests": [
+      "C02",
+      "C03",
+      "C07",
+      "C08",
+      "C10"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Shared services, UI and client transport checks"
+    ],
+    "dependencies": [
+      "P2-16"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Introduce authenticated application context"
+  },
+  {
+    "id": "P2-18",
+    "requirement": "POS-08",
+    "subphase": "2F",
+    "acceptance": "Keep file selection, native printing and shutdown in the shell.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/packages/pos-core/application.ts",
+      "POS-System-/pos-app/packages/database/context.ts",
+      "POS-System-/pos-app/packages/pos-core/auditService.ts",
+      "POS-System-/pos-app/packages/pos-core/authService.ts",
+      "POS-System-/pos-app/packages/pos-core/backupService.ts",
+      "POS-System-/pos-app/packages/pos-core/debtService.ts",
+      "POS-System-/pos-app/packages/pos-core/productService.ts",
+      "POS-System-/pos-app/packages/pos-core/reportService.ts",
+      "POS-System-/pos-app/packages/pos-core/saleService.ts",
+      "POS-System-/pos-app/packages/pos-core/settingsService.ts",
+      "POS-System-/pos-app/packages/pos-core/stockService.ts",
+      "POS-System-/pos-app/packages/pos-core/userService.ts",
+      "POS-System-/pos-app/electron/documents.ts"
+    ],
+    "tests": [
+      "C02",
+      "C03",
+      "C07",
+      "C08",
+      "C10"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Shared services, UI and client transport checks"
+    ],
+    "dependencies": [
+      "P2-17"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Separate native infrastructure"
+  },
+  {
+    "id": "P2-19",
+    "requirement": "POS-08",
+    "subphase": "2G",
+    "acceptance": "Map 46 channels, including local exclusions, permissions and DTOs.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/packages/contracts/routes.ts",
+      "POS-System-/pos-app/packages/contracts/problems.ts",
+      "POS-System-/pos-app/services/core-api/http.ts",
+      "POS-System-/pos-app/services/core-api/spec.ts",
+      "POS-System-/pos-app/services/core-api/openapi.json",
+      "POS-System-/pos-app/services/core-api/ipc-registry.json",
+      "POS-System-/pos-app/tests/contracts.cjs"
+    ],
+    "tests": [
+      "C05",
+      "C06",
+      "C07",
+      "C08"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "46 channel mappings, 51 REST operations, strict DTOs and checked projections"
+    ],
+    "dependencies": [
+      "P2-18"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Establish an API registry"
+  },
+  {
+    "id": "P2-20",
+    "requirement": "POS-08",
+    "subphase": "2G",
+    "acceptance": "Expose the scoped REST inventory without remote maintenance or future placeholders.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/packages/contracts/routes.ts",
+      "POS-System-/pos-app/packages/contracts/problems.ts",
+      "POS-System-/pos-app/services/core-api/http.ts",
+      "POS-System-/pos-app/services/core-api/spec.ts",
+      "POS-System-/pos-app/services/core-api/openapi.json",
+      "POS-System-/pos-app/services/core-api/ipc-registry.json",
+      "POS-System-/pos-app/tests/contracts.cjs"
+    ],
+    "tests": [
+      "C05",
+      "C06",
+      "C07",
+      "C08"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "46 channel mappings, 51 REST operations, strict DTOs and checked projections"
+    ],
+    "dependencies": [
+      "P2-19"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Implement versioned REST APIs"
+  },
+  {
+    "id": "P2-21",
+    "requirement": "POS-08",
+    "subphase": "2G",
+    "acceptance": "Reject unexpected request fields and project allowed response fields.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/packages/contracts/routes.ts",
+      "POS-System-/pos-app/packages/contracts/problems.ts",
+      "POS-System-/pos-app/services/core-api/http.ts",
+      "POS-System-/pos-app/services/core-api/spec.ts",
+      "POS-System-/pos-app/services/core-api/openapi.json",
+      "POS-System-/pos-app/services/core-api/ipc-registry.json",
+      "POS-System-/pos-app/tests/contracts.cjs"
+    ],
+    "tests": [
+      "C05",
+      "C06",
+      "C07",
+      "C08"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "46 channel mappings, 51 REST operations, strict DTOs and checked projections"
+    ],
+    "dependencies": [
+      "P2-20"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Runtime request and response validation"
+  },
+  {
+    "id": "P2-22",
+    "requirement": "POS-08",
+    "subphase": "2G",
+    "acceptance": "Return safe correlated problem responses on invalid, denied and unavailable requests.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/packages/contracts/routes.ts",
+      "POS-System-/pos-app/packages/contracts/problems.ts",
+      "POS-System-/pos-app/services/core-api/http.ts",
+      "POS-System-/pos-app/services/core-api/spec.ts",
+      "POS-System-/pos-app/services/core-api/openapi.json",
+      "POS-System-/pos-app/services/core-api/ipc-registry.json",
+      "POS-System-/pos-app/tests/contracts.cjs"
+    ],
+    "tests": [
+      "C05",
+      "C06",
+      "C07",
+      "C08"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "46 channel mappings, 51 REST operations, strict DTOs and checked projections"
+    ],
+    "dependencies": [
+      "P2-21"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Standardize API errors"
+  },
+  {
+    "id": "P2-23",
+    "requirement": "POS-08",
+    "subphase": "2G",
+    "acceptance": "Check generated OpenAPI paths and schemas against registered operations.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/packages/contracts/routes.ts",
+      "POS-System-/pos-app/packages/contracts/problems.ts",
+      "POS-System-/pos-app/services/core-api/http.ts",
+      "POS-System-/pos-app/services/core-api/spec.ts",
+      "POS-System-/pos-app/services/core-api/openapi.json",
+      "POS-System-/pos-app/services/core-api/ipc-registry.json",
+      "POS-System-/pos-app/tests/contracts.cjs"
+    ],
+    "tests": [
+      "C05",
+      "C06",
+      "C07",
+      "C08"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "46 channel mappings, 51 REST operations, strict DTOs and checked projections"
+    ],
+    "dependencies": [
+      "P2-22"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "API documentation"
+  },
+  {
+    "id": "P2-24",
+    "requirement": "POS-08",
+    "subphase": "2H",
+    "acceptance": "Allow simultaneous independent authenticated sessions and targeted logout.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/packages/authentication/sessions.ts",
+      "POS-System-/pos-app/packages/pos-core/authService.ts",
+      "POS-System-/pos-app/packages/pos-core/userService.ts",
+      "POS-System-/pos-app/tests/api.cjs",
+      "POS-System-/pos-app/tests/network.cjs"
+    ],
+    "tests": [
+      "C03",
+      "C08",
+      "C10"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Competing setup, independent tokens, lock, password, revocation and expiry"
+    ],
+    "dependencies": [
+      "P2-23"
+    ],
+    "blockers": [],
+    "relatedRequirements": [],
+    "title": "Replace process-wide session assumptions"
+  },
+  {
+    "id": "P2-25",
+    "requirement": "POS-08",
+    "subphase": "2H",
+    "acceptance": "Keep bearer credentials in trusted memory and reject unsupported browser requests.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/packages/authentication/sessions.ts",
+      "POS-System-/pos-app/packages/pos-core/authService.ts",
+      "POS-System-/pos-app/packages/pos-core/userService.ts",
+      "POS-System-/pos-app/tests/api.cjs",
+      "POS-System-/pos-app/tests/network.cjs"
+    ],
+    "tests": [
+      "C03",
+      "C08",
+      "C10"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Competing setup, independent tokens, lock, password, revocation and expiry"
+    ],
+    "dependencies": [
+      "P2-24"
+    ],
+    "blockers": [
+      "Native trusted-client mode only. Browser access is disabled pending browser-specific controls."
+    ],
+    "relatedRequirements": [],
+    "title": "Browser and Electron authentication"
+  },
+  {
+    "id": "P2-26",
+    "requirement": "POS-08",
+    "subphase": "2H",
+    "acceptance": "Authorize provisioning separately and admit only one concurrent administrator.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/packages/authentication/sessions.ts",
+      "POS-System-/pos-app/packages/pos-core/authService.ts",
+      "POS-System-/pos-app/packages/pos-core/userService.ts",
+      "POS-System-/pos-app/tests/api.cjs",
+      "POS-System-/pos-app/tests/network.cjs"
+    ],
+    "tests": [
+      "C03",
+      "C08",
+      "C10"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Competing setup, independent tokens, lock, password, revocation and expiry"
+    ],
+    "dependencies": [
+      "P2-25"
+    ],
+    "blockers": [],
+    "relatedRequirements": [],
+    "title": "Secure initial administrator setup"
+  },
+  {
+    "id": "P2-27",
+    "requirement": "POS-08",
+    "subphase": "2H",
+    "acceptance": "Exercise lockout, expiry, fixation resistance, revocation, role change and login quota.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/packages/authentication/sessions.ts",
+      "POS-System-/pos-app/packages/pos-core/authService.ts",
+      "POS-System-/pos-app/packages/pos-core/userService.ts",
+      "POS-System-/pos-app/tests/api.cjs",
+      "POS-System-/pos-app/tests/network.cjs"
+    ],
+    "tests": [
+      "C03",
+      "C08",
+      "C10"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Competing setup, independent tokens, lock, password, revocation and expiry"
+    ],
+    "dependencies": [
+      "P2-26"
+    ],
+    "blockers": [],
+    "relatedRequirements": [],
+    "title": "Authentication security tests"
+  },
+  {
+    "id": "P2-28",
+    "requirement": "POS-08",
+    "subphase": "2I",
+    "acceptance": "Deny undeclared grants and enforce Cashier versus Admin resource access.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/packages/permissions/policy.ts",
+      "POS-System-/pos-app/packages/pos-core/application.ts",
+      "POS-System-/pos-app/services/core-api/http.ts",
+      "POS-System-/pos-app/tests/contracts.cjs"
+    ],
+    "tests": [
+      "C03",
+      "C07",
+      "C08"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Resource scope, 45 anonymous and 31 cashier denials"
+    ],
+    "dependencies": [
+      "P2-27"
+    ],
+    "blockers": [],
+    "relatedRequirements": [],
+    "title": "Build a permission foundation"
+  },
+  {
+    "id": "P2-29",
+    "requirement": "POS-08",
+    "subphase": "2I",
+    "acceptance": "Apply policy at the application entry, HTTP guard and WebSocket subscription.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/packages/permissions/policy.ts",
+      "POS-System-/pos-app/packages/pos-core/application.ts",
+      "POS-System-/pos-app/services/core-api/http.ts",
+      "POS-System-/pos-app/tests/contracts.cjs"
+    ],
+    "tests": [
+      "C03",
+      "C07",
+      "C08"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Resource scope, 45 anonymous and 31 cashier denials"
+    ],
+    "dependencies": [
+      "P2-28"
+    ],
+    "blockers": [],
+    "relatedRequirements": [],
+    "title": "Enforce authorization consistently"
+  },
+  {
+    "id": "P2-30",
+    "requirement": "POS-08",
+    "subphase": "2J",
+    "acceptance": "Validate every published fact against a versioned schema.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/packages/events/outbox.ts",
+      "POS-System-/pos-app/packages/database/v3.ts",
+      "POS-System-/pos-app/tests/network.cjs"
+    ],
+    "tests": [
+      "C03",
+      "C08"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Commit reconciliation, forced rollback, interrupted lease, race, duplicate effect and failed head"
+    ],
+    "dependencies": [
+      "P2-29"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Introduce standard event contracts"
+  },
+  {
+    "id": "P2-31",
+    "requirement": "POS-08",
+    "subphase": "2J",
+    "acceptance": "Persist facts and ordered cursor with the business transaction and bound failed delivery.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/packages/events/outbox.ts",
+      "POS-System-/pos-app/packages/database/v3.ts",
+      "POS-System-/pos-app/tests/network.cjs"
+    ],
+    "tests": [
+      "C03",
+      "C08"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Commit reconciliation, forced rollback, interrupted lease, race, duplicate effect and failed head"
+    ],
+    "dependencies": [
+      "P2-30"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Implement transactional outbox"
+  },
+  {
+    "id": "P2-32",
+    "requirement": "POS-08",
+    "subphase": "2J",
+    "acceptance": "Recover interrupted leases, reject invalid events and deduplicate consumer effects.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/packages/events/outbox.ts",
+      "POS-System-/pos-app/packages/database/v3.ts",
+      "POS-System-/pos-app/tests/network.cjs"
+    ],
+    "tests": [
+      "C03",
+      "C08"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Commit reconciliation, forced rollback, interrupted lease, race, duplicate effect and failed head"
+    ],
+    "dependencies": [
+      "P2-31"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Verify event reliability"
+  },
+  {
+    "id": "P2-33",
+    "requirement": "POS-08",
+    "subphase": "2K",
+    "acceptance": "Enforce authenticated topics and suppress unapproved sale details.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/services/core-api/events.ts",
+      "POS-System-/pos-app/packages/api-client/client.ts",
+      "POS-System-/pos-app/tests/network.cjs"
+    ],
+    "tests": [
+      "C08",
+      "C10"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Scoped clients, invalidation, revocation and reconnect sync"
+    ],
+    "dependencies": [
+      "P2-32"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Implement authenticated WebSocket foundations"
+  },
+  {
+    "id": "P2-34",
+    "requirement": "POS-08",
+    "subphase": "2K",
+    "acceptance": "Fetch a fresh authorized snapshot after reconnect and ignore stale notifications.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/services/core-api/events.ts",
+      "POS-System-/pos-app/packages/api-client/client.ts",
+      "POS-System-/pos-app/tests/network.cjs"
+    ],
+    "tests": [
+      "C08",
+      "C10"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Scoped clients, invalidation, revocation and reconnect sync"
+    ],
+    "dependencies": [
+      "P2-33"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Reconnection and reconciliation"
+  },
+  {
+    "id": "P2-35",
+    "requirement": "POS-08",
+    "subphase": "2K",
+    "acceptance": "Exercise multiple sockets, forbidden topics, revocation and interrupted broadcasts.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/services/core-api/events.ts",
+      "POS-System-/pos-app/packages/api-client/client.ts",
+      "POS-System-/pos-app/tests/network.cjs"
+    ],
+    "tests": [
+      "C08",
+      "C10"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Scoped clients, invalidation, revocation and reconnect sync"
+    ],
+    "dependencies": [
+      "P2-34"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Verify WebSocket behavior"
+  },
+  {
+    "id": "P2-36",
+    "requirement": "POS-08",
+    "subphase": "2L",
+    "acceptance": "Drive the established Linux checkout and management workflows over the API.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/electron/main.ts",
+      "POS-System-/pos-app/electron/preload.ts",
+      "POS-System-/pos-app/electron/ipc/handlers.ts",
+      "POS-System-/pos-app/electron/security/session.ts",
+      "POS-System-/pos-app/packages/api-client/client.ts",
+      "POS-System-/pos-app/packages/api-client/journal.ts",
+      "POS-System-/pos-app/tests/desktop-api.cjs"
+    ],
+    "tests": [
+      "C08",
+      "C09",
+      "C10",
+      "C11",
+      "C12"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Desktop workflows, response loss, reconnect and package startup"
+    ],
+    "dependencies": [
+      "P2-35"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Preserve the existing desktop experience"
+  },
+  {
+    "id": "P2-37",
+    "requirement": "POS-08",
+    "subphase": "2L",
+    "acceptance": "Validate typed requests and results, handle deadlines and reuse keys on bounded retries.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/electron/main.ts",
+      "POS-System-/pos-app/electron/preload.ts",
+      "POS-System-/pos-app/electron/ipc/handlers.ts",
+      "POS-System-/pos-app/electron/security/session.ts",
+      "POS-System-/pos-app/packages/api-client/client.ts",
+      "POS-System-/pos-app/packages/api-client/journal.ts",
+      "POS-System-/pos-app/tests/desktop-api.cjs"
+    ],
+    "tests": [
+      "C08",
+      "C09",
+      "C10",
+      "C11",
+      "C12"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Desktop workflows, response loss, reconnect and package startup"
+    ],
+    "dependencies": [
+      "P2-36"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Introduce a typed API client"
+  },
+  {
+    "id": "P2-38",
+    "requirement": "POS-08",
+    "subphase": "2L",
+    "acceptance": "Maintain renderer channel compatibility and enforce frame and queue controls.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/electron/main.ts",
+      "POS-System-/pos-app/electron/preload.ts",
+      "POS-System-/pos-app/electron/ipc/handlers.ts",
+      "POS-System-/pos-app/electron/security/session.ts",
+      "POS-System-/pos-app/packages/api-client/client.ts",
+      "POS-System-/pos-app/packages/api-client/journal.ts",
+      "POS-System-/pos-app/tests/desktop-api.cjs"
+    ],
+    "tests": [
+      "C08",
+      "C09",
+      "C10",
+      "C11",
+      "C12"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Desktop workflows, response loss, reconnect and package startup"
+    ],
+    "dependencies": [
+      "P2-37"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Adapt existing IPC operations"
+  },
+  {
+    "id": "P2-39",
+    "requirement": "POS-08",
+    "subphase": "2L",
+    "acceptance": "Verify desktop readiness and reconcile ambiguous writes through service restart.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/electron/main.ts",
+      "POS-System-/pos-app/electron/preload.ts",
+      "POS-System-/pos-app/electron/ipc/handlers.ts",
+      "POS-System-/pos-app/electron/security/session.ts",
+      "POS-System-/pos-app/packages/api-client/client.ts",
+      "POS-System-/pos-app/packages/api-client/journal.ts",
+      "POS-System-/pos-app/tests/desktop-api.cjs"
+    ],
+    "tests": [
+      "C08",
+      "C09",
+      "C10",
+      "C11",
+      "C12"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Desktop workflows, response loss, reconnect and package startup"
+    ],
+    "dependencies": [
+      "P2-38"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Verify backend lifecycle"
+  },
+  {
+    "id": "P2-40",
+    "requirement": "POS-08",
+    "subphase": "2M",
+    "acceptance": "Check report calculations, escaped artifacts and downloadable PDF contents.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/packages/pos-core/reportService.ts",
+      "POS-System-/pos-app/packages/pos-core/backupService.ts",
+      "POS-System-/pos-app/services/core-api/pdf.ts",
+      "POS-System-/pos-app/electron/documents.ts",
+      "POS-System-/pos-app/src/pages/Receipt.tsx",
+      "POS-System-/pos-app/src/pages/printReceipt.ts"
+    ],
+    "tests": [
+      "C03",
+      "C08",
+      "C09",
+      "C10"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Authorized PDF and workbook, print preview, restricted backup, staging and 20 fingerprints"
+    ],
+    "dependencies": [
+      "P2-39"
+    ],
+    "blockers": [],
+    "relatedRequirements": [],
+    "title": "Extract reporting services"
+  },
+  {
+    "id": "P2-41",
+    "requirement": "POS-08",
+    "subphase": "2M",
+    "acceptance": "Preserve authoritative invoice totals in the rendered receipt and isolate native print calls.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/packages/pos-core/reportService.ts",
+      "POS-System-/pos-app/packages/pos-core/backupService.ts",
+      "POS-System-/pos-app/services/core-api/pdf.ts",
+      "POS-System-/pos-app/electron/documents.ts",
+      "POS-System-/pos-app/src/pages/Receipt.tsx",
+      "POS-System-/pos-app/src/pages/printReceipt.ts"
+    ],
+    "tests": [
+      "C03",
+      "C08",
+      "C09",
+      "C10"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Authorized PDF and workbook, print preview, restricted backup, staging and 20 fingerprints"
+    ],
+    "dependencies": [
+      "P2-40"
+    ],
+    "blockers": [
+      "Physical printer and site paper settings unverified."
+    ],
+    "relatedRequirements": [],
+    "title": "Extract receipt handling"
+  },
+  {
+    "id": "P2-42",
+    "requirement": "POS-08",
+    "subphase": "2M",
+    "acceptance": "Verify registered archives with no remote restore or arbitrary file access.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/packages/pos-core/reportService.ts",
+      "POS-System-/pos-app/packages/pos-core/backupService.ts",
+      "POS-System-/pos-app/services/core-api/pdf.ts",
+      "POS-System-/pos-app/electron/documents.ts",
+      "POS-System-/pos-app/src/pages/Receipt.tsx",
+      "POS-System-/pos-app/src/pages/printReceipt.ts"
+    ],
+    "tests": [
+      "C03",
+      "C08",
+      "C09",
+      "C10"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Authorized PDF and workbook, print preview, restricted backup, staging and 20 fingerprints"
+    ],
+    "dependencies": [
+      "P2-41"
+    ],
+    "blockers": [
+      "Recovery cutover and offsite custody require owner review."
+    ],
+    "relatedRequirements": [],
+    "title": "Protect backup administration"
+  },
+  {
+    "id": "P2-43",
+    "requirement": "POS-08",
+    "subphase": "2N",
+    "acceptance": "Exercise origin, header, request size, role, replay, export and rate controls.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/services/core-api/grants.sql",
+      "POS-System-/pos-app/services/core-api/http.ts",
+      "POS-System-/pos-app/packages/pos-core/auditService.ts",
+      "docs/SECURITY_FINDINGS.md",
+      "POS-System-/pos-app/tests/contracts.cjs"
+    ],
+    "tests": [
+      "C03",
+      "C07",
+      "C08",
+      "C13",
+      "C14",
+      "C15"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "DB grants, access denial, size, rates, archive boundaries and audit graphs"
+    ],
+    "dependencies": [
+      "P2-42"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Network backend security"
+  },
+  {
+    "id": "P2-44",
+    "requirement": "POS-08",
+    "subphase": "2N",
+    "acceptance": "Deny runtime DDL, ledger changes and authority reassignment and test a read-only dump role.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/services/core-api/grants.sql",
+      "POS-System-/pos-app/services/core-api/http.ts",
+      "POS-System-/pos-app/packages/pos-core/auditService.ts",
+      "docs/SECURITY_FINDINGS.md",
+      "POS-System-/pos-app/tests/contracts.cjs"
+    ],
+    "tests": [
+      "C03",
+      "C07",
+      "C08",
+      "C13",
+      "C14",
+      "C15"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "DB grants, access denial, size, rates, archive boundaries and audit graphs"
+    ],
+    "dependencies": [
+      "P2-43"
+    ],
+    "blockers": [
+      "Runtime and archive roles verified on disposable clusters only."
+    ],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Database privilege separation"
+  },
+  {
+    "id": "P2-45",
+    "requirement": "POS-08",
+    "subphase": "2N",
+    "acceptance": "Record sign-in, denial, revocation and sensitive changes without request secrets.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/services/core-api/grants.sql",
+      "POS-System-/pos-app/services/core-api/http.ts",
+      "POS-System-/pos-app/packages/pos-core/auditService.ts",
+      "docs/SECURITY_FINDINGS.md",
+      "POS-System-/pos-app/tests/contracts.cjs"
+    ],
+    "tests": [
+      "C03",
+      "C07",
+      "C08",
+      "C13",
+      "C14",
+      "C15"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "DB grants, access denial, size, rates, archive boundaries and audit graphs"
+    ],
+    "dependencies": [
+      "P2-44"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Security observability"
+  },
+  {
+    "id": "P2-46",
+    "requirement": "POS-08",
+    "subphase": "2O",
+    "acceptance": "Open independent HTTP sessions and force PostgreSQL lock overlap.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/tests/network.cjs",
+      "POS-System-/pos-app/tests/contracts.cjs",
+      "POS-System-/pos-app/packages/api-client/journal.ts"
+    ],
+    "tests": [
+      "C08"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Real overlapping clients and disconnect tests. See also repeats"
+    ],
+    "dependencies": [
+      "P2-45"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Establish independent client testing"
+  },
+  {
+    "id": "P2-47",
+    "requirement": "POS-08",
+    "subphase": "2O",
+    "acceptance": "Reconcile the final unit, balances, inventory, voids, movements, payments and facts.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/tests/network.cjs",
+      "POS-System-/pos-app/tests/contracts.cjs",
+      "POS-System-/pos-app/packages/api-client/journal.ts"
+    ],
+    "tests": [
+      "C08"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Real overlapping clients and disconnect tests. See also repeats"
+    ],
+    "dependencies": [
+      "P2-46"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Verify cross-client consistency"
+  },
+  {
+    "id": "P2-48",
+    "requirement": "POS-08",
+    "subphase": "2O",
+    "acceptance": "Recover interrupted HTTP commands, unavailable pool, reconnect and expired session.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/tests/network.cjs",
+      "POS-System-/pos-app/tests/contracts.cjs",
+      "POS-System-/pos-app/packages/api-client/journal.ts"
+    ],
+    "tests": [
+      "C08"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Real overlapping clients and disconnect tests. See also repeats"
+    ],
+    "dependencies": [
+      "P2-47"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Verify network interruption behavior"
+  },
+  {
+    "id": "P2-49",
+    "requirement": "POS-08",
+    "subphase": "2P",
+    "acceptance": "Map future module integration to concrete scope, transaction, validation and event interfaces.",
+    "status": "Documented",
+    "files": [
+      "docs/BACKEND_ARCHITECTURE.md",
+      "docs/EMBRA_DESIGN_SYSTEM.md",
+      "POS-System-/pos-app/packages/database/context.ts",
+      "POS-System-/pos-app/packages/events/outbox.ts"
+    ],
+    "tests": [
+      "C07",
+      "C16"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Extension point review, scoped interfaces and import boundaries only"
+    ],
+    "dependencies": [
+      "P2-48"
+    ],
+    "blockers": [],
+    "relatedRequirements": [],
+    "title": "Prepare future hospitality integration boundaries"
+  },
+  {
+    "id": "P2-50",
+    "requirement": "POS-08",
+    "subphase": "2P",
+    "acceptance": "Document authenticated advisory evidence without camera, dataset or AI implementation.",
+    "status": "Documented",
+    "files": [
+      "docs/BACKEND_ARCHITECTURE.md",
+      "docs/EMBRA_DESIGN_SYSTEM.md",
+      "POS-System-/pos-app/packages/database/context.ts",
+      "POS-System-/pos-app/packages/events/outbox.ts"
+    ],
+    "tests": [
+      "C07",
+      "C16"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Extension point review, scoped interfaces and import boundaries only"
+    ],
+    "dependencies": [
+      "P2-49"
+    ],
+    "blockers": [],
+    "relatedRequirements": [],
+    "title": "Preserve AI integration principles"
+  },
+  {
+    "id": "P2-51",
+    "requirement": "POS-08",
+    "subphase": "2P",
+    "acceptance": "Preserve existing till design and framework-independent API contracts.",
+    "status": "Documented",
+    "files": [
+      "docs/BACKEND_ARCHITECTURE.md",
+      "docs/EMBRA_DESIGN_SYSTEM.md",
+      "POS-System-/pos-app/packages/database/context.ts",
+      "POS-System-/pos-app/packages/events/outbox.ts"
+    ],
+    "tests": [
+      "C07",
+      "C16"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Extension point review, scoped interfaces and import boundaries only"
+    ],
+    "dependencies": [
+      "P2-50"
+    ],
+    "blockers": [],
+    "relatedRequirements": [],
+    "title": "Preserve Embra design decisions"
+  },
+  {
+    "id": "P2-52",
+    "requirement": "POS-08",
+    "subphase": "2Q",
+    "acceptance": "Retain P1 upgrade, financial, recovery, desktop and package assertions.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/tests/isolated.cjs",
+      "POS-System-/pos-app/tests/services.cjs",
+      "POS-System-/pos-app/tests/upgrade.cjs",
+      "POS-System-/pos-app/tests/network.cjs",
+      "POS-System-/pos-app/tests/boundaries.cjs",
+      "POS-System-/pos-app/tests/ui-smoke.cjs",
+      "POS-System-/pos-app/tests/package-smoke.cjs"
+    ],
+    "tests": [
+      "C01",
+      "C02",
+      "C03",
+      "C04",
+      "C05",
+      "C06",
+      "C07",
+      "C08",
+      "C09",
+      "C10",
+      "C11",
+      "C12"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Full isolated regression and measured workload"
+    ],
+    "dependencies": [
+      "P2-51"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Re-run the complete Phase 1 test baseline"
+  },
+  {
+    "id": "P2-53",
+    "requirement": "POS-08",
+    "subphase": "2Q",
+    "acceptance": "Execute the new contract, API, concurrent, session, event and outage suites.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/tests/isolated.cjs",
+      "POS-System-/pos-app/tests/services.cjs",
+      "POS-System-/pos-app/tests/upgrade.cjs",
+      "POS-System-/pos-app/tests/network.cjs",
+      "POS-System-/pos-app/tests/boundaries.cjs",
+      "POS-System-/pos-app/tests/ui-smoke.cjs",
+      "POS-System-/pos-app/tests/package-smoke.cjs"
+    ],
+    "tests": [
+      "C01",
+      "C02",
+      "C03",
+      "C04",
+      "C05",
+      "C06",
+      "C07",
+      "C08",
+      "C09",
+      "C10",
+      "C11",
+      "C12"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Full isolated regression and measured workload"
+    ],
+    "dependencies": [
+      "P2-52"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Add Phase 2-specific tests"
+  },
+  {
+    "id": "P2-54",
+    "requirement": "POS-08",
+    "subphase": "2Q",
+    "acceptance": "Check import boundaries, private maintenance exclusions and actor rejection.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/tests/isolated.cjs",
+      "POS-System-/pos-app/tests/services.cjs",
+      "POS-System-/pos-app/tests/upgrade.cjs",
+      "POS-System-/pos-app/tests/network.cjs",
+      "POS-System-/pos-app/tests/boundaries.cjs",
+      "POS-System-/pos-app/tests/ui-smoke.cjs",
+      "POS-System-/pos-app/tests/package-smoke.cjs"
+    ],
+    "tests": [
+      "C02",
+      "C07",
+      "C08"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Full isolated regression and measured workload"
+    ],
+    "dependencies": [
+      "P2-53"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Verify architectural boundaries"
+  },
+  {
+    "id": "P2-55",
+    "requirement": "POS-08",
+    "subphase": "2Q",
+    "acceptance": "Record measured percentiles, throughput, errors, pool, CPU, memory and update delay.",
+    "status": "Verified",
+    "files": [
+      "POS-System-/pos-app/tests/isolated.cjs",
+      "POS-System-/pos-app/tests/services.cjs",
+      "POS-System-/pos-app/tests/upgrade.cjs",
+      "POS-System-/pos-app/tests/network.cjs",
+      "POS-System-/pos-app/tests/boundaries.cjs",
+      "POS-System-/pos-app/tests/ui-smoke.cjs",
+      "POS-System-/pos-app/tests/package-smoke.cjs"
+    ],
+    "tests": [
+      "C08"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#workload",
+      "PHASE2_EXECUTION.md section J"
+    ],
+    "dependencies": [
+      "P2-54"
+    ],
+    "blockers": [
+      "Short local workload. No site capacity estimate."
+    ],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Performance baseline"
+  },
+  {
+    "id": "P2-56",
+    "requirement": "POS-08",
+    "subphase": "2R",
+    "acceptance": "Demonstrate a standalone backend, shared services and authenticated client transports.",
+    "status": "Verified",
+    "files": [
+      "docs/PHASE2_EXECUTION.md",
+      "docs/SECURITY_FINDINGS.md",
+      "docs/PHASE2_CHECKS.json"
+    ],
+    "tests": [
+      "C01",
+      "C02",
+      "C03",
+      "C04",
+      "C05",
+      "C06",
+      "C07",
+      "C08",
+      "C09",
+      "C10",
+      "C11",
+      "C12",
+      "C13",
+      "C14",
+      "C15",
+      "C16"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "P2 gate results A through K"
+    ],
+    "dependencies": [
+      "P2-55"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Mandatory architecture gates"
+  },
+  {
+    "id": "P2-57",
+    "requirement": "POS-08",
+    "subphase": "2R",
+    "acceptance": "Find no ledger reconciliation failures in the selected overlapping and retry scenarios.",
+    "status": "Verified",
+    "files": [
+      "docs/PHASE2_EXECUTION.md",
+      "docs/SECURITY_FINDINGS.md",
+      "docs/PHASE2_CHECKS.json"
+    ],
+    "tests": [
+      "C01",
+      "C02",
+      "C03",
+      "C04",
+      "C05",
+      "C06",
+      "C07",
+      "C08",
+      "C09",
+      "C10",
+      "C11",
+      "C12",
+      "C13",
+      "C14",
+      "C15",
+      "C16"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "P2 gate results A through K"
+    ],
+    "dependencies": [
+      "P2-56"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Mandatory integrity gates"
+  },
+  {
+    "id": "P2-58",
+    "requirement": "POS-08",
+    "subphase": "2R",
+    "acceptance": "Deny unauthorized operations and identify any critical finding in the verified scope.",
+    "status": "Verified",
+    "files": [
+      "docs/PHASE2_EXECUTION.md",
+      "docs/SECURITY_FINDINGS.md",
+      "docs/PHASE2_CHECKS.json"
+    ],
+    "tests": [
+      "C01",
+      "C02",
+      "C03",
+      "C04",
+      "C05",
+      "C06",
+      "C07",
+      "C08",
+      "C09",
+      "C10",
+      "C11",
+      "C12",
+      "C13",
+      "C14",
+      "C15",
+      "C16"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "P2 gate results A through K"
+    ],
+    "dependencies": [
+      "P2-57"
+    ],
+    "blockers": [
+      "Moderate development findings tracked for release. No critical finding identified in these checks."
+    ],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Mandatory security gates"
+  },
+  {
+    "id": "P2-59",
+    "requirement": "POS-08",
+    "subphase": "2R",
+    "acceptance": "Pass all selected functional regression commands and report the development audit separately.",
+    "status": "Verified",
+    "files": [
+      "docs/PHASE2_EXECUTION.md",
+      "docs/SECURITY_FINDINGS.md",
+      "docs/PHASE2_CHECKS.json"
+    ],
+    "tests": [
+      "C01",
+      "C02",
+      "C03",
+      "C04",
+      "C05",
+      "C06",
+      "C07",
+      "C08",
+      "C09",
+      "C10",
+      "C11",
+      "C12",
+      "C13",
+      "C14",
+      "C15",
+      "C16"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "P2 gate results A through K"
+    ],
+    "dependencies": [
+      "P2-58"
+    ],
+    "blockers": [
+      "Full audit remains nonzero as at P1. All selected regression suites passed."
+    ],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Mandatory regression gates"
+  },
+  {
+    "id": "P2-60",
+    "requirement": "POS-08",
+    "subphase": "2S",
+    "acceptance": "Record files, evidence, dependencies and outstanding limits on all 62 tasks.",
+    "status": "Verified",
+    "files": [
+      "docs/PHASE2_EXECUTION.md",
+      "docs/PHASE2_TASKS.json",
+      "docs/PHASE2_CHECKS.json",
+      "docs/PROJECT_STATUS.md",
+      "docs/FEATURE_REGISTRY.md",
+      "docs/DECISION_LOG.md"
+    ],
+    "tests": [
+      "C16"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Report, evidence, task and working tree consistency review"
+    ],
+    "dependencies": [
+      "P2-59"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Maintain an execution registry"
+  },
+  {
+    "id": "P2-61",
+    "requirement": "POS-08",
+    "subphase": "2S",
+    "acceptance": "Link the current decisions, API, architecture, migration and risk records.",
+    "status": "Verified",
+    "files": [
+      "AGENTS.md",
+      "docs/PHASE2_EXECUTION.md",
+      "docs/PHASE2_TASKS.json",
+      "docs/PHASE2_CHECKS.json",
+      "docs/BACKEND_ARCHITECTURE.md",
+      "docs/API_CONTRACTS.md",
+      "docs/EVENT_ARCHITECTURE.md",
+      "docs/PERMISSION_MATRIX.md",
+      "docs/DATABASE_MIGRATION_STRATEGY.md",
+      "docs/TESTING_STRATEGY.md",
+      "docs/FEATURE_REGISTRY.md",
+      "docs/SECURITY_FINDINGS.md",
+      "docs/TECHNICAL_DEBT_REGISTER.md",
+      "docs/DECISION_LOG.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/DEVELOPMENT_ROADMAP.md"
+    ],
+    "tests": [
+      "C16"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Report, evidence, task and working tree consistency review"
+    ],
+    "dependencies": [
+      "P2-60"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Update architecture documentation"
+  },
+  {
+    "id": "P2-62",
+    "requirement": "POS-08",
+    "subphase": "2S",
+    "acceptance": "Deliver the A through K evidence report and classify readiness without starting P3.",
+    "status": "Verified",
+    "files": [
+      "docs/PHASE2_EXECUTION.md",
+      "docs/PHASE2_TASKS.json",
+      "docs/PHASE2_CHECKS.json",
+      "docs/PROJECT_STATUS.md",
+      "docs/FEATURE_REGISTRY.md",
+      "docs/DECISION_LOG.md"
+    ],
+    "tests": [
+      "C16"
+    ],
+    "evidence": [
+      "PHASE2_CHECKS.json#final",
+      "Report, evidence, task and working tree consistency review"
+    ],
+    "dependencies": [
+      "P2-61"
+    ],
+    "blockers": [],
+    "relatedRequirements": [
+      "ENG-02",
+      "ENG-03"
+    ],
+    "title": "Required final execution report"
+  }
+]

@@ -1,0 +1,957 @@
+{
+  "files": {
+    ".env.example": "f4a08bab96345779ed1c8e4c801894a55eed67afbeec45e07c294bff6b9aec6a",
+    "README.md": "2cc4db19dd8d57b521f8a3f2573108a1b6d5f527e409ae13e99c102c99c79a3d",
+    "pos-app/README.md": "2004b0860075f29f4cf4ab0325e8754605f5b1c474d17e498126c89e5a13495e",
+    "pos-app/electron/database/database.ts": "978efe3c7b7ee75fecc3ba8f02d37facb467bbacf9e76f054c5d77af2a5f4573",
+    "pos-app/electron/database/migrations.ts": "6136885819ad3b87156f85ed001a6717216805fb97aec7ced9c0ad395fbd7d8a",
+    "pos-app/electron/database/seeder.ts": "fc9fcf861773d4a9d2f1835f7875903721c4ca1fe85847d6ee2360ef0a0d09d9",
+    "pos-app/electron/ipc/handlers.ts": "3750e6618a33202087920f50b6300c55f6827bcc4ad5b09ce1ed2b184eb2f672",
+    "pos-app/electron/main.ts": "e45fd95bb768da1daf7c4891cccee0ed8e21b95ff05fd36992fb7848b397de97",
+    "pos-app/electron/preload.ts": "b6a8333b3a88c1a08a5a4d5244ceeeec75a297567b53758eca7c1773c345b821",
+    "pos-app/electron/security/session.ts": "a4232edbabb35f4b9363897821e6252330c51ffb23d692f502c1437e5de1d515",
+    "pos-app/electron/services/auditService.ts": "428af9f4cd53c0b95cc9c4edf074f7dc215f4416cc6dd3f7640bdb2733720358",
+    "pos-app/electron/services/authService.ts": "09338c51c207fd497cfd8e136a5ededd341402686ad9f4ab4ab3827b57d18929",
+    "pos-app/electron/services/backupService.ts": "e24c9eef80295a8ff4d9bfbe7a6b471508983a9540bb1edbf387f856c9e5ee3d",
+    "pos-app/electron/services/debtService.ts": "de53a8b8ac7010d8a13b109a1c2e06198da894b542b3f8249a27521fd027a74e",
+    "pos-app/electron/services/productService.ts": "cf714895fc72ea5ccba8cfb9c7f5a928e48435f21d5e7e658b9409a09e5e3c1f",
+    "pos-app/electron/services/reportService.ts": "e428e61d694b7dabd34cb8de0532de57ff5a9af6b2cec46fb6eb0d5b20c91b7a",
+    "pos-app/electron/services/saleService.ts": "b02fe69657218efe336116b1abceded980f6c6958da3ca6a1dc8996c7f0bb8e2",
+    "pos-app/electron/services/settingsService.ts": "fd01c41c3a2ed3a44c8d4930a67db41fcb60792351997ebbe564c85e1091037b",
+    "pos-app/electron/services/stockService.ts": "8c4051bf7aa5a2feb4a8f9f98a68243b96bc6231cd0dcde096679a1b0c977bc8",
+    "pos-app/electron/services/userService.ts": "687d7f6f1e41a5b1c523638380883c2184106d2fa8395b70fac11b08efb564ed",
+    "pos-app/electron/utils/logger.ts": "7265f28daabd6e2ad5f5163f5c1637fa8e6138dd45e78f525952d9cbc8985ad4",
+    "pos-app/package-lock.json": "80c7f31da58e7a5b7eb5afdf004b9efd88ac6e1f921746468c5058a27ed189ca",
+    "pos-app/package.json": "36388733df61be3e0064c435073df46c83b6523255c9b809eb3549271b80adf9",
+    "pos-app/scripts/fix-migration.cjs": "0a71ce13db19144ec3fd00f114faae0f9ed062ac76685ed7b5997a7d96243e91",
+    "pos-app/shared/types.ts": "da3dd4987aaa09f6f4f611e407b093e9edac80a4816409aeaa8060a231215924",
+    "pos-app/src/pages/POSPage.tsx": "c32b05d0f50cdeaf640384010d051702e8361bb88b957231251268b06f6e9871",
+    "pos-app/src/pages/management/BackupScreen.tsx": "e337a4bb3c6318e616ac7d3164fb9f4567303f5cf78de3b941553ba9f2d62083",
+    "pos-app/src/pages/management/DebtsScreen.tsx": "7edf2120ec92714502ee3a6dabf4fc0c68ffb8d9febdc733417f10c623ac25a0",
+    "pos-app/src/pages/management/ProductsScreen.tsx": "4071718c514c06c685d51fa65dff5ad7ee403407185a328189602284dc8f530b",
+    "pos-app/src/pages/management/ReportsScreen.tsx": "28aaa2689b25a54c5635126ccca5ffe1267e0621e685c9b721d630333ae73892",
+    "pos-app/src/pages/management/SettingsScreen.tsx": "7870b3fa2a0da9c10a1d6f17b66234d219cab75c9055ab509a7df80a572fb6fc",
+    "pos-app/src/pages/management/StockScreen.tsx": "a1f0c8c31ffb69a2456c51357c609d890366afdd3ee1e31faf651323da447d95",
+    "pos-app/src/pages/management/shared.tsx": "2285515da44d1a28d94451d2e30835fcaa6eaa540280610dffc06d7e94fbdc33",
+    "pos-app/src/types/electron.d.ts": "10a0ee8e8684190e440bb1d8767773956e47e73b8fc5cfc39ce6ac48bbe149b8",
+    "pos-app/tests/package-smoke.cjs": "82f884626fe4d312f478d69b685209853883e3487c106eb1d86e11420bbc085d",
+    "pos-app/tests/services.cjs": "eda8a505ed943ddaa1fcee80a1198d8cf7e6fa2ee0f1ef76df560737a5bf6825",
+    "pos-app/tests/ui-smoke.cjs": "1cc5280088d945b720d84a581ce9b769fb72889a48bf08c230a83f9fa5edd4e1",
+    "pos-app/electron/database/commands.ts": "e7f12c906972e7c326c486f11541ccfa269d38d62857b3144ad0fd8589ac17a4",
+    "pos-app/shared/money.ts": "352fae668cbba8ddbca84cab7b72278b6034badc39b902ae00b7231c943c1e4a",
+    "pos-app/tests/fixture.cjs": "59772fd09caec562d3db6f4ddc26a202ec3aedb52faf6f5aebea06f0699236d6",
+    "pos-app/tests/guard.cjs": "df5ca2588b460399d58eeef4f0f0a22e0eaa3d852a1cecfdbce619b704b22410",
+    "pos-app/tests/isolated.cjs": "555e1d402ce54066ede9bba357ad0d966ec9d90d2701abde57cac567d68005b8",
+    "pos-app/tests/legacy.sql": "a22b7ea7de287aec91f868d54b6ca154518cb415cdc3dfff6009b704c8e8972a",
+    "pos-app/tests/upgrade.cjs": "e2f14bc1ff380b872a15ab6d4b047d9aa92c86f31ceef54e60694d964bba2ee6"
+  },
+  "artifacts": {
+    "SecureStore_POS_Data_Export_2026-12-15T17-13-09-931Z.xls": "0a4fe3256f67d6ef01ba2e7b97ec8d45ae39718722b43362b6ca5c0ac73fd768",
+    "SecureStore_Sales_Report_2020-01-01_to_2030-12-31.pdf": "3559768bbae566e04a8ce1bf90717c60c2f17c97aed1df31c62133be6c95121e",
+    "SecureStore_POS_Data_Export_2026-12-15T17-17-41-700Z.xls": "ade123b4293bcd72fc08107774f933e77bc0ae6a141ad5e1f64ce0eae85467c3",
+    "receipt.pdf": "1c2b9b9c91cc676bb65f07bc37451dd930eae5fa4edead59212cf227f85aa397",
+    "SecureStore_POS_Data_Export_2026-12-15T17-17-12-074Z.xls": "d0ce1a48eccec7ec19df9371079442c5fe2b411db8ecd71ae5793dfc59df386f"
+  },
+  "branch": "phase2/core-api",
+  "original": "b6e1db5d7d2e5bc4b895c86ba6648f7e0e7514b9",
+  "checkpoint": "ed279c021ad80dbf8297535c16afb3a76aaa5a4e",
+  "phase1Baseline": [
+    {
+      "command": "npm run test:guard",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "Verified private socket, database owner and marker. Seven invalid targets refused."
+      ]
+    },
+    {
+      "command": "npm run typecheck",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": []
+    },
+    {
+      "command": "npm test",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "PASS fresh migration, bootstrap, settings, users, product CRUD and snapshots",
+        "PASS exact money, stored tax, invoice detail, replay and independent report totals",
+        "PASS independent-connection barriers: 20 checkouts, 20 replays, edits, stock, last item and void",
+        "PASS FIFO, duplicate, excess, concurrent repayment, void versus repayment",
+        "PASS line and invoice allocations, reversed carts, void replay, zero, penny, 3+5 due less 4.50, ledger totals",
+        "PASS transaction rollback on audit failure and disconnected backend, retry",
+        "PASS sender and frame on 46 channels, cashier filters, attribution, lock/unlock, session revocation",
+        "Safety copy + cross-cluster restore and reconciliation ms 175",
+        "PASS dump, invalid files, contention, safety copy, actual isolated restore and 16 table fingerprints",
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "PASS partial schema, duplicate rollback, 13-table preservation, repeat migration and seeding, historical debt, invoice gap, FK and checksum"
+      ]
+    },
+    {
+      "command": "npm run build",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "✓ built in 471ms",
+        "✓ built in 31ms",
+        "✓ built in 1.79s"
+      ]
+    },
+    {
+      "command": "npm run test:ui",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "✓ built in 448ms",
+        "✓ built in 33ms",
+        "✓ built in 1.65s",
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "Receipt PDF generated.",
+        "Checkout controls verified.",
+        "Users, repayment, PDF report and workbook verified.",
+        "PASS two-unit UI sale, discount, tax, change, stock and receipt attribution",
+        "PASS: Linux window, setup/login, all navigation screens, product selection, checkout, real IPC/PostgreSQL, password change, users, repayment, receipt/report PDF, workbook and backup."
+      ]
+    },
+    {
+      "command": "npm run test:package",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "✓ built in 470ms",
+        "✓ built in 24ms",
+        "✓ built in 1.68s",
+        "  • electron-builder  version=26.18.0 os=7.0.0-48-generic",
+        "  • packaging       platform=linux arch=x64 electron=45.7.0 appOutDir=release/linux-unpacked",
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "PASS window-ready with isolated schema and roles (startup only) release/linux-unpacked/securestore-pos",
+        "PASS window-ready with isolated schema and roles (startup only) ../run-linux.sh",
+        "PASS window-ready with isolated schema and roles (startup only) ../Start SecureStore POS"
+      ]
+    },
+    {
+      "command": "npm audit --omit=dev --fetch-retries=1 --cache /tmp/securestore-npm-cache",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "found 0 vulnerabilities"
+      ]
+    },
+    {
+      "command": "npm audit --fetch-retries=1 --cache /tmp/securestore-npm-cache",
+      "exit": 1,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "11 moderate severity vulnerabilities"
+      ]
+    }
+  ],
+  "phase1Branch": "phase1/stabilization",
+  "date": "2026-12-16",
+  "cwd": "POS-System-/pos-app",
+  "environment": {
+    "os": "Ubuntu 26.04.1 Linux x64",
+    "node": "24.21.0",
+    "npm": "11.19.0",
+    "postgresql": "18.7",
+    "electron": "45.7.0",
+    "data": "Generated fixtures in private SCRAM Unix socket clusters only"
+  },
+  "counting": "Exit codes are per executed command. PASS lines count named checkpoints, not individual assertions. Scripts expose no individual assertion or skip totals, hence null. No skipped suite in final selection.",
+  "intermediate": {
+    "moved": [
+      {
+        "command": "npm test",
+        "exit": 0
+      },
+      {
+        "command": "npm run test:ui",
+        "exit": 0
+      }
+    ],
+    "migration2": [
+      {
+        "command": "npm test",
+        "exit": 0
+      }
+    ],
+    "firstapi": [
+      {
+        "command": "npm run test:api",
+        "exit": 0
+      }
+    ],
+    "net1": [
+      {
+        "command": "npm run test:api",
+        "exit": 0
+      }
+    ],
+    "net2": [
+      {
+        "command": "npm run test:api",
+        "exit": 0
+      }
+    ],
+    "net3": [
+      {
+        "command": "npm run test:api",
+        "exit": 1
+      }
+    ],
+    "net4": [
+      {
+        "command": "npm run test:api",
+        "exit": 0
+      },
+      {
+        "command": "npm run typecheck",
+        "exit": 0
+      }
+    ],
+    "net5": [
+      {
+        "command": "npm run test:api",
+        "exit": 1
+      },
+      {
+        "command": "npm run test:desktop-api",
+        "exit": 1
+      },
+      {
+        "command": "npm test",
+        "exit": 0
+      }
+    ],
+    "net6": [
+      {
+        "command": "npm run test:api",
+        "exit": 1
+      },
+      {
+        "command": "npm run test:desktop-api",
+        "exit": 0
+      },
+      {
+        "command": "npm audit --prefix services/core-api --cache /tmp/securestore-npm-cache --fetch-retries=1",
+        "exit": 0
+      }
+    ],
+    "net7": [
+      {
+        "command": "npm run test:api",
+        "exit": 0
+      }
+    ]
+  },
+  "investigation": {
+    "net3": "Test audit row lacked the required description. Fixed the fixture and verified rollback after forcing deferred triggers.",
+    "net5": "Report snapshots failed because session writes ran before SET TRANSACTION. Restricted transaction preamble to commands and identity writes. HTTP JSON and Electron exports passed on rerun.",
+    "net6": "One non-200 HTTP PDF assertion. First assertion did not capture status or cause. Improved the diagnostic, verified rendering separately, passed net7, final and both repetitions. Exact cause unconfirmed.",
+    "audit": "11 moderate desktop tooling entries persist. See SECURITY_FINDINGS.md.",
+    "network": "Sandbox DNS EAI_AGAIN for npm metadata. Repeated with approved network access. Isolated PostgreSQL tests used approved local execution."
+  },
+  "final": [
+    {
+      "command": "npm run test:guard",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "Verified private socket, database owner and marker. Seven invalid targets refused."
+      ],
+      "id": "C01",
+      "passMarkers": 0
+    },
+    {
+      "command": "npm run typecheck",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [],
+      "id": "C02",
+      "passMarkers": 0
+    },
+    {
+      "command": "npm test",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "PASS fresh migration, bootstrap, settings, users, product CRUD and snapshots",
+        "PASS exact money, stored tax, invoice detail, replay and independent report totals",
+        "PASS independent-connection barriers: 20 checkouts, 20 replays, edits, stock, last item and void",
+        "PASS FIFO, duplicate, excess, concurrent repayment, void versus repayment",
+        "PASS line and invoice allocations, reversed carts, void replay, zero, penny, 3+5 due less 4.50, ledger totals",
+        "PASS transaction rollback on audit failure and disconnected backend, retry",
+        "PASS sender and frame on 46 channels, cashier filters, attribution, lock/unlock, session revocation",
+        "Safety copy + cross-cluster restore and reconciliation ms 191",
+        "PASS dump, invalid files, contention, safety copy, actual isolated restore and 20 table fingerprints",
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "PASS partial schema, duplicate rollback, 13-table preservation, repeat migration and seeding, historical debt, invoice gap, FK and checksum"
+      ],
+      "id": "C03",
+      "passMarkers": 9
+    },
+    {
+      "command": "npm run build",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "✓ built in 564ms",
+        "✓ built in 22ms",
+        "✓ built in 1.64s"
+      ],
+      "id": "C04",
+      "passMarkers": 0
+    },
+    {
+      "command": "npm run api:build",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [],
+      "id": "C05",
+      "passMarkers": 0
+    },
+    {
+      "command": "npm run api:spec",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [],
+      "id": "C06",
+      "passMarkers": 0
+    },
+    {
+      "command": "npm run test:boundaries",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "PASS Electron, renderer, client and core dependency boundaries, configuration, 46 IPC mappings and 51 REST operations"
+      ],
+      "id": "C07",
+      "passMarkers": 1
+    },
+    {
+      "command": "npm run test:api",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "PASS non-owner runtime, migration and ledger privilege separation",
+        "PASS real NestJS bootstrap race and opaque session",
+        "PASS HTTP bootstrap, roles, sessions, input limits, two live cashiers, last unit, own invoice and scoped notifications",
+        "PASS overlapping network stock, retries, key conflicts, void and debt repayment",
+        "PASS inactive, changed permissions, lockout, rate limiting, unlock, fixation, password revocation, expiry and WebSocket disconnect",
+        "PASS unavailable server, connection loss during execution and after commit, same-key recovery, restart and WebSocket reconciliation",
+        "PASS atomic rollback, leased event recovery, failed handler retry, worker race, inbox deduplication, schema validation, database pool interruption",
+        "PASS HTTP contracts, stale version, report projections, archive and export boundaries, 45 anonymous and 31 cashier denials",
+        "PASS sealed absent command, journal retained through login, recovered invoice and changed bill refusal",
+        "METRICS {\"hardware\":\"Intel(R) Core(TM) i5-8400H CPU @ 2.50GHz\",\"logical\":8,\"memoryBytes\":15972769792,\"clients\":4,\"products\":1,\"readMs\":{\"n\":100,\"p50\":5.22,\"p95\":9.49,\"p99\":16.51},\"errors\":0,\"requestsPerSec\":679.51,\"elapsedMs\":147.16,\"cpuMs\":190.17,\"rssBytes\":213835776,\"pool\":4,\"suiteTransactionMs\":{\"n\":107,\"p50\":3.14,\"p95\":309.34,\"p99\":566.85},\"eventMs\":{\"n\":40,\"p50\":65.74,\"p95\":346.31,\"p99\":581.93},\"wsDelay\":66}",
+        "PASS settings notification, bounded login attempts, quarantine after eight failed deliveries and final reconciliation"
+      ],
+      "id": "C08",
+      "passMarkers": 10
+    },
+    {
+      "command": "npm run test:ui",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "✓ built in 468ms",
+        "✓ built in 15ms",
+        "✓ built in 1.63s",
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "Receipt PDF generated.",
+        "Checkout controls verified.",
+        "Users, repayment, PDF report and workbook verified.",
+        "PASS two-unit UI sale, discount, tax, change, stock and receipt attribution",
+        "PASS: Linux window, setup/login, all navigation screens, product selection, checkout, real IPC/PostgreSQL, password change, users, repayment, receipt/report PDF, workbook and backup."
+      ],
+      "id": "C09",
+      "passMarkers": 2
+    },
+    {
+      "command": "npm run test:desktop-api",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "✓ built in 481ms",
+        "✓ built in 17ms",
+        "✓ built in 1.65s",
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "Receipt PDF generated.",
+        "Checkout controls verified.",
+        "Users, repayment, PDF report and workbook verified.",
+        "PASS two-unit UI sale, discount, tax, change, stock and receipt attribution",
+        "PASS: Linux window, setup/login, all navigation screens, product selection, checkout, real IPC/PostgreSQL, password change, users, repayment, receipt/report PDF, workbook and backup.",
+        "PASS independent NestJS process, API-backed Electron and no desktop database settings"
+      ],
+      "id": "C10",
+      "passMarkers": 3
+    },
+    {
+      "command": "npm run test:package",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "✓ built in 498ms",
+        "✓ built in 18ms",
+        "✓ built in 1.56s",
+        "  • electron-builder  version=26.18.0 os=7.0.0-48-generic",
+        "  • packaging       platform=linux arch=x64 electron=45.7.0 appOutDir=release/linux-unpacked",
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "PASS window-ready with isolated schema and roles (startup only) release/linux-unpacked/securestore-pos legacy",
+        "PASS window-ready with isolated schema and roles (startup only) ../run-linux.sh legacy",
+        "PASS window-ready with isolated schema and roles (startup only) ../Start SecureStore POS legacy"
+      ],
+      "id": "C11",
+      "passMarkers": 3
+    },
+    {
+      "command": "npm run test:package-api",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "PASS window-ready with isolated schema and roles (startup only) release/linux-unpacked/securestore-pos api"
+      ],
+      "id": "C12",
+      "passMarkers": 1
+    },
+    {
+      "command": "npm audit --omit=dev --fetch-retries=1 --cache /tmp/securestore-npm-cache",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "found 0 vulnerabilities"
+      ],
+      "id": "C13",
+      "passMarkers": 0
+    },
+    {
+      "command": "npm audit --fetch-retries=1 --cache /tmp/securestore-npm-cache",
+      "exit": 1,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "11 moderate severity vulnerabilities"
+      ],
+      "id": "C14",
+      "passMarkers": 0
+    },
+    {
+      "command": "npm audit --prefix services/core-api --cache /tmp/securestore-npm-cache --fetch-retries=1",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "found 0 vulnerabilities"
+      ],
+      "id": "C15",
+      "passMarkers": 0
+    },
+    {
+      "command": "git diff --check",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [],
+      "id": "C16",
+      "passMarkers": 0
+    }
+  ],
+  "repeats": [
+    {
+      "command": "npm run test:api",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "PASS non-owner runtime, migration and ledger privilege separation",
+        "PASS real NestJS bootstrap race and opaque session",
+        "PASS HTTP bootstrap, roles, sessions, input limits, two live cashiers, last unit, own invoice and scoped notifications",
+        "PASS overlapping network stock, retries, key conflicts, void and debt repayment",
+        "PASS inactive, changed permissions, lockout, rate limiting, unlock, fixation, password revocation, expiry and WebSocket disconnect",
+        "PASS unavailable server, connection loss during execution and after commit, same-key recovery, restart and WebSocket reconciliation",
+        "PASS atomic rollback, leased event recovery, failed handler retry, worker race, inbox deduplication, schema validation, database pool interruption",
+        "PASS HTTP contracts, stale version, report projections, archive and export boundaries, 45 anonymous and 31 cashier denials",
+        "PASS sealed absent command, journal retained through login, recovered invoice and changed bill refusal",
+        "METRICS {\"hardware\":\"Intel(R) Core(TM) i5-8400H CPU @ 2.50GHz\",\"logical\":8,\"memoryBytes\":15972769792,\"clients\":4,\"products\":1,\"readMs\":{\"n\":100,\"p50\":5.34,\"p95\":9.33,\"p99\":17.23},\"errors\":0,\"requestsPerSec\":685.8,\"elapsedMs\":145.82,\"cpuMs\":192.45,\"rssBytes\":212713472,\"pool\":4,\"suiteTransactionMs\":{\"n\":107,\"p50\":3.43,\"p95\":282.37,\"p99\":558.25},\"eventMs\":{\"n\":40,\"p50\":65.32,\"p95\":293.62,\"p99\":568.03},\"wsDelay\":94}",
+        "PASS settings notification, bounded login attempts, quarantine after eight failed deliveries and final reconciliation"
+      ]
+    },
+    {
+      "command": "npm run test:api",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "PASS non-owner runtime, migration and ledger privilege separation",
+        "PASS real NestJS bootstrap race and opaque session",
+        "PASS HTTP bootstrap, roles, sessions, input limits, two live cashiers, last unit, own invoice and scoped notifications",
+        "PASS overlapping network stock, retries, key conflicts, void and debt repayment",
+        "PASS inactive, changed permissions, lockout, rate limiting, unlock, fixation, password revocation, expiry and WebSocket disconnect",
+        "PASS unavailable server, connection loss during execution and after commit, same-key recovery, restart and WebSocket reconciliation",
+        "PASS atomic rollback, leased event recovery, failed handler retry, worker race, inbox deduplication, schema validation, database pool interruption",
+        "PASS HTTP contracts, stale version, report projections, archive and export boundaries, 45 anonymous and 31 cashier denials",
+        "PASS sealed absent command, journal retained through login, recovered invoice and changed bill refusal",
+        "METRICS {\"hardware\":\"Intel(R) Core(TM) i5-8400H CPU @ 2.50GHz\",\"logical\":8,\"memoryBytes\":15972769792,\"clients\":4,\"products\":1,\"readMs\":{\"n\":100,\"p50\":4.45,\"p95\":5.57,\"p99\":14.76},\"errors\":0,\"requestsPerSec\":813.45,\"elapsedMs\":122.93,\"cpuMs\":164.13,\"rssBytes\":211820544,\"pool\":4,\"suiteTransactionMs\":{\"n\":107,\"p50\":3.67,\"p95\":302.45,\"p99\":557.45},\"eventMs\":{\"n\":40,\"p50\":78.87,\"p95\":300.87,\"p99\":567.33},\"wsDelay\":99}",
+        "PASS settings notification, bounded login attempts, quarantine after eight failed deliveries and final reconciliation"
+      ]
+    }
+  ],
+  "counts": {
+    "commands": 16,
+    "passed": 15,
+    "failed": 1,
+    "skipped": 0,
+    "passMarkers": 29
+  },
+  "workload": {
+    "hardware": "Intel(R) Core(TM) i5-8400H CPU @ 2.50GHz",
+    "logical": 8,
+    "memoryBytes": 15972769792,
+    "clients": 4,
+    "products": 1,
+    "readMs": {
+      "n": 100,
+      "p50": 5.22,
+      "p95": 9.49,
+      "p99": 16.51
+    },
+    "errors": 0,
+    "requestsPerSec": 679.51,
+    "elapsedMs": 147.16,
+    "cpuMs": 190.17,
+    "rssBytes": 213835776,
+    "pool": 4,
+    "suiteTransactionMs": {
+      "n": 107,
+      "p50": 3.14,
+      "p95": 309.34,
+      "p99": 566.85
+    },
+    "eventMs": {
+      "n": 40,
+      "p50": 65.74,
+      "p95": 346.31,
+      "p99": 581.93
+    },
+    "wsDelay": 66
+  },
+  "dependencies": [
+    {
+      "command": "npm install --save-exact zod@4.6.7 ws@8.23.2 --ignore-scripts --no-audit --no-fund --fetch-retries=1 --cache /tmp/securestore-npm-cache",
+      "exit": 0
+    },
+    {
+      "command": "npm install -D --save-exact @types/ws@8 --ignore-scripts --no-audit --no-fund --fetch-retries=1 --cache /tmp/securestore-npm-cache",
+      "exit": 0
+    },
+    {
+      "command": "npm install --prefix services/core-api --ignore-scripts --no-audit --no-fund --fetch-retries=1 --cache /tmp/securestore-npm-cache",
+      "exit": 0
+    },
+    {
+      "command": "npm install --prefix services/core-api --save-exact pdfkit@0.21.0 --ignore-scripts --no-audit --no-fund --fetch-retries=1 --cache /tmp/securestore-npm-cache",
+      "exit": 0
+    },
+    {
+      "command": "npm install --prefix services/core-api -D --save-exact @types/pdfkit --ignore-scripts --no-audit --no-fund --fetch-retries=1 --cache /tmp/securestore-npm-cache",
+      "exit": 0
+    },
+    {
+      "command": "npm ls glob minimatch --all",
+      "exit": 0
+    }
+  ],
+  "workingTree": {
+    ".env.example": {
+      "status": "M",
+      "sha256": "be0e2f19f15fb94dfe8fe276f49576ba7ee4486de4180a6c4f039f40147b4f5b"
+    },
+    "README.md": {
+      "status": "M",
+      "sha256": "fab6f30591b4656af78745bcb8a46b934eda7853161e43527e56385a4deab189"
+    },
+    "pos-app/README.md": {
+      "status": "M",
+      "sha256": "c844fcf9053b640dbf4d6d494fd4d5f22a5aef6fe5b6a90246a9359f3b5bfb4d"
+    },
+    "pos-app/electron/database/commands.ts": {
+      "status": "D",
+      "sha256": null
+    },
+    "pos-app/electron/database/database.ts": {
+      "status": "D",
+      "sha256": null
+    },
+    "pos-app/electron/database/migrations.ts": {
+      "status": "D",
+      "sha256": null
+    },
+    "pos-app/electron/database/seeder.ts": {
+      "status": "D",
+      "sha256": null
+    },
+    "pos-app/electron/ipc/handlers.ts": {
+      "status": "M",
+      "sha256": "701600d3199a4f661b866ccd88008bed06760cb46e6dda08900d2598dfabb966"
+    },
+    "pos-app/electron/main.ts": {
+      "status": "M",
+      "sha256": "48934360e836d8f9a7f10ce244558d300cdc0b3e190f7e35a524574b6bddf650"
+    },
+    "pos-app/electron/preload.ts": {
+      "status": "M",
+      "sha256": "90b836fe94f2d2fee14dd1f34271b7c6d458d7f95cd7b58234511964d724f6fa"
+    },
+    "pos-app/electron/security/password.ts": {
+      "status": "D",
+      "sha256": null
+    },
+    "pos-app/electron/security/session.ts": {
+      "status": "M",
+      "sha256": "cd5df4dc17263a2696f5d9c6e2db6ce8d549bb14c965c9246298c76d05fd2a73"
+    },
+    "pos-app/electron/services/auditService.ts": {
+      "status": "D",
+      "sha256": null
+    },
+    "pos-app/electron/services/authService.ts": {
+      "status": "D",
+      "sha256": null
+    },
+    "pos-app/electron/services/backupService.ts": {
+      "status": "D",
+      "sha256": null
+    },
+    "pos-app/electron/services/debtService.ts": {
+      "status": "D",
+      "sha256": null
+    },
+    "pos-app/electron/services/productService.ts": {
+      "status": "D",
+      "sha256": null
+    },
+    "pos-app/electron/services/reportService.ts": {
+      "status": "D",
+      "sha256": null
+    },
+    "pos-app/electron/services/saleService.ts": {
+      "status": "D",
+      "sha256": null
+    },
+    "pos-app/electron/services/settingsService.ts": {
+      "status": "D",
+      "sha256": null
+    },
+    "pos-app/electron/services/stockService.ts": {
+      "status": "D",
+      "sha256": null
+    },
+    "pos-app/electron/services/userService.ts": {
+      "status": "D",
+      "sha256": null
+    },
+    "pos-app/electron/utils/safeErrors.ts": {
+      "status": "D",
+      "sha256": null
+    },
+    "pos-app/package-lock.json": {
+      "status": "M",
+      "sha256": "3efe7d1acc9197148aa671807a3d2c11de441f266aaf02c6507026d60f0a36ad"
+    },
+    "pos-app/package.json": {
+      "status": "M",
+      "sha256": "664d47a1d512d297e2757fddf8053c1cf548d7d4b8e964033150abc2cf0f28a1"
+    },
+    "pos-app/src/pages/POSPage.tsx": {
+      "status": "M",
+      "sha256": "b1b517c87895e49081906c01a1fe8e190bddc2dffa5899d4d0c932c6b27c036b"
+    },
+    "pos-app/tests/fixture.cjs": {
+      "status": "M",
+      "sha256": "6e33bd03e1ba133f72e8769012cb41fe0b823b4772b52d633cb88ac4411547a9"
+    },
+    "pos-app/tests/isolated.cjs": {
+      "status": "M",
+      "sha256": "126e6bda1f7616783ce7fddd5c9c90507be2c40569c71b4bc533d7b13a4ad64c"
+    },
+    "pos-app/tests/package-smoke.cjs": {
+      "status": "M",
+      "sha256": "1d9b87c8cf00d55188447055b1ac65e7bc677071bb59461faaa3b6952cc8d4a5"
+    },
+    "pos-app/tests/services.cjs": {
+      "status": "M",
+      "sha256": "62ee903494df198d22904f1a86a05121e45e523008ca177846222ec5280ae1ab"
+    },
+    "pos-app/tests/ui-smoke.cjs": {
+      "status": "M",
+      "sha256": "f85665add3dbec17b58c10c666fc9607979c88c39e3006f102fc14c91bd41296"
+    },
+    "pos-app/tests/upgrade.cjs": {
+      "status": "M",
+      "sha256": "4d5331e02c99fdb1b2b91c95bacd7792bae6e249d1526888fa999c1bd64d375e"
+    },
+    "pos-app/tsconfig.node.json": {
+      "status": "M",
+      "sha256": "8b483fd99e52b08a2d1d5e08a58c5e02432403e351edb01e80117229d7fecce3"
+    },
+    "pos-app/electron/documents.ts": {
+      "status": "??",
+      "sha256": "b855cda52f4cb6fac5d5389cac8beddbde6a35aa99dcc87dbd0e09b872b555fe"
+    },
+    "pos-app/packages/api-client/client.ts": {
+      "status": "??",
+      "sha256": "789d7eab8fba67d462e8dc4a5a7a6488c3019b7e71830910427e30279b258b36"
+    },
+    "pos-app/packages/api-client/journal.ts": {
+      "status": "??",
+      "sha256": "7f29bf26d24a05dceeec36bf1bef8c5acfedd858f58898897921b6cb6743cf73"
+    },
+    "pos-app/packages/authentication/sessions.ts": {
+      "status": "??",
+      "sha256": "f79b17c9507eb5c8357c7dc82d88af2f4e41ad0f3d45760df4b23fcc4c7e81e9"
+    },
+    "pos-app/packages/contracts/problems.ts": {
+      "status": "??",
+      "sha256": "18e4b8f3057c4fbd754b4649361dd2f11ae96bc6529a22c6142949d79b24b5a5"
+    },
+    "pos-app/packages/contracts/routes.ts": {
+      "status": "??",
+      "sha256": "b1e835795e0a1a1c2b4a28bb99c5f87f0b1faaf8e71bf2fbc961b724f83b8bf1"
+    },
+    "pos-app/packages/database/commands.ts": {
+      "status": "??",
+      "sha256": "e7f12c906972e7c326c486f11541ccfa269d38d62857b3144ad0fd8589ac17a4"
+    },
+    "pos-app/packages/database/context.ts": {
+      "status": "??",
+      "sha256": "8a6e5be21c646cd15812e641c178873f871145a056646c0e3c960efed83fb5f3"
+    },
+    "pos-app/packages/database/database.ts": {
+      "status": "??",
+      "sha256": "d0c4a9a8eec9e8b25289e9dd26e8c8c110a5953951ae0654fddb16a174f77b3b"
+    },
+    "pos-app/packages/database/migrations.ts": {
+      "status": "??",
+      "sha256": "ad82cd98fead6ec5b7549cdb6d37070f427e52b232637ac0a35a923b232c9b7a"
+    },
+    "pos-app/packages/database/seeder.ts": {
+      "status": "??",
+      "sha256": "fc9fcf861773d4a9d2f1835f7875903721c4ca1fe85847d6ee2360ef0a0d09d9"
+    },
+    "pos-app/packages/database/v3.ts": {
+      "status": "??",
+      "sha256": "4ae692364d08b1cf8ea464db89e77b4af036042d089e3356c6451252768029d7"
+    },
+    "pos-app/packages/events/outbox.ts": {
+      "status": "??",
+      "sha256": "925ad4a96c78b32f397f9a866d84a7c72c7a13f9339220652eeb7f404da4d59a"
+    },
+    "pos-app/packages/infrastructure/runtime.ts": {
+      "status": "??",
+      "sha256": "5189b60f238774551884238099295f498fc5a7e74b84dab5fd8e35afc0f7a1fc"
+    },
+    "pos-app/packages/permissions/policy.ts": {
+      "status": "??",
+      "sha256": "f91b2980ce76ddc462d9dc40a5d05cdbfd00b8f9fd9bf78363cdf13b0c2e4d71"
+    },
+    "pos-app/packages/pos-core/application.ts": {
+      "status": "??",
+      "sha256": "48b3e43e0756d2c4e1e8913207e995c929f3b085ec1b61a58ed4f1960915520d"
+    },
+    "pos-app/packages/pos-core/auditService.ts": {
+      "status": "??",
+      "sha256": "428af9f4cd53c0b95cc9c4edf074f7dc215f4416cc6dd3f7640bdb2733720358"
+    },
+    "pos-app/packages/pos-core/authService.ts": {
+      "status": "??",
+      "sha256": "7f48a9fc54fc697d67cde4878f77464fb26dfda3bcf322610b269f17c521d8cf"
+    },
+    "pos-app/packages/pos-core/backupService.ts": {
+      "status": "??",
+      "sha256": "c1427d71165457503beaf46e1440b04fbde69a713cf6cfeb858b9f53f3565460"
+    },
+    "pos-app/packages/pos-core/debtService.ts": {
+      "status": "??",
+      "sha256": "de53a8b8ac7010d8a13b109a1c2e06198da894b542b3f8249a27521fd027a74e"
+    },
+    "pos-app/packages/pos-core/productService.ts": {
+      "status": "??",
+      "sha256": "cf714895fc72ea5ccba8cfb9c7f5a928e48435f21d5e7e658b9409a09e5e3c1f"
+    },
+    "pos-app/packages/pos-core/reportService.ts": {
+      "status": "??",
+      "sha256": "926f69dd4f791fc916f0c9e4318aeb822186ef9a6411ffc263caa40a80533917"
+    },
+    "pos-app/packages/pos-core/saleService.ts": {
+      "status": "??",
+      "sha256": "b02fe69657218efe336116b1abceded980f6c6958da3ca6a1dc8996c7f0bb8e2"
+    },
+    "pos-app/packages/pos-core/settingsService.ts": {
+      "status": "??",
+      "sha256": "fd01c41c3a2ed3a44c8d4930a67db41fcb60792351997ebbe564c85e1091037b"
+    },
+    "pos-app/packages/pos-core/stockService.ts": {
+      "status": "??",
+      "sha256": "8c4051bf7aa5a2feb4a8f9f98a68243b96bc6231cd0dcde096679a1b0c977bc8"
+    },
+    "pos-app/packages/pos-core/userService.ts": {
+      "status": "??",
+      "sha256": "5fe6a4caa2c66f5598ee3767fdc2174b8fd56c35f1e1fd91c8dbacee3cc7acdf"
+    },
+    "pos-app/packages/security/password.ts": {
+      "status": "??",
+      "sha256": "b4c8e678ce8edc45094b339368bc0464a34ddc1460c2abc40b63446869c99cc4"
+    },
+    "pos-app/packages/utils/logger.ts": {
+      "status": "??",
+      "sha256": "dd9cd863b75bc04e9dde77734ce7d32f364ac1bac8e99ca5cf0f3116f0fa8352"
+    },
+    "pos-app/packages/utils/safeErrors.ts": {
+      "status": "??",
+      "sha256": "675648fdd3c9ea20ee151615bcfa08e47458ae8b55e8e044b629b6e17cd31db8"
+    },
+    "pos-app/services/core-api/events.ts": {
+      "status": "??",
+      "sha256": "7809282fe103f2182e4b3b732070ddc06533d748af51cf78ecc92815b01336d2"
+    },
+    "pos-app/services/core-api/grants.sql": {
+      "status": "??",
+      "sha256": "bd34219c2fefa36254373bb0233dc237655a14fca18a6361d5f02981185d00f0"
+    },
+    "pos-app/services/core-api/http.ts": {
+      "status": "??",
+      "sha256": "1836b5466d519214972ce26def6fd63e50d2631bf4cb5ff0f1ab459eda2f8231"
+    },
+    "pos-app/services/core-api/ipc-registry.json": {
+      "status": "??",
+      "sha256": "3d36447a55e2abc717c2a8420b4d72c6e7933c29f7f8f1138bb26f0906236674"
+    },
+    "pos-app/services/core-api/main.ts": {
+      "status": "??",
+      "sha256": "7a82c197d46fb514aaff81f931338b428b9c05148e3eab5cfef26ff293456a20"
+    },
+    "pos-app/services/core-api/openapi.json": {
+      "status": "??",
+      "sha256": "a04d3cc887b1a7b5e3a22ba5e12ab07818df5b837227fd674772f2bd03af4e27"
+    },
+    "pos-app/services/core-api/package-lock.json": {
+      "status": "??",
+      "sha256": "849b112f7cbbd9fa77fcc31f4098fc5f99be237f3d63485d36cd7b5cf623ec66"
+    },
+    "pos-app/services/core-api/package.json": {
+      "status": "??",
+      "sha256": "bbe722a570b83cec8ce176771e22f55781d9c7a373401676ae24c798cc956660"
+    },
+    "pos-app/services/core-api/pdf.ts": {
+      "status": "??",
+      "sha256": "a3dfb9fe123674c78360870bc337384b87d35a49dd5b2d586d601f0df4cd10c2"
+    },
+    "pos-app/services/core-api/spec.ts": {
+      "status": "??",
+      "sha256": "9d74cfecacdec7928c435c8f1db7f085431c825ac2c370617f7c819279d432d2"
+    },
+    "pos-app/services/core-api/tsconfig.json": {
+      "status": "??",
+      "sha256": "cbb4d5ed5fb67a95613f1d7c0dd07665786846fcca492ecfbaecdeb321fb7132"
+    },
+    "pos-app/src/pages/Receipt.tsx": {
+      "status": "??",
+      "sha256": "9fc44a8a6f15ab0761ccb5cfe58aa8c47fd62474881adf18ab7314d61d09831a"
+    },
+    "pos-app/src/pages/printReceipt.ts": {
+      "status": "??",
+      "sha256": "2966b92134e2caa7ce411c2d1029681b8fc3a1f055d9752a5a305e03a6ea623a"
+    },
+    "pos-app/tests/api.cjs": {
+      "status": "??",
+      "sha256": "aa8fa73a2d8d9c94fcde3d0009aee899e4ac093a802cef770980df9d241600b0"
+    },
+    "pos-app/tests/boundaries.cjs": {
+      "status": "??",
+      "sha256": "989ddf23e9a3a885e7203dad6cbfb7d49aa62ef31e2189ef1f16bbd06a0f01a7"
+    },
+    "pos-app/tests/contracts.cjs": {
+      "status": "??",
+      "sha256": "8afb167bd84fe30f1cd1f91da86686d486c0c4b466f2637737a2c1644340c9a3"
+    },
+    "pos-app/tests/desktop-api.cjs": {
+      "status": "??",
+      "sha256": "253dd02622c0f0a22c412e0d416544edc917e5f79a0ec066241f7bb85f366993"
+    },
+    "pos-app/tests/network.cjs": {
+      "status": "??",
+      "sha256": "55940a7d8a57f0f306042523c06e2b8251a57496857db749d281dfab533f0145"
+    }
+  },
+  "workspaceDocuments": [
+    "AGENTS.md",
+    "docs/PHASE2_EXECUTION.md",
+    "docs/PHASE2_TASKS.json",
+    "docs/PHASE2_CHECKS.json",
+    "docs/BACKEND_ARCHITECTURE.md",
+    "docs/API_CONTRACTS.md",
+    "docs/EVENT_ARCHITECTURE.md",
+    "docs/PERMISSION_MATRIX.md",
+    "docs/DATABASE_MIGRATION_STRATEGY.md",
+    "docs/TESTING_STRATEGY.md",
+    "docs/FEATURE_REGISTRY.md",
+    "docs/SECURITY_FINDINGS.md",
+    "docs/TECHNICAL_DEBT_REGISTER.md",
+    "docs/DECISION_LOG.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/DEVELOPMENT_ROADMAP.md"
+  ]
+}

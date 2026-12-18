@@ -1,0 +1,335 @@
+{
+  "version": 1,
+  "workspace": "hoteldataset",
+  "git": "POS-System-",
+  "branch": "phase1/stabilization",
+  "head": "b6e1db5d7d2e5bc4b895c86ba6648f7e0e7514b9",
+  "workingTree": {
+    "changed": [
+      ".env.example",
+      "README.md",
+      "pos-app/README.md",
+      "pos-app/electron/database/database.ts",
+      "pos-app/electron/database/migrations.ts",
+      "pos-app/electron/database/seeder.ts",
+      "pos-app/electron/ipc/handlers.ts",
+      "pos-app/electron/main.ts",
+      "pos-app/electron/preload.ts",
+      "pos-app/electron/security/session.ts",
+      "pos-app/electron/services/auditService.ts",
+      "pos-app/electron/services/authService.ts",
+      "pos-app/electron/services/backupService.ts",
+      "pos-app/electron/services/debtService.ts",
+      "pos-app/electron/services/productService.ts",
+      "pos-app/electron/services/reportService.ts",
+      "pos-app/electron/services/saleService.ts",
+      "pos-app/electron/services/settingsService.ts",
+      "pos-app/electron/services/stockService.ts",
+      "pos-app/electron/services/userService.ts",
+      "pos-app/electron/utils/logger.ts",
+      "pos-app/package-lock.json",
+      "pos-app/package.json",
+      "pos-app/scripts/fix-migration.cjs",
+      "pos-app/shared/types.ts",
+      "pos-app/src/pages/POSPage.tsx",
+      "pos-app/src/pages/management/BackupScreen.tsx",
+      "pos-app/src/pages/management/DebtsScreen.tsx",
+      "pos-app/src/pages/management/ProductsScreen.tsx",
+      "pos-app/src/pages/management/ReportsScreen.tsx",
+      "pos-app/src/pages/management/SettingsScreen.tsx",
+      "pos-app/src/pages/management/StockScreen.tsx",
+      "pos-app/src/pages/management/shared.tsx",
+      "pos-app/src/types/electron.d.ts",
+      "pos-app/tests/package-smoke.cjs",
+      "pos-app/tests/services.cjs",
+      "pos-app/tests/ui-smoke.cjs"
+    ],
+    "created": [
+      "pos-app/electron/database/commands.ts",
+      "pos-app/shared/money.ts",
+      "pos-app/tests/fixture.cjs",
+      "pos-app/tests/guard.cjs",
+      "pos-app/tests/isolated.cjs",
+      "pos-app/tests/legacy.sql",
+      "pos-app/tests/upgrade.cjs"
+    ]
+  },
+  "cwd": "POS-System-/pos-app",
+  "environment": "Linux x64, Node 24.21.0, npm 11.19.0, PostgreSQL 18.7 on private Unix sockets, Electron 45.7.0. See PHASE1_EXECUTION.md.",
+  "notes": "Selected output lines. Null counts mean no totals reported. Build steps are not test case runners. Baseline commands and failures in PHASE1_EXECUTION.md.",
+  "priorRun": [
+    {
+      "command": "npm run typecheck",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": []
+    },
+    {
+      "command": "npm run test:guard",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "Verified private socket, database owner and marker. Seven invalid targets refused."
+      ]
+    },
+    {
+      "command": "npm test",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "PASS fresh migration, bootstrap, settings, users, product CRUD and snapshots",
+        "PASS exact money, stored tax, invoice detail, replay and independent report totals",
+        "PASS independent-connection barriers: 20 checkouts, 20 replays, edits, stock, last item and void",
+        "PASS FIFO, duplicate, excess, concurrent repayment, void versus repayment",
+        "PASS line and invoice allocations, reversed carts, void replay, zero, penny, 3+5 due less 4.50, ledger totals",
+        "PASS transaction rollback on audit failure and disconnected backend, retry",
+        "PASS sender and frame on 46 channels, cashier filters, attribution, lock/unlock, session revocation",
+        "Safety copy + cross-cluster restore and reconciliation ms 208",
+        "PASS dump, invalid files, contention, safety copy, actual isolated restore and 16 table fingerprints",
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "PASS partial schema, duplicate rollback, 13-table preservation, repeat migration and seeding, historical debt, invoice gap, FK and checksum"
+      ]
+    },
+    {
+      "command": "npm run build",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "✓ built in 409ms",
+        "✓ built in 24ms",
+        "✓ built in 1.49s"
+      ]
+    },
+    {
+      "command": "npm run test:ui",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "✓ built in 505ms",
+        "✓ built in 27ms",
+        "✓ built in 1.95s",
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "Receipt PDF generated.",
+        "Checkout controls verified.",
+        "Users, repayment, PDF report and workbook verified.",
+        "PASS: Linux window, setup/login, all navigation screens, product selection, checkout, real IPC/PostgreSQL, password change, users, repayment, receipt/report PDF, workbook and backup."
+      ]
+    },
+    {
+      "command": "npm run test:package",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "✓ built in 423ms",
+        "✓ built in 21ms",
+        "✓ built in 1.73s",
+        "  • electron-builder  version=26.18.0 os=7.0.0-48-generic",
+        "  • packaging       platform=linux arch=x64 electron=45.7.0 appOutDir=release/linux-unpacked",
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "PASS window-ready with isolated schema and roles (startup only) release/linux-unpacked/securestore-pos",
+        "PASS window-ready with isolated schema and roles (startup only) ../run-linux.sh",
+        "PASS window-ready with isolated schema and roles (startup only) ../Start SecureStore POS"
+      ]
+    },
+    {
+      "command": "npm audit --omit=dev --fetch-retries=1 --cache /tmp/securestore-npm-cache",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "found 0 vulnerabilities"
+      ]
+    },
+    {
+      "command": "npm audit --fetch-retries=1 --cache /tmp/securestore-npm-cache",
+      "exit": 1,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "11 moderate severity vulnerabilities"
+      ]
+    }
+  ],
+  "logHardeningIteration": [
+    {
+      "command": "npm run typecheck",
+      "exit": 2,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "electron/main.ts(100,41): error TS6133: 'err' is declared but its value is never read."
+      ]
+    },
+    {
+      "command": "npm test",
+      "exit": 2,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "electron/main.ts(100,41): error TS6133: 'err' is declared but its value is never read."
+      ]
+    },
+    {
+      "command": "npm run test:ui",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "✓ built in 440ms",
+        "✓ built in 20ms",
+        "✓ built in 1.57s",
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "Receipt PDF generated.",
+        "Checkout controls verified.",
+        "Users, repayment, PDF report and workbook verified.",
+        "PASS two-unit UI sale, discount, tax, change, stock and receipt attribution",
+        "PASS: Linux window, setup/login, all navigation screens, product selection, checkout, real IPC/PostgreSQL, password change, users, repayment, receipt/report PDF, workbook and backup."
+      ]
+    },
+    {
+      "command": "npm run test:package",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "✓ built in 385ms",
+        "✓ built in 21ms",
+        "✓ built in 1.54s",
+        "  • electron-builder  version=26.18.0 os=7.0.0-48-generic",
+        "  • packaging       platform=linux arch=x64 electron=45.7.0 appOutDir=release/linux-unpacked",
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "PASS window-ready with isolated schema and roles (startup only) release/linux-unpacked/securestore-pos",
+        "PASS window-ready with isolated schema and roles (startup only) ../run-linux.sh",
+        "PASS window-ready with isolated schema and roles (startup only) ../Start SecureStore POS"
+      ]
+    }
+  ],
+  "finalRun": [
+    {
+      "command": "npm run typecheck",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": []
+    },
+    {
+      "command": "npm run test:guard",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "Verified private socket, database owner and marker. Seven invalid targets refused."
+      ]
+    },
+    {
+      "command": "npm test",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "PASS fresh migration, bootstrap, settings, users, product CRUD and snapshots",
+        "PASS exact money, stored tax, invoice detail, replay and independent report totals",
+        "PASS independent-connection barriers: 20 checkouts, 20 replays, edits, stock, last item and void",
+        "PASS FIFO, duplicate, excess, concurrent repayment, void versus repayment",
+        "PASS line and invoice allocations, reversed carts, void replay, zero, penny, 3+5 due less 4.50, ledger totals",
+        "PASS transaction rollback on audit failure and disconnected backend, retry",
+        "PASS sender and frame on 46 channels, cashier filters, attribution, lock/unlock, session revocation",
+        "Safety copy + cross-cluster restore and reconciliation ms 195",
+        "PASS dump, invalid files, contention, safety copy, actual isolated restore and 16 table fingerprints",
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "PASS partial schema, duplicate rollback, 13-table preservation, repeat migration and seeding, historical debt, invoice gap, FK and checksum"
+      ]
+    },
+    {
+      "command": "npm run build",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "✓ built in 431ms",
+        "✓ built in 24ms",
+        "✓ built in 1.79s"
+      ]
+    },
+    {
+      "command": "npm run test:ui",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "✓ built in 481ms",
+        "✓ built in 25ms",
+        "✓ built in 1.84s",
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "Receipt PDF generated.",
+        "Checkout controls verified.",
+        "Users, repayment, PDF report and workbook verified.",
+        "PASS two-unit UI sale, discount, tax, change, stock and receipt attribution",
+        "PASS: Linux window, setup/login, all navigation screens, product selection, checkout, real IPC/PostgreSQL, password change, users, repayment, receipt/report PDF, workbook and backup."
+      ]
+    },
+    {
+      "command": "npm run test:package",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "✓ built in 484ms",
+        "✓ built in 31ms",
+        "✓ built in 1.73s",
+        "  • electron-builder  version=26.18.0 os=7.0.0-48-generic",
+        "  • packaging       platform=linux arch=x64 electron=45.7.0 appOutDir=release/linux-unpacked",
+        "Verified private socket, database owner and marker. Seven invalid targets refused.",
+        "PASS window-ready with isolated schema and roles (startup only) release/linux-unpacked/securestore-pos",
+        "PASS window-ready with isolated schema and roles (startup only) ../run-linux.sh",
+        "PASS window-ready with isolated schema and roles (startup only) ../Start SecureStore POS"
+      ]
+    },
+    {
+      "command": "npm audit --omit=dev --fetch-retries=1 --cache /tmp/securestore-npm-cache",
+      "exit": 0,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "found 0 vulnerabilities"
+      ]
+    },
+    {
+      "command": "npm audit --fetch-retries=1 --cache /tmp/securestore-npm-cache",
+      "exit": 1,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "evidence": [
+        "11 moderate severity vulnerabilities"
+      ]
+    }
+  ]
+}

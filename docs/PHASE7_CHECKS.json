@@ -1,0 +1,84 @@
+{
+ "phase": 7,
+ "date": "2026-12-17",
+ "commit": "e98f1dc",
+ "run": "final regression after the last source edit: last source file modified 12:38:17 PKT; first log of this run (typecheck) written 12:39:01 PKT; logs in /tmp/claude-1000/s/035249392469/scratchpad/logs/p7b*",
+ "metric_conditions": "Server-side engine time (performance.now inside the API process; excludes HTTP and transaction commit). Isolated local PostgreSQL cluster on this workstation. SCALE tenant: 80 tables, 30 approved combinations, 11:00-23:00 hours. availabilityDayMs = full-day availability for parties of 2, 5 and 9. bookingDecisionMs = recorded allocation decision time of 20 sequential auto-allocated party-of-4 bookings at the same 19:00 slot (all 20 confirmed). Development hardware, single client; not a production load test.",
+ "checks": [
+  {
+   "command": "npm run typecheck",
+   "exit": 0
+  },
+  {
+   "command": "npm run build",
+   "exit": 0
+  },
+  {
+   "command": "npm test",
+   "exit": 0
+  },
+  {
+   "command": "npm run test:tenants",
+   "exit": 0
+  },
+  {
+   "command": "npm run test:api",
+   "exit": 0
+  },
+  {
+   "command": "npm run test:evolution",
+   "exit": 0
+  },
+  {
+   "command": "npm run test:boundaries",
+   "exit": 0
+  },
+  {
+   "command": "node tests/isolated.cjs restaurant (run 1)",
+   "exit": 0,
+   "pass_lines": 7,
+   "metrics": {
+    "availabilityDayMs": [
+     10.215,
+     7.407,
+     5.227
+    ],
+    "bookingDecisionMsMax": 4.652,
+    "bookingDecisionMsMedian": 4.193
+   }
+  },
+  {
+   "command": "node tests/isolated.cjs restaurant (run 2)",
+   "exit": 0,
+   "pass_lines": 7,
+   "metrics": {
+    "availabilityDayMs": [
+     8.23,
+     7.379,
+     7.513
+    ],
+    "bookingDecisionMsMax": 8.152,
+    "bookingDecisionMsMedian": 5.029
+   }
+  },
+  {
+   "command": "node tests/isolated.cjs restaurant (run 3)",
+   "exit": 0,
+   "pass_lines": 7,
+   "metrics": {
+    "availabilityDayMs": [
+     9.662,
+     7.306,
+     5.263
+    ],
+    "bookingDecisionMsMax": 7.14,
+    "bookingDecisionMsMedian": 4.318
+   }
+  },
+  {
+   "command": "npm run test:restaurant-ui",
+   "exit": 1,
+   "note": "FATAL setuid_sandbox_host: chrome-sandbox not root-owned SUID (AppArmor restricts unprivileged userns). Sandbox not disabled."
+  }
+ ]
+}
