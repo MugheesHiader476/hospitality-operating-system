@@ -36,6 +36,15 @@ CC_BY_2 = {"https://creativecommons.org/licenses/by/2.0/", "http://creativecommo
 SPLITS = ("validation", "test")
 
 
+def verified(conf: str) -> bool | None:
+    """Human-verification Confidence appears as '1', '1.0', '0', '0.0' in the official files."""
+    try:
+        v = float(conf)
+    except (TypeError, ValueError):
+        return None
+    return v >= 0.5
+
+
 def acquire_metadata(cfg: dict, lay: Layout, budget: Budget) -> dict:
     guard_acquisition(SOURCE)
     pins = cfg.get("openimages", {}).get("sha256", {})
@@ -53,9 +62,21 @@ def acquire_metadata(cfg: dict, lay: Layout, budget: Budget) -> dict:
 
 
 def _csv(lay: Layout, key: str):
+    if key.startswith("train_"):
+        import gzip
+        p = lay.path("raw") / SOURCE / "metadata" / "train_filtered" / f"{key}.csv.gz"
+        with gzip.open(p, "rt", encoding="utf-8", newline="") as f:
+            yield from csv.DictReader(f)
+        return
     p = lay.path("raw") / SOURCE / "metadata" / META[key].rsplit("/", 1)[-1]
     with open(p, newline="", encoding="utf-8") as f:
         yield from csv.reader(f) if key.startswith("classes") else csv.DictReader(f)
+
+
+def available_splits(lay: Layout) -> tuple[str, ...]:
+    tf = lay.path("raw") / SOURCE / "metadata" / "train_filtered"
+    has_train = all((tf / f"{k}.csv.gz").exists() for k in ("train_labels", "train_images", "train_bbox"))
+    return SPLITS + (("train",) if has_train else ())
 
 
 def class_names(lay: Layout) -> dict[str, str]:
@@ -98,17 +119,20 @@ def select(lay: Layout, obj_mids: dict[str, str], scene_map: dict[str, str], max
     of dining-relevant images (verified person + table/chair + dining object). Records exclusions with reasons."""
     counts = Counter()
     info = {}
-    for split in SPLITS:
+    splits = available_splits(lay)
+    for split in splits:
         for r in _csv(lay, f"{split}_images"):
             info[r["ImageID"]] = dict(r, split=split)
     labels = defaultdict(lambda: {"pos": set(), "neg": set(), "scene_pos": set(), "scene_neg": set()})
-    for split in SPLITS:
+    for split in splits:
         for r in _csv(lay, f"{split}_labels"):
-            mid, conf, iid = r["LabelName"], r["Confidence"], r["ImageID"]
+            mid, conf, iid = r["LabelName"], verified(r["Confidence"]), r["ImageID"]
+            if conf is None:
+                continue
             if mid in obj_mids:
-                labels[iid]["pos" if conf == "1" else "neg"].add(obj_mids[mid])
+                labels[iid]["pos" if conf else "neg"].add(obj_mids[mid])
             if mid in scene_map:
-                labels[iid]["scene_pos" if conf == "1" else "scene_neg"].add(scene_map[mid])
+                labels[iid]["scene_pos" if conf else "scene_neg"].add(scene_map[mid])
     dining_objs = {"plate", "bowl", "cup", "glass", "bottle", "cutlery", "food_item", "tray", "food_container"}
     restaurant, general = [], []
     for iid, l in labels.items():
@@ -130,13 +154,20 @@ def select(lay: Layout, obj_mids: dict[str, str], scene_map: dict[str, str], max
             counts[f"excluded:rotation:{rot or 'missing'}"] += 1
             continue
         (restaurant if scene else general).append(iid)
+    # general pool: keep every val/test image (dev/eval candidates); sample train images, preferring images that
+    # verify more of our classes (meaningful combinations), seeded shuffle within each richness level
     rng = random.Random(seed)
-    general.sort()
-    rng.shuffle(general)
-    chosen = sorted(restaurant) + sorted(general[:max_general])
+    keep = sorted(i for i in general if info[i]["split"] != "train")
+    pool = sorted(i for i in general if info[i]["split"] == "train")
+    rng.shuffle(pool)
+    pool.sort(key=lambda i: -len(labels[i]["pos"]))
+    budget_left = max(0, max_general - len(keep))
+    chosen = sorted(restaurant) + keep + sorted(pool[:budget_left])
+    general = keep + pool
     counts["selected_restaurant_scene_label"] = len(restaurant)
-    counts["selected_general"] = min(len(general), max_general)
-    counts["eligible_general_not_selected"] = max(0, len(general) - max_general)
+    counts["selected_general"] = len(chosen) - len(restaurant)
+    counts["eligible_general_not_selected"] = len(general) - (len(chosen) - len(restaurant))
+    counts["selected_by_split"] = dict(Counter(info[i]["split"] for i in chosen))
     images = []
     for iid in chosen:
         i, l = info[iid], labels[iid]
@@ -145,7 +176,7 @@ def select(lay: Layout, obj_mids: dict[str, str], scene_map: dict[str, str], max
                        "landing_url": i["OriginalLandingURL"], "title": i["Title"], "original_md5_b64": i["OriginalMD5"],
                        "verified_pos": sorted(l["pos"]), "verified_neg": sorted(l["neg"] - l["pos"]),
                        "scene_pos": sorted(l["scene_pos"]), "scene_neg": sorted(l["scene_neg"] - l["scene_pos"])})
-    sel = {"source": SOURCE, "splits": list(SPLITS), "counts": dict(counts), "images": images, "at": now()}
+    sel = {"source": SOURCE, "splits": list(splits), "counts": dict(counts), "images": images, "at": now()}
     write_json(lay.path("manifests") / f"{SOURCE}_selection.json", sel)
     return dict(counts)
 
@@ -181,7 +212,7 @@ def acquire_images(cfg: dict, lay: Layout, budget: Budget) -> dict:
 def boxes(lay: Layout, wanted: set[str], obj_mids: dict[str, str]) -> dict[str, list[dict]]:
     """Source boxes (normalised coords) for the selected images, verbatim attributes kept."""
     out = defaultdict(list)
-    for split in SPLITS:
+    for split in available_splits(lay):
         for r in _csv(lay, f"{split}_bbox"):
             if r["ImageID"] in wanted and r["LabelName"] in obj_mids:
                 out[r["ImageID"]].append({"source_label": r["LabelName"], "class": obj_mids[r["LabelName"]],
@@ -207,6 +238,8 @@ def stream_filter(url: str, dest_gz: Path, keep, *, timeout: float = 60, expecte
     if dest_gz.exists() and dest_gz.with_suffix(".meta.json").exists():
         meta = json.loads(dest_gz.with_suffix(".meta.json").read_text())
         if meta.get("url") == url:
+            if expected_sha256 and meta.get("full_file_sha256") != expected_sha256:
+                raise ValueError(f"cached filter of {url} was made from a file with sha256 {meta.get('full_file_sha256')}, pin is {expected_sha256}")
             return dict(meta, skipped=True)
     h = hashlib.sha256()
     n_bytes = rows = kept = 0
@@ -265,7 +298,7 @@ def acquire_train_metadata(cfg: dict, lay: Layout, obj_mids: dict[str, str], sce
     pos = defaultdict(set)
     with gzip.open(d / "train_labels.csv.gz", "rt", encoding="utf-8", newline="") as f:
         for r in csv.DictReader(f):
-            if r["Confidence"] == "1":
+            if verified(r["Confidence"]):
                 m = r["LabelName"]
                 if m in obj_mids:
                     pos[r["ImageID"]].add(obj_mids[m])
@@ -288,3 +321,128 @@ def acquire_train_metadata(cfg: dict, lay: Layout, obj_mids: dict[str, str], sce
                                       expected_sha256=pins.get("train_bbox_full", ""))
     out["boxable_candidates"] = len(boxable)
     return out
+
+
+def ingest(lay: Layout, privacy_person_classes=("person",)) -> dict:
+    """Decode-verify downloaded images and add sample records (same schema as COCO samples, plus eligibility)."""
+    from .manifest import read_jsonl, sha256_file
+    from .media import difficulty_tags, inspect_image
+    sel = json.loads((lay.path("manifests") / f"{SOURCE}_selection.json").read_text())
+    ck = Checkpoint(lay.path("checkpoints") / f"ingest_{SOURCE}.jsonl")
+    done_dl = Checkpoint(lay.path("checkpoints") / f"{SOURCE}_images.jsonl")
+    counts = Counter()
+    batch = []
+    for i in sel["images"]:
+        sid = f"{SOURCE}:{i['split']}:{i['image_id']}"
+        if sid in ck:
+            counts["already"] += 1
+            continue
+        if i["image_id"] not in done_dl:
+            counts["not_downloaded"] += 1
+            continue
+        path = lay.path("raw") / SOURCE / "images" / i["split"] / f"{i['image_id']}.jpg"
+        info = inspect_image(path)
+        rec = {"sample_id": sid, "source": SOURCE, "source_version": "v7 (boxes v5/v6)", "split_source": i["split"], "original_id": i["image_id"],
+               "path": str(path.relative_to(lay.root)), "media": "image", "origin": "real",
+               "licence_name": "CC BY 2.0", "licence_url": i["licence_url"], "licence_pool": "commercial_candidate",
+               "attribution": {"author": i["author"], "author_profile": i["author_profile"], "landing_url": i["landing_url"], "title": i["title"],
+                               "licence": "CC BY 2.0", "dataset": "Open Images V7 (Google LLC), annotations CC BY 4.0"},
+               "scene_source_labels": i["scene_pos"], "scene_source_negatives": i["scene_neg"],
+               # copyright eligibility (licence_pool) is separate from privacy/publicity eligibility: a verified person
+               # label means identifiable people may be present -> privacy/legal review before commercial deployment
+               "eligibility": {"copyright": "commercial_candidate (CC BY 2.0, attribution required)",
+                               "privacy": "review_required:person_present" if set(privacy_person_classes) & set(i["verified_pos"]) else
+                                          ("no_person_verified" if "person" in i["verified_neg"] else "unknown_person_presence"),
+                               "commercial_deployment": "not_approved (legal review pending)"},
+               "selection": "restaurant_scene_label" if i["scene_pos"] else "dining_objects", "ingested_at": now(),
+               "lineage": [{"step": "acquire", "manifest": f"{SOURCE}_selection.json"}]}
+        if info.ok:
+            rec.update(sha256=sha256_file(path), bytes=path.stat().st_size, width=info.width, height=info.height, image=info.dict(),
+                       difficulty=difficulty_tags(info.dict()))
+            issues = [] if info.exif_orientation in (1, None) else [f"exif_orientation_{info.exif_orientation}"]
+        else:
+            issues = [info.error]
+        rec["issues"] = issues
+        rec["status"] = "ok" if not issues else "quarantined"
+        counts[rec["status"]] += 1
+        batch.append(rec)
+        ck.mark(sid)
+        if len(batch) >= 200:
+            append_jsonl(lay.path("processed") / "samples.jsonl", batch)
+            batch = []
+    append_jsonl(lay.path("processed") / "samples.jsonl", batch)
+    return dict(counts)
+
+
+def normalize(lay: Layout, obj_mids: dict[str, str], classes: list[str], merge_iou: float = 0.7) -> dict:
+    """Canonical labels with per-image coverage; hierarchical duplicates merged within a canonical class."""
+    from .manifest import read_jsonl
+    from .metrics import iou
+    from . import ontology
+    sel = {i["image_id"]: i for i in json.loads((lay.path("manifests") / f"{SOURCE}_selection.json").read_text())["images"]}
+    samples = {s["original_id"]: s for s in read_jsonl(lay.path("processed") / "samples.jsonl") if s["source"] == SOURCE and s["status"] == "ok"}
+    members = defaultdict(set)
+    for mid, canon in obj_mids.items():
+        members[canon].add(mid)
+    # human-verified label states per image and MID
+    want = set(samples)
+    verified_ = defaultdict(dict)
+    for split in available_splits(lay):
+        for r in _csv(lay, f"{split}_labels"):
+            if r["ImageID"] in want and r["LabelName"] in obj_mids:
+                v = verified(r["Confidence"])
+                if v is not None:
+                    verified_[r["ImageID"]][r["LabelName"]] = v
+    raw = boxes(lay, want, obj_mids)
+    out_path = lay.path("normalized") / f"{SOURCE}.jsonl"
+    out_path.unlink(missing_ok=True)
+    counts = Counter()
+    recs = []
+    for iid, s in sorted(samples.items()):
+        W, H = s["width"], s["height"]
+        cov = {}
+        for c in classes:
+            mids = members.get(c)
+            if not mids:
+                cov[c] = "unknown"
+                continue
+            st = [verified_[iid].get(m) for m in mids]
+            if all(v is False for v in st):
+                cov[c] = "absent"
+            elif all(v is not None for v in st):
+                cov[c] = "exhaustive"
+            else:
+                cov[c] = "unknown"
+            counts[f"coverage:{c}:{cov[c]}"] += 1
+        objs = []
+        for k, b in enumerate(raw.get(iid, [])):
+            x, y = b["xmin"] * W, b["ymin"] * H
+            w, h = (b["xmax"] - b["xmin"]) * W, (b["ymax"] - b["ymin"]) * H
+            if w < 1 or h < 1:
+                counts["box_degenerate_quarantined"] += 1
+                continue
+            flags = [f for f, v in (("occluded", b["is_occluded"]), ("truncated", b["is_truncated"]), ("depiction", b["is_depiction"]),
+                                    ("inside", b["is_inside"])) if v == "1"]
+            objs.append({"id": f"{s['sample_id']}#{k}", "class": b["class"], "source_class": b["source_label"], "bbox": [x, y, w, h], "area": w * h,
+                         "iscrowd": 1 if b["is_group_of"] == "1" else 0, "provenance": "source_provided", "flags": flags,
+                         "source_box_origin": b["source"]})
+        # merge hierarchical duplicates (e.g. Person+Man on one person) within a canonical class
+        objs.sort(key=lambda o: (o["class"], o["iscrowd"], -o["area"]))
+        kept = []
+        for o in objs:
+            dup = next((k for k in kept if k["class"] == o["class"] and k["iscrowd"] == o["iscrowd"] and iou(k["bbox"], o["bbox"]) >= merge_iou), None)
+            if dup is not None:
+                dup.setdefault("merged_source_classes", []).append(o["source_class"])
+                counts["merged_hierarchical_duplicates"] += 1
+                continue
+            kept.append(o)
+        for o in kept:
+            counts[f"class:{o['class']}"] += 1
+            if cov.get(o["class"]) != "exhaustive":
+                o["flags"].append(f"class_coverage_{cov.get(o['class'])}")
+        counts["normalized_labels"] += len(kept)
+        recs.append({"sample_id": s["sample_id"], "width": W, "height": H, "objects": kept, "coverage": cov,
+                     "crowd_regions": sum(o["iscrowd"] for o in kept), "ontology_version": ontology.load()["version"], "normalized_at": now()})
+    append_jsonl(out_path, recs)
+    counts["samples"] = len(recs)
+    return dict(counts)

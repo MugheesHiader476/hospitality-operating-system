@@ -46,7 +46,6 @@ tracking_seed0 = 300000
 tracking_frames = 40
 
 [release]
-relationship = "ssds-0.1.1 is a governance patch of ssds-0.1.0: identical samples, labels and splits; corrected and complete licence registry (model weight entries, COCO pool fields), embedded requirements.lock + pyproject.toml, release_info lineage. ssds-0.1.0 is preserved unchanged."
 version = "ssds-0.1.0"
 
 [openimages]
@@ -54,6 +53,7 @@ max_general = 7000
 seed = 8
 
 [openimages.sha256]   # recorded on first official download 2026-12-18 (trust-on-first-use), enforced thereafter
+train_labels_full = "0237e1e4080291b959ceb99484a8f2d723aeeb7d15b2adf60337f2c027174116"   # full 2,735,816,020-byte stream
 classes_boxable = "1839e0e7e84130ae281f7f67413768601b031581c0c42e7fc17527b8e2a99aa9"
 classes_all = "84a4373a0efb7fd6d93fe19b0e7ceb6c1b855c233d13b9b78a9a33655c9fdce3"
 validation_bbox = "d8bbd59410af14835d7733165a7bb8a3f0213981b22dd5077b0b9f7878991ff2"

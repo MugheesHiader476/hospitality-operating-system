@@ -2,7 +2,26 @@
 
 Update this file at every checkpoint. Newest state first.
 
-## Current state — 18 Dec 2026 (Phase 8A executed; release provisional; stopped at the Phase 8B entry gate)
+## Current state — 18 Dec 2026 (Phase 8A.2 IN PROGRESS on branch `phase8a2/expansion`; not complete)
+
+Recovery: `git -C POS-System- log --oneline -5` on `phase8a2/expansion` (branched from `9618e01`). Data root `hoteldataset/data` (outside git).
+
+Done so far (verified):
+- Governance checks (`ssds/governance.py`): every model in a release needs a licence-registry entry with weight licence + pinned revision; COCO pool fields must match code; `requirements.lock` must pin every declared dependency with hashes. Export refuses to build on any problem; audit reports them. Audit of the frozen `ssds-0.1.0` now shows its errata (11 governance errors); 0.1.0 is unchanged.
+- `ssds-0.1.1` built (governance patch: same samples/labels/splits; only build timestamps differ in label files; adds requirements.lock, pyproject.toml, release_info.json). Audit: structurally valid, governance valid. Known erratum: its `processing_config.json` snapshot carries the config default `release.version = "ssds-0.1.0"`; `release_info.json` (authoritative) says `ssds-0.1.1`. Fixed for future builds (export stamps the built version; `--relationship` is per build and required when earlier releases exist).
+- Clean isolated env (`ml/cleanenv-check`, `uv pip sync --require-hashes`): tests pass, imports OK.
+- Model caches confined to `data/models` (cache_guard); SigLIP moved in, duplicate ViTPose removed after hash match.
+- LVIS v1 (annotations CC BY 4.0, images = COCO): overlay of plate/tray/cleaning labels onto held COCO images with per-image federated coverage (`ssds/lvis.py`): 2,416 images; plate exhaustive on 230, tray on 76; 808 plate and 144 tray boxes. COCO labels untouched.
+- Metrics module (`ssds/metrics.py`) with hand-derived tests (AP, IoU≥0.75 on TP pairs only, IDF1, HOTA, temporal P/R/boundary, counts, Wilson CIs).
+- Source registry: LVIS, MOT17 (rejected NC-SA), CrowdHuman (rejected NC), Objects365 (unclear); Roboflow 403 + credential requirement; MOMA/AVA/Kaggle evidence; HF Hub search results archived.
+
+Finding (bug, fixed): Open Images human-verification `Confidence` appears as `1`, `1.0`, `0`, `0.0`; the first selection code compared to `"1"` only, so `1.0` positives were counted as negatives. The first val+test selection (1,920 relevant, 6 restaurant-scene) is invalid and was moved to `data/manifests/superseded/`; its numbers must not be used. Regression tests added.
+
+In progress: Open Images train metadata filter stream (labels done: full file sha256 0237e1e4…, 58.8M rows, 4.88M kept; images + boxes streaming).
+
+Next actions: finish the train stream; re-run selection (val+test+train); bounded image download (15 GB reserve); ingest/normalize with per-image coverage + coverage sanity numbers; decide per-image-coverage export layout (COCO with neg/not_exhaustive ids; YOLO only where exhaustive); scene filtering v2; model benchmark; spatial study; synthetic/temporal expansion; ops scenarios; review restructuring + UI; `ssds-0.2.0`; reports; stop at the 8B gate.
+
+## Earlier state — 18 Dec 2026 (Phase 8A executed; release provisional; stopped at the Phase 8B entry gate)
 - Branch `phase8a/datasets` (from `51700ce`). The release was built from `6d83cd1` with a clean worktree; the docs commit follows it (see `git log`). Nothing was pushed.
 - Code is in `datasets/` (package `ssds`; `pytest` gives 52 passed). The venv is `hoteldataset/ml/venv` and data is in `hoteldataset/data` (8.4 GB; 43.5 GB disk free).
 - Release `hoteldataset/data/releases/ssds-0.1.0`:

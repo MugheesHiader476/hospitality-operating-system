@@ -369,6 +369,8 @@ def cmd_export(cfg, lay, args):
     groups = _j.loads((lay.path("manifests") / "duplicate_groups.json").read_text())["groups"]
     ver = _j.loads((lay.path("reports") / "verification.json").read_text())
     version = (args.out.name if args.out else None) or cfg.get("release", {}).get("version", "ssds-0.1.0")
+    if args.relationship:
+        cfg.setdefault("release", {})["relationship"] = args.relationship
     return export.build(cfg, lay, version, sp["split_of"], groups, ver)
 
 
@@ -427,6 +429,7 @@ def main(argv=None) -> int:
         sp.add_argument("--seed", type=int)
         sp.add_argument("--out", type=Path)
         sp.add_argument("--force", action="store_true")
+        sp.add_argument("--relationship", help="release lineage note recorded in release_info.json (required when earlier releases exist)")
     args = p.parse_args(argv)
     cfg = C.load(args.config)
     lay = C.layout(cfg)

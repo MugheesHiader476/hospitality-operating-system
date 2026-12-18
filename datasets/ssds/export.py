@@ -62,6 +62,9 @@ def _coco_doc(cats, images, anns, desc):
 
 def build(cfg: dict, lay: Layout, version: str, split_of: dict, groups: dict, verification: dict) -> dict:
     rel = lay.path("releases") / version
+    earlier = sorted(p.name for p in lay.path("releases").glob("ssds-*") if p.is_dir() and p.name != version)
+    if earlier and not cfg.get("release", {}).get("relationship"):
+        raise ValueError(f"earlier releases {earlier} exist: pass --relationship describing how {version} relates to them")
     if rel.exists():
         raise FileExistsError(f"release {version} exists and is immutable; choose a new version")
     tmp = lay.path("releases") / f".{version}.building"
@@ -250,7 +253,9 @@ def build(cfg: dict, lay: Layout, version: str, split_of: dict, groups: dict, ve
     shutil.copy2(DOCS / "DATASET_LICENSE_REGISTRY.json", tmp / "license_registry.json")
     shutil.copy2(DOCS / "DATASET_ONTOLOGY.json", tmp / "ontology.json")
     write_json(tmp / "counts.json", counts)
-    write_json(tmp / "processing_config.json", {"config": json.loads(json.dumps(cfg, default=str)), "code_commit": _git_commit(), "worktree_dirty": _git_dirty(),
+    cfg_snapshot = json.loads(json.dumps(cfg, default=str))
+    cfg_snapshot.setdefault("release", {})["version"] = version          # the version actually built, not the config default
+    write_json(tmp / "processing_config.json", {"config": cfg_snapshot, "code_commit": _git_commit(), "worktree_dirty": _git_dirty(),
                "requirements_lock_sha256": sha256_file(REPO / "requirements.lock"), "created": build_time()})
     shutil.copy2(REPO / "requirements.lock", tmp / "requirements.lock")
     shutil.copy2(REPO / "pyproject.toml", tmp / "pyproject.toml")

@@ -19,7 +19,7 @@
       "version": "2017 (train2017/val2017)",
       "media_license": "Per-image Flickr licences recorded in the annotation file (licence ids 1-8); 'Use of the images must abide by the Flickr Terms of Use'",
       "annotation_license": "CC BY 4.0",
-      "commercial_training": "Restricted: only images whose per-image licence id is 4 (CC BY 2.0), 5 (CC BY-SA 2.0, share-alike obligations), 7 (No known copyright restrictions) or 8 (US Government Work)",
+      "commercial_training": "Restricted: only per-image licence ids 4 (CC BY 2.0), 7 (No known copyright restrictions) and 8 (US Government Work) are commercial candidates. Id 5 (CC BY-SA 2.0) is a separate sharealike_restricted pool pending legal review; ids 1-3 non-commercial and 6 no-derivatives are excluded.",
       "redistribution": "Annotations yes with attribution (CC BY 4.0); images only under their own per-image licence with attribution",
       "attribution": "Lin et al., Microsoft COCO: Common Objects in Context (ECCV 2014); per-image Flickr attribution via flickr_url",
       "access": "Public HTTP (images.cocodataset.org), no authentication",
@@ -43,15 +43,16 @@
       "commercial_training": "Plausible per image (CC BY 2.0) after per-image licence verification",
       "redistribution": "Annotations CC BY 4.0; images per licence",
       "attribution": "Open Images V7, Google LLC; per-image author attribution",
-      "access": "Public (GCS/CVDF); image lists are large CSVs",
+      "access": "Public, no authentication: official CSVs on storage.googleapis.com; images from the CVDF S3 mirror (open-images-dataset.s3.amazonaws.com), the source used by the official downloader.py",
       "formats": [
         "CSV boxes, segmentation masks, relationships, localized narratives"
       ],
       "class_coverage": "600 boxable classes incl. Plate, Tray? (to confirm), Table, Chair, Person, Tableware",
-      "privacy": "Identifiable people; same handling as COCO",
+      "privacy": "Flickr photographs; identifiable people possible. Copyright licence (CC BY 2.0) does not grant publicity/privacy/biometric rights.",
       "classification": "approved_with_restrictions",
-      "verification_evidence": "Fetched 2026-12-18 https://storage.googleapis.com/openimages/web/factsfigures_v7.html licensing section (quoted in DATASET_LICENSE_REGISTRY.json)",
-      "acquisition_status": "not_acquired (deferred: index CSVs and per-image licence verification exceed this run's budget; first target for plate/tray coverage)"
+      "verification_evidence": "datasets/registry/license-evidence/openimages_factsfigures_v7.html sha256 03f731ed... (fetched 2026-12-18): 'The annotations are licensed by Google LLC under CC BY 4.0 license. The images are listed as having a CC BY 2.0 license.' ... 'you should verify the license for each image yourself.' Per-image License column checked by code (CC BY 2.0 URL required).",
+      "acquisition_status": "acquired in P8A.2 (see DATASET_RELEASE_MANIFEST.json for counts)",
+      "scene_labels": "Human-verified image-level labels include Restaurant, Diner, Fast food restaurant, Coffeehouse, Bar, Pub, Tavern, Cafeteria, Canteen, Food court"
     },
     {
       "id": "ava_actions",
@@ -71,8 +72,9 @@
       "class_coverage": "sit, stand, walk, eat, drink, talk-to, carry",
       "privacy": "Identifiable people in films",
       "classification": "rejected",
-      "verification_evidence": "Policy rule: no scraping of video platforms without rights (Phase 8A \u00a78); licence page not fetched",
-      "acquisition_status": "not_acquired"
+      "verification_evidence": "sites.research.google/gr/ava/download/ (fetched 2026-12-18): annotations 'made available by Google Inc. under a Creative Commons Attribution 4.0 International (CC BY 4.0) license'; media are YouTube movie clips referenced by ID with no media licence",
+      "acquisition_status": "not_acquired",
+      "rejection_reason": "Annotations CC BY 4.0 but media are third-party YouTube films with no licence for download or training; also not restaurant service"
     },
     {
       "id": "stanford_moma",
@@ -92,8 +94,9 @@
       "class_coverage": "multi-actor activities incl. dining/service",
       "privacy": "Identifiable people",
       "classification": "license_unclear",
-      "verification_evidence": "Not fetched in this run",
-      "acquisition_status": "quarantined_candidate (not acquired)"
+      "verification_evidence": "github.com/StanfordVL/moma README (fetched 2026-12-18): download scripts for videos (436 GB raw) and annotations; no licence stated for videos or annotations; moma.stanford.edu returned an empty page",
+      "acquisition_status": "quarantined_candidate (not acquired)",
+      "rejection_reason": "No stated licence for media or annotations; videos are third-party; quarantined as license_unclear"
     },
     {
       "id": "roboflow_ai_smart_restaurant_surveillance",
@@ -113,8 +116,9 @@
       "class_coverage": "advertised restaurant surveillance classes (unverified)",
       "privacy": "Likely CCTV of real people; consent provenance unknown",
       "classification": "access_restricted",
-      "verification_evidence": "No ~/.config/roboflow or ROBOFLOW_API_KEY present (checked 2026-12-18)",
-      "acquisition_status": "blocked (credentials)"
+      "verification_evidence": "2026-12-18: the public Universe page returned HTTP 403 to automated fetch; dataset contents, media type (CCTV vs photo vs synthetic), counts and licence could not be verified. Export requires a Roboflow account API key.",
+      "acquisition_status": "blocked (credentials)",
+      "required_credential": "Roboflow API key of an account permitted to export the project (owner action); licence must be confirmed on the project page before acquisition"
     },
     {
       "id": "roboflow_restaurant_tables",
@@ -134,8 +138,9 @@
       "class_coverage": "table occupancy (advertised)",
       "privacy": "Unknown capture consent",
       "classification": "access_restricted",
-      "verification_evidence": "as above",
-      "acquisition_status": "blocked (credentials)"
+      "verification_evidence": "2026-12-18: the public Universe page returned HTTP 403 to automated fetch; dataset contents, media type (CCTV vs photo vs synthetic), counts and licence could not be verified. Export requires a Roboflow account API key.",
+      "acquisition_status": "blocked (credentials)",
+      "required_credential": "Roboflow API key of an account permitted to export the project (owner action); licence must be confirmed on the project page before acquisition"
     },
     {
       "id": "kaggle_restaurant_candidates",
@@ -156,7 +161,9 @@
       "privacy": "Frequently scraped imagery with unknown consent",
       "classification": "license_unclear",
       "verification_evidence": "No dataset reviewed in this run",
-      "acquisition_status": "not_acquired"
+      "acquisition_status": "not_acquired",
+      "inspected": "kaggle.com/dsv/5722068 resolves to 'Human Activity Recognition (HAR - Video Dataset)' (title only; page is JavaScript-rendered). Not restaurant-specific; licence not retrievable without the Kaggle API.",
+      "required_credential": "Kaggle API token; a token file exists on the workstation but its use was not authorised by the owner, so it was not used"
     },
     {
       "id": "huggingface_hub_candidates",
@@ -177,7 +184,8 @@
       "privacy": "varies",
       "classification": "license_unclear",
       "verification_evidence": "No dataset reviewed in this run",
-      "acquisition_status": "not_acquired"
+      "acquisition_status": "not_acquired",
+      "inspected": "2026-12-18 Hub API search (restaurant, cafe, dining table, waiter, table occupancy, cctv indoor, food service): 100 datasets, 5 with image/video/detection tags: robot teleoperation clips (qingzhu-robotics/TacRich-...-dining-table-arrangement apache-2.0; BAAI AgiBotWorld clean-the-dining-table, no licence), ImageNet-derived dining table images (mlnomad/imnet1k_dining_table_board, no licence), NexaAIalex/DiningTable (no licence), AI-ServicesBB/food-waste-dataset (cc-by-4.0, image classification <1K). None is restaurant monitoring/CCTV; none acquired. Raw search results: datasets/registry/discovery/hf_*.json"
     },
     {
       "id": "authorized_restaurant_recordings",
@@ -241,6 +249,68 @@
       "classification": "approved",
       "verification_evidence": "Generated in this run; invariants checked",
       "acquisition_status": "generated"
+    },
+    {
+      "id": "lvis_v1",
+      "name": "LVIS v1 (Large Vocabulary Instance Segmentation)",
+      "url": "https://www.lvisdataset.org/",
+      "publisher": "LVIS Consortium (Gupta, Dollar, Girshick)",
+      "version": "v1 (2020)",
+      "media_license": "Images are COCO 2017 images; COCO per-image licences apply (our COCO licence gate)",
+      "annotation_license": "CC BY 4.0",
+      "commercial_training": "Annotations: yes with attribution. Media: only COCO images in the commercial-candidate pool (ids 4, 7, 8).",
+      "redistribution": "Annotations CC BY 4.0; images per COCO licence",
+      "attribution": "Gupta, Dollar, Girshick, LVIS: A Dataset for Large Vocabulary Instance Segmentation (CVPR 2019)",
+      "access": "Public: dl.fbaipublicfiles.com/LVIS/lvis_v1_{train,val}.json.zip",
+      "formats": [
+        "COCO-style JSON, federated (neg_category_ids, not_exhaustive_category_ids)"
+      ],
+      "class_coverage": "1203 categories incl. plate, tray, napkin, place_mat, mop, broom, bucket; federated (non-exhaustive) per image",
+      "privacy": "Same images as COCO",
+      "classification": "approved_with_restrictions",
+      "verification_evidence": "datasets/registry/license-evidence/lvis_license_excerpt.txt and lvis_website_main.chunk.js (License section of lvisdataset.org, fetched 2026-12-18): 'The LVIS annotations along with this website are licensed under a Creative Commons Attribution 4.0 License. All LVIS dataset images come from the COCO dataset'",
+      "acquisition_status": "annotations acquired (val zip sha256 5cae9a3c...); used only as an overlay for COCO images already held"
+    },
+    {
+      "id": "mot17",
+      "name": "MOT17 Challenge",
+      "url": "https://motchallenge.net/data/MOT17/",
+      "publisher": "MOTChallenge",
+      "version": "2017",
+      "media_license": "CC BY-NC-SA 3.0",
+      "annotation_license": "CC BY-NC-SA 3.0",
+      "commercial_training": "No (non-commercial)",
+      "classification": "rejected",
+      "rejection_reason": "Non-commercial share-alike licence ('published under the Creative Commons Attribution-NonCommercial-ShareAlike 3.0 License'); street pedestrians, not restaurants",
+      "access": "Public zip (5.5 GB)",
+      "acquisition_status": "not acquired"
+    },
+    {
+      "id": "crowdhuman",
+      "name": "CrowdHuman",
+      "url": "https://www.crowdhuman.org/",
+      "publisher": "Megvii",
+      "version": "2018",
+      "media_license": "Terms: 'use the data only for non-commercial research and educational purposes'; 'You will NOT distribute the above images.'",
+      "annotation_license": "not stated",
+      "commercial_training": "No",
+      "classification": "rejected",
+      "rejection_reason": "Non-commercial research only",
+      "access": "Google/Baidu Drive",
+      "acquisition_status": "not acquired"
+    },
+    {
+      "id": "objects365",
+      "name": "Objects365",
+      "url": "https://www.objects365.org/",
+      "publisher": "Megvii / BAAI",
+      "version": "v2",
+      "media_license": "not stated on overview page",
+      "annotation_license": "not stated on overview page",
+      "commercial_training": "Unknown",
+      "classification": "license_unclear",
+      "rejection_reason": "No licence or access terms found on the official overview page (fetched 2026-12-18)",
+      "acquisition_status": "not acquired"
     }
   ]
 }
