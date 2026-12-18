@@ -238,8 +238,8 @@ def cmd_relations(cfg, lay, args):
 
 @command("synthetic")
 def cmd_synthetic(cfg, lay, args):
-    """--splits images|ops (default both); --limit N = count."""
-    which = args.splits or ["images", "ops"]
+    """--splits images ops tracking (default all); --limit N = image/session count."""
+    which = args.splits or ["images", "ops", "tracking"]
     out = {}
     if "images" in which:
         from . import synthetic_images
@@ -247,6 +247,10 @@ def cmd_synthetic(cfg, lay, args):
     if "ops" in which:
         from . import synthetic_ops
         out["ops"] = synthetic_ops.generate(lay.root, args.limit or cfg["synthetic"]["sessions"], args.seed or cfg["synthetic"]["ops_seed"])
+    if "tracking" in which:
+        from . import synthetic_video
+        out["tracking"] = synthetic_video.generate(lay.root, cfg["synthetic"]["tracking_sequences"], cfg["synthetic"]["tracking_seed0"],
+                                                   cfg["synthetic"]["tracking_frames"])
     return out
 
 
@@ -373,7 +377,7 @@ def cmd_release(cfg, lay, args):
 @command("report")
 def cmd_report(cfg, lay, args):
     from . import report
-    return report.build(cfg, lay)
+    return {"summary": report.build(cfg, lay), "previews": report.previews(lay)}
 
 
 @command("run-all")

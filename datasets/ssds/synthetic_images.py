@@ -203,10 +203,7 @@ def populate(rng: random.Random, prims, state, room) -> dict:
     return truth
 
 
-def render(seed: int, out_dir: Path) -> dict:
-    rng = random.Random(seed)
-    layout, prims, state = generate_layout(rng)
-    truth = populate(rng, prims, state, (layout["width"], layout["height"]))
+def pick_camera(rng: random.Random, layout: dict) -> tuple[Camera, str]:
     view = rng.choices(["overhead", "oblique"], [1, 2])[0]
     cxr, cyr = layout["width"] / 2, layout["height"] / 2
     if view == "overhead":
@@ -216,14 +213,16 @@ def render(seed: int, out_dir: Path) -> dict:
         corner_x = rng.choice([0.0, layout["width"]]) if rng.random() < 0.5 else cxr + rng.uniform(-200, 200)
         cam = Camera((corner_x, cyr + side * layout["height"] / 2, rng.uniform(270, 340)),     # wall/corner mount, CCTV-like
                      (cxr, cyr - side * rng.uniform(0, 100), 0), rng.uniform(70, 95))
-    light = rng.uniform(0.45, 1.15)
-    lighting = "low" if light < 0.65 else "normal"
-    floor = rng.choice([(180, 170, 160), (120, 100, 85), (200, 200, 205), (90, 90, 95)])
+    return cam, view
+
+
+def rasterize(prims: list[Prim], cam: Camera, light: float, floor: tuple, noise_seed: int, noise_sigma: float, blur: float):
+    """Painter's-order rendering of RGB + instance mask; returns (rgb uint8, mask int32, objects with exact visible
+    and amodal boxes and visible fraction, parts-by-oid)."""
     img = Image.new("RGB", (W, H), _shade(floor, 1.0, light))
     mask = Image.new("I", (W, H), 0)
     di, dm = ImageDraw.Draw(img), ImageDraw.Draw(mask)
     drawable = []
-    full_area = {}
     for p in prims:
         fs = _faces(p, cam)
         if fs is None:
@@ -233,11 +232,10 @@ def render(seed: int, out_dir: Path) -> dict:
     for depth, p, poly, k in sorted(drawable, key=lambda z: -z[0]):
         di.polygon(poly, fill=_shade(p.color, k, light))
         dm.polygon(poly, fill=p.oid)
-    # full (unoccluded) silhouettes for visible-fraction computation
     parts: dict[int, list[Prim]] = {}
     for p in prims:
         parts.setdefault(p.oid, []).append(p)
-    amodal = {}
+    full_area, amodal = {}, {}
     for o, ps in parts.items():
         sil = Image.new("1", (W, H), 0)
         ds = ImageDraw.Draw(sil)
@@ -249,26 +247,41 @@ def render(seed: int, out_dir: Path) -> dict:
         if full_area[o]:
             ys_, xs_ = np.nonzero(a)
             amodal[o] = [int(xs_.min()), int(ys_.min()), int(xs_.max() - xs_.min() + 1), int(ys_.max() - ys_.min() + 1)]
-    if rng.random() < 0.3:
-        img = img.filter(ImageFilter.GaussianBlur(rng.uniform(0.6, 1.8)))
+    if blur:
+        img = img.filter(ImageFilter.GaussianBlur(blur))
     arr = np.asarray(img).astype(np.int16)
-    arr = np.clip(arr + np.random.default_rng(seed).normal(0, rng.uniform(1, 7), arr.shape), 0, 255).astype(np.uint8)
+    arr = np.clip(arr + np.random.default_rng(noise_seed).normal(0, noise_sigma, arr.shape), 0, 255).astype(np.uint8)
     m = np.asarray(mask)
     objects = []
-    by_oid = {o: ps[0] for o, ps in parts.items()}
-    for p in by_oid.values():
-        ys, xs = np.nonzero(m == p.oid)
-        vis = len(xs)
-        full = full_area.get(p.oid, 0)
+    for o, ps in parts.items():
+        p = ps[0]
+        ys, xs = np.nonzero(m == o)
+        vis, full = len(xs), full_area.get(o, 0)
         if vis == 0 or full == 0:
             continue
-        o = {"id": f"syn{seed}#{p.oid}", "oid": p.oid, "class": p.cls, "bbox": [int(xs.min()), int(ys.min()), int(xs.max() - xs.min() + 1), int(ys.max() - ys.min() + 1)],
-             "bbox_amodal": amodal[p.oid], "visible_pixels": vis, "visible_fraction": round(min(1.0, vis / full), 3), "provenance": "synthetic"}
+        ob = {"oid": o, "class": p.cls, "bbox": [int(xs.min()), int(ys.min()), int(xs.max() - xs.min() + 1), int(ys.max() - ys.min() + 1)],
+              "bbox_amodal": amodal[o], "visible_pixels": vis, "visible_fraction": round(min(1.0, vis / full), 3), "provenance": "synthetic"}
         if p.cls == "person":
-            o["posture"], o["role"] = p.meta["posture"], p.meta["role"]
+            ob["posture"], ob["role"] = p.meta["posture"], p.meta["role"]
         if "table_id" in p.meta:
-            o["table_id"] = p.meta["table_id"]
-        objects.append(o)
+            ob["table_id"] = p.meta["table_id"]
+        objects.append(ob)
+    return arr, m, objects, parts
+
+
+def render(seed: int, out_dir: Path) -> dict:
+    rng = random.Random(seed)
+    layout, prims, state = generate_layout(rng)
+    truth = populate(rng, prims, state, (layout["width"], layout["height"]))
+    cam, view = pick_camera(rng, layout)
+    light = rng.uniform(0.45, 1.15)
+    lighting = "low" if light < 0.65 else "normal"
+    floor = rng.choice([(180, 170, 160), (120, 100, 85), (200, 200, 205), (90, 90, 95)])
+    blur = rng.uniform(0.6, 1.8) if rng.random() < 0.3 else 0.0
+    arr, m, objects, parts = rasterize(prims, cam, light, floor, seed, rng.uniform(1, 7), blur)
+    for o in objects:
+        o["id"] = f"syn{seed}#{o['oid']}"
+    by_oid = {o: ps[0] for o, ps in parts.items()}
     vis_oids = {o["oid"]: o for o in objects}
     relations, observations = [], []
     for p in by_oid.values():

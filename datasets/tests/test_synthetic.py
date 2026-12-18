@@ -88,3 +88,25 @@ def test_invariant_checker_catches_violations():
     # 4. session closed without a settled bill
     bad = [x for x in copy.deepcopy(e) if x["type"] != "restaurant.bill_settled"]
     assert any("unsettled" in v for v in SO.check_invariants(bad, c))
+
+
+def test_tracking_sequence_exact_and_valid(tmp_path):
+    import json
+    from ssds import synthetic_video as V
+    r = V.sequence(300001, tmp_path, 10)
+    d = tmp_path / r["sequence"]
+    meta = json.loads((d / "annotations.json").read_text())
+    gt = (d / "gt" / "gt.txt").read_text().splitlines()
+    assert V.check_sequence(meta, gt) == []
+    assert len(list((d / "img1").glob("*.jpg"))) == 10 and "frameRate=2" in (d / "seqinfo.ini").read_text()
+    ids_by_frame = {}
+    for line in gt:
+        f, t = line.split(",")[:2]
+        ids_by_frame.setdefault(int(f), set()).add(int(t))
+    assert all(len(v) == len(set(v)) for v in ids_by_frame.values())
+    for e in meta["events"]:
+        assert e["end_s"] <= meta["duration_s"] and e["event"] in ("staff_approach", "staff_table_interaction", "food_delivery", "arrival", "seating", "customer_departure")
+    bad = dict(meta, events=[dict(meta["events"][0], end_s=-1.0)])
+    assert V.check_sequence(bad, gt)
+    r2 = V.sequence(300001, tmp_path / "again", 10)
+    assert (tmp_path / "again" / r["sequence"] / "gt" / "gt.txt").read_text() == "\n".join(gt) + "\n"

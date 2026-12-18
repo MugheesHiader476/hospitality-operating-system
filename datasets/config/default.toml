@@ -37,6 +37,9 @@ images = 3000
 image_seed0 = 100000
 sessions = 10000
 ops_seed = 8
+tracking_sequences = 40
+tracking_seed0 = 300000
+tracking_frames = 40
 
 [release]
 version = "ssds-0.1.0"

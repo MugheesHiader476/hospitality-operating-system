@@ -194,6 +194,29 @@ def build(cfg: dict, lay: Layout, version: str, split_of: dict, groups: dict, ve
             if p.suffix in (".parquet", ".csv", ".json") or p.name == "commands.jsonl":
                 _link(p, tmp / "operations" / "synthetic" / p.name)
 
+    # synthetic tracking sequences (MOT) + temporal events; the whole sequence is the split unit
+    trk = lay.path("synthetic") / "tracking"
+    seq_split = {}
+    if trk.exists():
+        from .split import _bucket
+        ev_rows = []
+        for sd in sorted(x for x in trk.iterdir() if x.is_dir()):
+            sp = _bucket(f"track|{sd.name}", cfg.get("split", {}).get("seed", 8), {"train": .7, "val": .15, "test": .15})
+            seq_split[sd.name] = sp
+            for f in sd.rglob("*"):
+                if f.is_file():
+                    _link(f, tmp / "tracking" / "synthetic" / sp / sd.name / f.relative_to(sd))
+            meta = json.loads((sd / "annotations.json").read_text())
+            for e in meta["events"]:
+                ev_rows.append({"sequence": sd.name, "split": sp, "origin": "synthetic", "provenance": "synthetic", **e})
+        (tmp / "temporal").mkdir(exist_ok=True)
+        with open(tmp / "temporal" / "synthetic_events.jsonl", "w") as f:
+            for r in ev_rows:
+                f.write(json.dumps(r, sort_keys=True) + "\n")
+        write_json(tmp / "tracking" / "split.json", seq_split)
+        counts["tracking"] = {"sequences": len(seq_split), "by_split": dict(Counter(seq_split.values())), "temporal_events": len(ev_rows),
+                              "events_by_type": dict(Counter(r["event"] for r in ev_rows))}
+
     # manifests
     allsamples = kept_real + kept_syn
     with open(tmp / "split_manifest.jsonl", "w") as f:

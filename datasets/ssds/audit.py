@@ -95,6 +95,22 @@ def audit_release(rel: Path) -> dict:
                     errors.append(f"bad YOLO line in {lab.name}: {line}")
                     break
         stats[f"yolo_label_files:{root.parent.name}"] = n_lab
+    for gt in sorted((rel / "tracking").rglob("gt/gt.txt")) if (rel / "tracking").exists() else []:
+        seq = gt.parent.parent
+        info = dict(l.split("=", 1) for l in (seq / "seqinfo.ini").read_text().splitlines() if "=" in l)
+        n, w, h = int(info["seqLength"]), int(info["imWidth"]), int(info["imHeight"])
+        if len(list((seq / "img1").glob("*.jpg"))) != n:
+            errors.append(f"{seq.name}: frame count mismatch")
+        per_frame = defaultdict(set)
+        for line in gt.read_text().split():
+            f, tid, x, y, bw, bh, _c, _k, vis = line.split(",")
+            if tid in per_frame[f]:
+                errors.append(f"{seq.name}: duplicate track {tid} in frame {f}")
+            per_frame[f].add(tid)
+            if not (1 <= int(f) <= n) or int(x) < 0 or int(y) < 0 or int(x) + int(bw) > w or int(y) + int(bh) > h or not (0 < float(vis) <= 1):
+                errors.append(f"{seq.name}: invalid MOT line {line}")
+                break
+        stats["tracking_sequences"] += 1
     occ = (rel / "occupancy" / "table_observations.csv")
     if occ.exists():
         stats["occupancy_rows"] = sum(1 for _ in occ.open()) - 1
