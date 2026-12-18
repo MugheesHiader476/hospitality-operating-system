@@ -26,6 +26,28 @@ def _link(src: Path, dst: Path) -> None:
         shutil.copy2(src, dst)
 
 
+def build_time() -> str:
+    """Reproducible build timestamp: SOURCE_DATE_EPOCH if set, else the HEAD commit time (same commit -> same bytes)."""
+    import datetime
+    epoch = os.environ.get("SOURCE_DATE_EPOCH")
+    if not epoch:
+        try:
+            epoch = subprocess.run(["git", "-C", str(REPO), "log", "-1", "--format=%ct"], capture_output=True, text=True, timeout=10).stdout.strip()
+        except Exception:
+            epoch = ""
+    if not epoch:
+        return now()
+    return datetime.datetime.fromtimestamp(int(epoch), datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _git_dirty() -> bool | None:
+    try:
+        return bool(subprocess.run(["git", "-C", str(REPO), "status", "--porcelain", "--", "datasets", "../docs"],
+                                   capture_output=True, text=True, timeout=10).stdout.strip())
+    except Exception:
+        return None
+
+
 def _git_commit() -> str:
     try:
         return subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"], capture_output=True, text=True, timeout=10).stdout.strip()
@@ -34,7 +56,7 @@ def _git_commit() -> str:
 
 
 def _coco_doc(cats, images, anns, desc):
-    return {"info": {"description": desc, "version": "see release manifest", "date_created": now()},
+    return {"info": {"description": desc, "version": "see release manifest", "date_created": build_time()},
             "licenses": [], "categories": cats, "images": images, "annotations": anns}
 
 
@@ -228,8 +250,8 @@ def build(cfg: dict, lay: Layout, version: str, split_of: dict, groups: dict, ve
     shutil.copy2(DOCS / "DATASET_LICENSE_REGISTRY.json", tmp / "license_registry.json")
     shutil.copy2(DOCS / "DATASET_ONTOLOGY.json", tmp / "ontology.json")
     write_json(tmp / "counts.json", counts)
-    write_json(tmp / "processing_config.json", {"config": json.loads(json.dumps(cfg, default=str)), "code_commit": _git_commit(),
-               "requirements_lock_sha256": sha256_file(REPO / "requirements.lock"), "created": now()})
+    write_json(tmp / "processing_config.json", {"config": json.loads(json.dumps(cfg, default=str)), "code_commit": _git_commit(), "worktree_dirty": _git_dirty(),
+               "requirements_lock_sha256": sha256_file(REPO / "requirements.lock"), "created": build_time()})
     write_json(tmp / "provenance.json", {"real_labels": "source_provided (COCO 2017 human annotations, CC BY 4.0)",
                "candidates": "ai_candidate (separate files under candidates/)", "occupancy_real": "heuristic_candidate",
                "synthetic": "synthetic exact geometry", "human_reviewed": len(list(read_jsonl(lay.path("verified") / "labels.jsonl"))),

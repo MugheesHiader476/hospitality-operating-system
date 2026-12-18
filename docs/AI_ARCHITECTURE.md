@@ -33,3 +33,17 @@ Python service owns inference and versioned evidence batches. FastAPI is optiona
 Compare a small detector with RT-DETR and a rights-cleared YOLO candidate using identical splits. Add reviewed segmentation masks where bounding boxes confuse neighboring tables, pose when seat anchors are ambiguous, ByteTrack against motion-only alternatives and a short temporal classifier against deterministic dwell rules. Disable persistent appearance identification. Report detector AP, mask IoU, pose error, IDF1, exact count, per-table occupancy, temporal precision/recall and abstention. Fit calibration on validation only, inspect reliability curves and error by lighting, crowding, camera and occlusion. Freeze thresholds before blind evaluation. Low confidence, mismatched versions or invalid calibration route to review or unknown.
 
 A confirmed waiter task can label a service timeline. An observation cannot certify attendance, enter an order, mark a quantity served or establish payment. Shadow releases first, canary by branch after approval, revert signed artifact and thresholds together on regression or health alarm. Persistent records retain original provenance. [Streaming boundary](CAMERA_ARCHITECTURE.md)
+
+## Phase 8A outcome (18 Dec 2026)
+
+The dataset pipeline exists: the `ssds` package (DATASET_PIPELINE_ARCHITECTURE.md). It produced the first immutable provisional release, `ssds-0.1.0`. Facts that constrain the decisions above:
+
+- **Candidate annotators, measured locally on a 4 GB Quadro P2000 (sm_61, served by the torch cu126 sm_60 kernels):**
+  - RT-DETR R50 (Apache-2.0) at fp32 batch 4: 6.2 images/s, 0.68 GB peak.
+  - Faster R-CNN v2 (torchvision) at batch 1: about 1 image/s. Batch 4 ran out of memory.
+  - ViTPose-B (Apache-2.0) on detected persons.
+  - SigLIP-B (Apache-2.0) for zero-shot scene tags and embeddings.
+- **Licensing:** OpenAI CLIP was not used, because its model card declares no licence. AGPL detector stacks were not used.
+- **Ontology:** ontology 1.0.0 (`DATASET_ONTOLOGY.json`) separates visual facts from operational interpretation, and adds a `heuristic_candidate` provenance for rule-derived labels.
+- **Operational mapping:** each name in the mapping section of the ontology was checked against the POS source.
+- **What the agreement numbers mean:** every agreement number is candidate vs COCO source labels, on data the models were trained on or selected with. None is a quality gate. 8B benchmark selection must use reviewed venue data (PHASE8B_READINESS.md).

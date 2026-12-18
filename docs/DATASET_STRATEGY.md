@@ -43,3 +43,16 @@ The dedicated dataset instruction remains necessary. None is inferred from the P
 | Training → deployment | Data/code/config hashes, model card, per-slice evidence, independent reviewer, engine parity and signed prior release | No blind test, unapproved weights, performance or rollback gate failure |
 
 On rights withdrawal disable access, trace descendants to labels, releases and models, quarantine affected outputs and determine required deletion or retraining under applicable terms. Active learning nominations require separate consent/rights review and independent relabeling. Never feed staff corrections straight into a deployed model.
+
+## Phase 8A execution (18 Dec 2026)
+
+This strategy was executed locally on the `phase8a/datasets` branch. See [PHASE8A_EXECUTION.md](PHASE8A_EXECUTION.md) for actual numbers and [DATASET_PIPELINE_ARCHITECTURE.md](DATASET_PIPELINE_ARCHITECTURE.md) for the implementation.
+
+| Item | Outcome |
+|---|---|
+| Corpora with real data | COCO 2017 dining-context images, licence-filtered: detection, segmentation and keypoints with source labels |
+| Synthetic corpora | Detection, occupancy, relations, tracking and temporal events (exact), plus operational sessions |
+| Rule-derived candidates | Posture, association and occupancy |
+| Not acquired | Restaurant-specific or CCTV imagery, real video, and real service actions. Blockers: credentials and authorisation. |
+| Boundary contracts above | Implemented as code gates: licence gate, leakage gate, immutable release, audit |
+| Review → export boundary | **Not met**: no double-reviewed sample. The release is therefore provisional. |
