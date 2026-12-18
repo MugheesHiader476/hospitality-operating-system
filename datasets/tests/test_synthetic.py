@@ -1,0 +1,90 @@
+import copy
+import hashlib
+
+import numpy as np
+from PIL import Image
+
+from ssds import synthetic_images as SI
+from ssds import synthetic_ops as SO
+
+
+def test_render_is_deterministic_and_exact(tmp_path):
+    a = SI.render(123, tmp_path / "a")
+    b = SI.render(123, tmp_path / "b")
+    ha = hashlib.sha256((tmp_path / "a" / "syn_000123.png").read_bytes()).hexdigest()
+    hb = hashlib.sha256((tmp_path / "b" / "syn_000123.png").read_bytes()).hexdigest()
+    assert ha == hb and a["objects"] == b["objects"]
+    mask = np.asarray(Image.open(tmp_path / "a" / "syn_000123_mask.png"))
+    ids = {o["id"] for o in a["objects"]}
+    for o in a["objects"]:
+        x, y, w, h = o["bbox"]
+        assert 0 <= x and 0 <= y and x + w <= SI.W and y + h <= SI.H and 0 < o["visible_fraction"] <= 1
+        oid = int(o["id"].split("#")[1])
+        ys, xs = np.nonzero(mask == oid)
+        assert (xs.min(), ys.min(), xs.max() - xs.min() + 1, ys.max() - ys.min() + 1) == tuple(o["bbox"])     # box == visible mask extent
+        assert o["provenance"] == "synthetic"
+    for r in a["relations"]:
+        assert r["subject"] in ids and r["object"] in ids
+    for t in a["table_observations"]:
+        assert t["observation"] in ("occupied", "empty", "partially_observed", "obstructed")
+        if t["observation"] == "occupied":
+            assert t["guests_visible"] >= 1
+        if t["observation"] == "obstructed":
+            assert t["guests_true"] >= 1 and t["guests_visible"] == 0
+
+
+def test_layout_document_shape():
+    import random
+    layout, _, _ = SI.generate_layout(random.Random(5))
+    assert layout["unit"] == "cm" and layout["width"] >= 100
+    for e in layout["elements"]:
+        assert e["type"] in ("table", "chair") and e["w"] > 0 and 0 <= e["rotation"] < 360 and e["shape"] in ("rect", "round")
+
+
+def _run(n=300, seed=3):
+    events, commands = [], []
+    for branch, t in ((1, 10), (2, 12)):
+        sim = SO.Sim(seed, branch, t)
+        d = 0
+        while sim.ids["session"] < n // 2 and d < 50:
+            sim.day(d, n // 2)
+            d += 1
+        while sim.q:
+            tt, _, fn, a = __import__("heapq").heappop(sim.q)
+            if fn in (sim.arrival, sim.arrival_retry):
+                continue
+            fn(tt, *a)
+        events += sim.events
+        commands += sim.commands
+    return events, commands
+
+
+def test_ops_valid_and_deterministic():
+    e1, c1 = _run()
+    e2, c2 = _run()
+    assert e1 == e2 and c1 == c2
+    assert SO.check_invariants(e1, c1) == []
+    types = {e["type"] for e in e1}
+    for t in ("restaurant.waitlist_joined", "restaurant.reservation_noshow", "restaurant.order_item_cancelled", "restaurant.table_ready"):
+        assert t in types
+
+
+def test_invariant_checker_catches_violations():
+    e, c = _run(120)
+    # 1. double seating at a busy table
+    first = next(x for x in e if x["type"] == "restaurant.table_assigned")
+    bad = e + [dict(first, t=first["t"] + 0.01, session=99999)]
+    assert any("busy" in v for v in SO.check_invariants(bad, c))
+    # 2. line served before it was ready
+    bad = copy.deepcopy(e)
+    i = next(k for k, x in enumerate(bad) if x["type"] == "restaurant.kitchen_ready")
+    j = next(k for k, x in enumerate(bad) if x["type"] == "restaurant.item_served" and x["line"] == bad[i]["line"])
+    bad[j]["t"] = bad[i]["t"] - 5
+    assert any("line order" in v or "departed before" in v for v in SO.check_invariants(bad, c))
+    # 3. table marked ready without cleaning
+    bad = copy.deepcopy(e)
+    bad = [x for x in bad if not (x["type"] == "restaurant.table_cleaning")]
+    assert any("ready from" in v for v in SO.check_invariants(bad, c))
+    # 4. session closed without a settled bill
+    bad = [x for x in copy.deepcopy(e) if x["type"] != "restaurant.bill_settled"]
+    assert any("unsettled" in v for v in SO.check_invariants(bad, c))

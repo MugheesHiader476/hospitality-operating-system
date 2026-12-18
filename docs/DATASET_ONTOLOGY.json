@@ -7,12 +7,13 @@
     "Absence of an annotation is unknown, never a negative, unless the source declares exhaustive coverage for that class in that sample.",
     "Roles come from verified operational context (e.g. staff-recorded service events), never identity, demographics or clothing alone.",
     "No identity, face, biometric, emotion or demographic attributes exist in this ontology. Track ids are anonymous and short-lived.",
-    "Every label carries provenance: verified | source_provided | ai_candidate | human_reviewed | synthetic | unknown."
+    "Every label carries provenance: verified | source_provided | ai_candidate | heuristic_candidate (rule-derived from other labels) | human_reviewed | synthetic | unknown. Only human_reviewed and synthetic (exact geometry) may count as verified labels."
   ],
   "provenance": [
     "verified",
     "source_provided",
     "ai_candidate",
+    "heuristic_candidate",
     "human_reviewed",
     "synthetic",
     "unknown"
