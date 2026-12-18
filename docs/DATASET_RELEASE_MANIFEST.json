@@ -194,7 +194,7 @@
   "groups_crossing_splits": 0,
   "identical_bytes_crossing_splits": 0
  },
- "reproducibility": "rebuild from the same commit produced byte-identical checksums.sha256 (verified 18 Dec 2026)",
+ "reproducibility": "checkout of code_commit 6d83cd1 + re-export produced byte-identical checksums.sha256 (verified twice on 18 Dec 2026, the second time following DATASET_REPRODUCIBILITY_GUIDE.md)",
  "loader_smoke": "COCO/YOLO/parquet loaders pass; 10-step untrained-detector forward/backward finite; no weights saved",
  "reports": [
   "DATASET_QUALITY_REPORT.md",
@@ -202,5 +202,9 @@
   "DATASET_SPLIT_REPORT.md",
   "SYNTHETIC_DATA_REPORT.md",
   "PHASE8A_EXECUTION.md"
+ ],
+ "known_release_errata": [
+  "license_registry.json inside the release (copied from docs at 6d83cd1) lists only RT-DETR; Faster R-CNN, ViTPose, SigLIP (and rejected CLIP) entries were added to docs/DATASET_LICENSE_REGISTRY.json at 6241145. The release's labels are unaffected (real ground truth is COCO source labels); candidate files record model id and revision.",
+  "license_registry.json inside the release describes COCO licence id 5 as commercial-candidate; the code always treated it as sharealike_restricted and no id-5 image was acquired."
  ]
 }

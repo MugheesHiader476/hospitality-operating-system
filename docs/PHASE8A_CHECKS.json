@@ -61,7 +61,7 @@
   {
    "id": "C12",
    "check": "release reproducibility",
-   "result": "rebuild byte-identical checksums.sha256 (5125763e...fbfc22)"
+   "result": "rebuild byte-identical checksums.sha256 (5125763e...fbfc22); repeated by checking out the recorded code_commit per the reproducibility guide: identical"
   },
   {
    "id": "C13",
