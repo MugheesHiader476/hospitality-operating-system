@@ -96,3 +96,7 @@ Next actions: finish the train stream; re-run selection (val+test+train); bounde
   5. Write all §24 reports and the errata (events.parquet columns, 0.1.1 config version, Confidence bug, stale cache, traversal fix, hardlink risk).
   6. Run the full test suite, then stop at the 8B gate.
   7. Ask the owner about write-protecting the releases.
+- Association image study result (3,000 synthetic images, 28,353 persons; synthetic, not field accuracy). Accuracy with 95 % confidence interval:
+  - mask_contact: 0.891 (0.887–0.894)
+  - mask_contact + posture oracle: 0.962 (0.960–0.964). This upper bound uses true posture and cannot be achieved by a real system.
+  - Conclusion: posture plus temporal persistence is needed to approach the ≥ 98 % occupancy gate.
