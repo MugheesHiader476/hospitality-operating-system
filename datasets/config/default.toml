@@ -1,0 +1,32 @@
+# Phase 8A pipeline configuration. Paths are relative to this repository's parent workspace unless absolute.
+[paths]
+root = "../../data"         # hoteldataset/data (outside git; resolved relative to datasets/)
+
+[budget]
+max_total_bytes = 10_000_000_000      # hard cap under data/ (48 GB free measured after the 5.6 GB ML venv, 2026-12-18)
+min_free_bytes = 25_000_000_000       # never let the disk drop below this
+max_source_bytes = 6_000_000_000      # per source
+concurrency = 4
+timeout_seconds = 30
+retries = 3
+
+[coco]
+release = "2017"
+annotations_url = "http://images.cocodataset.org/annotations/annotations_trainval2017.zip"
+annotations_sha256 = ""               # pinned after first verified download (see manifest)
+splits = ["val2017", "train2017"]
+# Licence pools are decided by licence NAME read from the annotation file (ssds.licenses), never by id alone.
+max_images = 6000
+seed = 8
+
+[annotate]
+model = "PekingU/rtdetr_r50vd"
+model_revision = "main"
+batch_size = 4
+min_score = 0.15
+
+[split]
+train = 0.70
+val = 0.15
+test = 0.15
+seed = 8

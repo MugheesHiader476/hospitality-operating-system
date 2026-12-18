@@ -1,0 +1,324 @@
+{
+  "ontology": "securestore-restaurant-vision",
+  "version": "1.0.0",
+  "created": "2026-12-18",
+  "principles": [
+    "Observable visual facts are separate from business interpretations. A person beside a table is not a waiter; an empty-looking table is not operationally ready.",
+    "Absence of an annotation is unknown, never a negative, unless the source declares exhaustive coverage for that class in that sample.",
+    "Roles come from verified operational context (e.g. staff-recorded service events), never identity, demographics or clothing alone.",
+    "No identity, face, biometric, emotion or demographic attributes exist in this ontology. Track ids are anonymous and short-lived.",
+    "Every label carries provenance: verified | source_provided | ai_candidate | human_reviewed | synthetic | unknown."
+  ],
+  "provenance": [
+    "verified",
+    "source_provided",
+    "ai_candidate",
+    "human_reviewed",
+    "synthetic",
+    "unknown"
+  ],
+  "geometry": {
+    "bbox": "absolute pixels [x_min,y_min,width,height], origin top-left, x right, y down, on the orientation-normalised image",
+    "polygon": "absolute pixels [x1,y1,...], at least 3 points",
+    "keypoints": "COCO-17 order, [x,y,v] with v 0=not labelled,1=labelled not visible,2=visible",
+    "time": "seconds from clip start (float) plus source frame index; wall-clock timestamps are UTC ISO-8601 when known"
+  },
+  "physical_objects": [
+    {
+      "id": 1,
+      "name": "person",
+      "group": "physical",
+      "description": "Any human, including partially visible people; posters, mirrors and mannequins are not persons (see hard negatives)."
+    },
+    {
+      "id": 2,
+      "name": "dining_table",
+      "group": "physical",
+      "description": "A table used for eating or drinking, including combined tables (each physical table labelled separately when separable)."
+    },
+    {
+      "id": 3,
+      "name": "chair",
+      "group": "physical",
+      "description": "Single-occupant seat with or without back, including stools."
+    },
+    {
+      "id": 4,
+      "name": "booth",
+      "group": "physical",
+      "description": "Fixed upholstered bench seating attached to a table or wall."
+    },
+    {
+      "id": 5,
+      "name": "bench",
+      "group": "physical",
+      "description": "Multi-occupant movable or fixed bench that is not a booth."
+    },
+    {
+      "id": 6,
+      "name": "sofa",
+      "group": "physical",
+      "description": "Upholstered multi-seat furniture (COCO 'couch'); not assumed to be a booth."
+    },
+    {
+      "id": 7,
+      "name": "counter",
+      "group": "physical",
+      "description": "Bar or service counter."
+    },
+    {
+      "id": 8,
+      "name": "plate",
+      "group": "physical",
+      "description": "Flat dish."
+    },
+    {
+      "id": 9,
+      "name": "bowl",
+      "group": "physical",
+      "description": "Bowl."
+    },
+    {
+      "id": 10,
+      "name": "cup",
+      "group": "physical",
+      "description": "Cup or mug."
+    },
+    {
+      "id": 11,
+      "name": "glass",
+      "group": "physical",
+      "description": "Drinking glass including wine glass."
+    },
+    {
+      "id": 12,
+      "name": "bottle",
+      "group": "physical",
+      "description": "Bottle."
+    },
+    {
+      "id": 13,
+      "name": "cutlery",
+      "group": "physical",
+      "description": "Fork, knife or spoon."
+    },
+    {
+      "id": 14,
+      "name": "tray",
+      "group": "physical",
+      "description": "Serving tray."
+    },
+    {
+      "id": 15,
+      "name": "food_item",
+      "group": "physical",
+      "description": "Prepared food visible as an item (pizza, sandwich, cake...)."
+    },
+    {
+      "id": 16,
+      "name": "food_container",
+      "group": "physical",
+      "description": "Takeaway box, pot or other container holding food."
+    },
+    {
+      "id": 17,
+      "name": "cleaning_equipment",
+      "group": "physical",
+      "description": "Cloth, spray bottle, mop, bucket, cart used for cleaning."
+    },
+    {
+      "id": 18,
+      "name": "kitchen_equipment",
+      "group": "physical",
+      "description": "Oven, microwave, refrigerator, sink, toaster, pass/heat lamp."
+    }
+  ],
+  "posture": [
+    "seated",
+    "standing",
+    "walking",
+    "bending",
+    "reaching",
+    "other",
+    "unknown"
+  ],
+  "contextual_role": {
+    "values": [
+      "customer",
+      "staff",
+      "waiter",
+      "kitchen_staff",
+      "unknown"
+    ],
+    "default": "unknown",
+    "rule": "Assigned only from verified operational context or human review with documented evidence. Never from appearance alone. Model outputs for role are ai_candidate at most."
+  },
+  "table_observation": {
+    "values": [
+      "occupied",
+      "empty",
+      "partially_observed",
+      "obstructed",
+      "unknown"
+    ],
+    "rule": "A visual observation of persons seated at/associated with the table. Not readiness, not billing, not reservation state."
+  },
+  "service_actions": [
+    "arrival",
+    "seating",
+    "menu_interaction",
+    "staff_approach",
+    "staff_table_interaction",
+    "food_delivery",
+    "beverage_delivery",
+    "food_collection",
+    "customer_departure",
+    "dish_collection",
+    "cleaning",
+    "other",
+    "unknown"
+  ],
+  "spatial_relations": [
+    {
+      "name": "person_at_table",
+      "subject": "person",
+      "object": "dining_table"
+    },
+    {
+      "name": "person_on_chair",
+      "subject": "person",
+      "object": "chair"
+    },
+    {
+      "name": "object_on_table",
+      "subject": "physical",
+      "object": "dining_table"
+    },
+    {
+      "name": "person_in_region",
+      "subject": "person",
+      "object": "region"
+    },
+    {
+      "name": "staff_interacting_with_table",
+      "subject": "person",
+      "object": "dining_table",
+      "requires_role": "staff|waiter"
+    },
+    {
+      "name": "person_entering_region",
+      "subject": "person",
+      "object": "region"
+    },
+    {
+      "name": "person_leaving_region",
+      "subject": "person",
+      "object": "region"
+    }
+  ],
+  "temporal_event": {
+    "fields": {
+      "event": "service_actions value",
+      "start_s": "float",
+      "end_s": "float",
+      "start_uncertainty_s": "float",
+      "end_uncertainty_s": "float",
+      "entities": "anonymous track ids",
+      "evidence": "frame indices or clip ids",
+      "provenance": "see provenance",
+      "confidence": "0..1 or null"
+    },
+    "invariants": [
+      "end_s >= start_s",
+      "uncertainties >= 0",
+      "entities reference tracks present in the clip"
+    ]
+  },
+  "scene_attributes": {
+    "viewpoint": [
+      "overhead",
+      "oblique",
+      "eye_level",
+      "unknown"
+    ],
+    "lighting": [
+      "normal",
+      "low",
+      "backlit",
+      "mixed",
+      "unknown"
+    ],
+    "environment": [
+      "restaurant_dining",
+      "bar",
+      "kitchen",
+      "cafe",
+      "outdoor_dining",
+      "home_dining",
+      "other_indoor",
+      "other_outdoor",
+      "unknown"
+    ],
+    "occlusion": [
+      "none",
+      "partial",
+      "heavy",
+      "unknown"
+    ],
+    "camera_obstruction": [
+      "none",
+      "partial",
+      "full",
+      "unknown"
+    ]
+  },
+  "operational_mapping": {
+    "note": "How visual labels relate to the authoritative POS (PHASE8A_READINESS.md). Visual observations are evidence only; they never create sessions, orders, payments or bookings.",
+    "table_observation.occupied": "evidence for rest_assignments open (occupancy=occupied); compared, never written",
+    "person count at table": "evidence for rest_sessions.guests",
+    "service_actions.food_delivery": "evidence for rest_deliveries(kind='served') / rest_order_lines.served_at / outbox restaurant.item_served",
+    "service_actions.cleaning": "evidence for rest_tables.readiness (dirty->cleaning->ready) / outbox restaurant.table_cleaning, restaurant.table_ready",
+    "service_actions.arrival|seating": "evidence for rest_sessions.opened_at / outbox restaurant.session_opened, restaurant.reservation_arrived, restaurant.reservation_seated",
+    "service_actions.customer_departure": "evidence for rest_sessions.departed_at / outbox restaurant.session_departed, restaurant.table_vacated",
+    "dining_table": "maps to rest_layout_tables via camera calibration (image->floor cm) and layout_version_id",
+    "chair|booth|bench": "maps to layout document element ids (rest_layout_versions.document)",
+    "service_actions.staff_table_interaction": "evidence for restaurant.assistance_logged / restaurant.waiter_assigned (role only from these records)",
+    "_verified": "Every table, column and event name above was grepped in pos-app/packages (restaurant/support.ts 68 event kinds, database/v5.ts) on 2026-12-18."
+  },
+  "source_mappings": {
+    "coco2017": {
+      "person": "person",
+      "dining table": "dining_table",
+      "chair": "chair",
+      "bench": "bench",
+      "couch": "sofa",
+      "cup": "cup",
+      "wine glass": "glass",
+      "bowl": "bowl",
+      "bottle": "bottle",
+      "fork": "cutlery",
+      "knife": "cutlery",
+      "spoon": "cutlery",
+      "pizza": "food_item",
+      "sandwich": "food_item",
+      "cake": "food_item",
+      "donut": "food_item",
+      "hot dog": "food_item",
+      "broccoli": "food_item",
+      "carrot": "food_item",
+      "banana": "food_item",
+      "apple": "food_item",
+      "orange": "food_item",
+      "oven": "kitchen_equipment",
+      "microwave": "kitchen_equipment",
+      "refrigerator": "kitchen_equipment",
+      "sink": "kitchen_equipment",
+      "toaster": "kitchen_equipment",
+      "_coverage": "COCO annotates all instances of its 80 classes per image (iscrowd regions excepted). Canonical classes with no COCO source class (plate, tray, booth, counter, food_container, cleaning_equipment) are UNKNOWN in COCO samples, never negative.",
+      "_unmapped": "all other COCO classes are dropped from canonical labels but retained in the raw annotation"
+    },
+    "synthetic_floor_v1": {
+      "_coverage": "exhaustive for every rendered class: labels come from scene geometry"
+    }
+  }
+}

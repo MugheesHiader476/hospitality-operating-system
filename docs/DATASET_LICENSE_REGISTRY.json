@@ -1,0 +1,55 @@
+{
+  "version": "1.0.0",
+  "updated": "2026-12-18",
+  "coco_image_licences": {
+    "1": {
+      "name": "Attribution-NonCommercial-ShareAlike 2.0",
+      "use": "excluded (non-commercial)"
+    },
+    "2": {
+      "name": "Attribution-NonCommercial 2.0",
+      "use": "excluded (non-commercial)"
+    },
+    "3": {
+      "name": "Attribution-NonCommercial-NoDerivs 2.0",
+      "use": "excluded"
+    },
+    "4": {
+      "name": "Attribution 2.0",
+      "use": "commercial-candidate (attribution)"
+    },
+    "5": {
+      "name": "Attribution-ShareAlike 2.0",
+      "use": "commercial-candidate with share-alike obligations; flagged per sample"
+    },
+    "6": {
+      "name": "Attribution-NoDerivs 2.0",
+      "use": "excluded (no derivatives; annotation overlays and crops are derivatives)"
+    },
+    "7": {
+      "name": "No known copyright restrictions",
+      "use": "commercial-candidate"
+    },
+    "8": {
+      "name": "United States Government Work",
+      "use": "commercial-candidate"
+    },
+    "_note": "Names are as recorded in the instances_*.json 'licenses' table; the code reads them from the file, not from this summary."
+  },
+  "quotes": {
+    "coco": "The annotations in this dataset along with this website belong to the COCO Consortium and are licensed under a Creative Commons Attribution 4.0 License. ... The COCO Consortium does not own the copyright of the images. Use of the images must abide by the Flickr Terms of Use.",
+    "openimages_v7": "The annotations are licensed by Google LLC under CC BY 4.0 license. The images are listed as having a CC BY 2.0 license. ... we make no representations or warranties regarding the license status of each image and you should verify the license for each image yourself.",
+    "rtdetr_r50vd": "Hugging Face model card PekingU/rtdetr_r50vd: License: apache-2.0 (code repository lyuwenyu/RT-DETR: Apache-2.0)."
+  },
+  "models": [
+    {
+      "id": "PekingU/rtdetr_r50vd",
+      "license": "apache-2.0",
+      "weights_licence_verified": "model card field only (2026-12-18)",
+      "training_data": "COCO 2017 train (and Objects365 pretraining per paper; unverified here)",
+      "contamination": "Trained on COCO train2017; measured agreement on COCO val2017 is optimistic for unseen restaurant footage and is not field accuracy",
+      "use": "candidate annotation only"
+    }
+  ],
+  "release_rule": "A commercial-candidate release may contain only samples whose source classification is approved or approved_with_restrictions AND whose per-sample media licence is in the commercial-candidate set. Research-only, unclear, restricted and rejected sources are excluded by code (ssds.licenses.gate)."
+}

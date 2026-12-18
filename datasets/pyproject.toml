@@ -1,0 +1,27 @@
+[project]
+name = "ssds"
+version = "0.1.0"
+description = "SecureStore dataset engineering pipeline (Phase 8A). Data and weights live outside git."
+requires-python = ">=3.12,<3.13"
+# Exact pins; torch/torchvision come from the PyTorch cu126 index (Pascal sm_61 compatible), see DATASET_REPRODUCIBILITY_GUIDE.md.
+dependencies = [
+  "numpy==2.2.6",
+  "pillow==11.3.0",
+  "opencv-python-headless==4.12.0.88",
+  "pyarrow==21.0.0",
+  "transformers==4.57.1",
+  "safetensors==0.6.2",
+  "torch==2.7.1",
+  "torchvision==0.22.1",
+]
+[project.optional-dependencies]
+test = ["pytest==8.4.2"]
+[project.scripts]
+ssds = "ssds.cli:main"
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+[tool.setuptools]
+packages = ["ssds"]
+[tool.pytest.ini_options]
+testpaths = ["tests"]

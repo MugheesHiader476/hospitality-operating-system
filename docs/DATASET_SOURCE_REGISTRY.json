@@ -1,0 +1,246 @@
+{
+  "version": "1.0.0",
+  "updated": "2026-12-18",
+  "classifications": [
+    "approved",
+    "approved_with_restrictions",
+    "research_only",
+    "evaluation_only",
+    "license_unclear",
+    "access_restricted",
+    "rejected"
+  ],
+  "sources": [
+    {
+      "id": "coco2017",
+      "name": "COCO 2017 (Common Objects in Context)",
+      "url": "https://cocodataset.org/",
+      "publisher": "COCO Consortium",
+      "version": "2017 (train2017/val2017)",
+      "media_license": "Per-image Flickr licences recorded in the annotation file (licence ids 1-8); 'Use of the images must abide by the Flickr Terms of Use'",
+      "annotation_license": "CC BY 4.0",
+      "commercial_training": "Restricted: only images whose per-image licence id is 4 (CC BY 2.0), 5 (CC BY-SA 2.0, share-alike obligations), 7 (No known copyright restrictions) or 8 (US Government Work)",
+      "redistribution": "Annotations yes with attribution (CC BY 4.0); images only under their own per-image licence with attribution",
+      "attribution": "Lin et al., Microsoft COCO: Common Objects in Context (ECCV 2014); per-image Flickr attribution via flickr_url",
+      "access": "Public HTTP (images.cocodataset.org), no authentication",
+      "formats": [
+        "COCO JSON (instances, person_keypoints, captions)"
+      ],
+      "class_coverage": "80 object classes incl. person, dining table, chair, bench, couch, cup, wine glass, bowl, bottle, cutlery, food; person keypoints (17)",
+      "privacy": "Contains identifiable people in public Flickr photos. No identity labels are derived; faces are not processed.",
+      "classification": "approved_with_restrictions",
+      "verification_evidence": "data/reports/license-evidence/coco_termsofuse.htm sha256 bd019f88ee44c29b2f19c5b99888cf5bc2e7c16f57b6e52af8ed3a60462e8bdd (fetched 2026-12-18 from https://cocodataset.org/dataset/termsofuse.htm); per-image licence table inside instances_*.json",
+      "acquisition_status": "see DATASET_RELEASE_MANIFEST.json / reports (actual counts)"
+    },
+    {
+      "id": "openimages_v7",
+      "name": "Open Images V7",
+      "url": "https://storage.googleapis.com/openimages/web/index.html",
+      "publisher": "Google LLC",
+      "version": "V7",
+      "media_license": "'The images are listed as having a CC BY 2.0 license' with no warranty; per-image verification required",
+      "annotation_license": "CC BY 4.0",
+      "commercial_training": "Plausible per image (CC BY 2.0) after per-image licence verification",
+      "redistribution": "Annotations CC BY 4.0; images per licence",
+      "attribution": "Open Images V7, Google LLC; per-image author attribution",
+      "access": "Public (GCS/CVDF); image lists are large CSVs",
+      "formats": [
+        "CSV boxes, segmentation masks, relationships, localized narratives"
+      ],
+      "class_coverage": "600 boxable classes incl. Plate, Tray? (to confirm), Table, Chair, Person, Tableware",
+      "privacy": "Identifiable people; same handling as COCO",
+      "classification": "approved_with_restrictions",
+      "verification_evidence": "Fetched 2026-12-18 https://storage.googleapis.com/openimages/web/factsfigures_v7.html licensing section (quoted in DATASET_LICENSE_REGISTRY.json)",
+      "acquisition_status": "not_acquired (deferred: index CSVs and per-image licence verification exceed this run's budget; first target for plate/tray coverage)"
+    },
+    {
+      "id": "ava_actions",
+      "name": "AVA Actions",
+      "url": "https://research.google.com/ava/",
+      "publisher": "Google",
+      "version": "v2.2",
+      "media_license": "Source videos are third-party YouTube/film content; media rights not granted by the dataset",
+      "annotation_license": "unverified in this run",
+      "commercial_training": "No (media rights unclear)",
+      "redistribution": "No for media",
+      "attribution": "n/a",
+      "access": "Requires fetching third-party videos",
+      "formats": [
+        "CSV atomic actions"
+      ],
+      "class_coverage": "sit, stand, walk, eat, drink, talk-to, carry",
+      "privacy": "Identifiable people in films",
+      "classification": "rejected",
+      "verification_evidence": "Policy rule: no scraping of video platforms without rights (Phase 8A \u00a78); licence page not fetched",
+      "acquisition_status": "not_acquired"
+    },
+    {
+      "id": "stanford_moma",
+      "name": "Stanford MOMA / MOMA-LRG",
+      "url": "https://moma.stanford.edu/",
+      "publisher": "Stanford University",
+      "version": "unverified",
+      "media_license": "unverified; video-based",
+      "annotation_license": "unverified",
+      "commercial_training": "Unknown",
+      "redistribution": "Unknown",
+      "attribution": "n/a",
+      "access": "Project site; terms not reviewed in this run",
+      "formats": [
+        "activity graphs, temporal intervals"
+      ],
+      "class_coverage": "multi-actor activities incl. dining/service",
+      "privacy": "Identifiable people",
+      "classification": "license_unclear",
+      "verification_evidence": "Not fetched in this run",
+      "acquisition_status": "quarantined_candidate (not acquired)"
+    },
+    {
+      "id": "roboflow_ai_smart_restaurant_surveillance",
+      "name": "AI Smart Restaurant Surveillance (Roboflow Universe)",
+      "url": "https://universe.roboflow.com/",
+      "publisher": "Roboflow Universe community project",
+      "version": "unverified",
+      "media_license": "per-project, unverified",
+      "annotation_license": "per-project, unverified",
+      "commercial_training": "Unknown",
+      "redistribution": "Unknown",
+      "attribution": "per project",
+      "access": "Roboflow API key required; none configured on this workstation",
+      "formats": [
+        "COCO/YOLO via export"
+      ],
+      "class_coverage": "advertised restaurant surveillance classes (unverified)",
+      "privacy": "Likely CCTV of real people; consent provenance unknown",
+      "classification": "access_restricted",
+      "verification_evidence": "No ~/.config/roboflow or ROBOFLOW_API_KEY present (checked 2026-12-18)",
+      "acquisition_status": "blocked (credentials)"
+    },
+    {
+      "id": "roboflow_restaurant_tables",
+      "name": "Restaurant Tables (Roboflow Universe)",
+      "url": "https://universe.roboflow.com/",
+      "publisher": "Roboflow Universe community project",
+      "version": "unverified",
+      "media_license": "per-project, unverified",
+      "annotation_license": "per-project, unverified",
+      "commercial_training": "Unknown",
+      "redistribution": "Unknown",
+      "attribution": "per project",
+      "access": "Roboflow API key required; none configured",
+      "formats": [
+        "COCO/YOLO via export"
+      ],
+      "class_coverage": "table occupancy (advertised)",
+      "privacy": "Unknown capture consent",
+      "classification": "access_restricted",
+      "verification_evidence": "as above",
+      "acquisition_status": "blocked (credentials)"
+    },
+    {
+      "id": "kaggle_restaurant_candidates",
+      "name": "Kaggle restaurant/occupancy datasets",
+      "url": "https://www.kaggle.com/datasets",
+      "publisher": "various",
+      "version": "n/a",
+      "media_license": "per dataset",
+      "annotation_license": "per dataset",
+      "commercial_training": "Unknown until each dataset is reviewed",
+      "redistribution": "per dataset",
+      "attribution": "per dataset",
+      "access": "Kaggle token present on workstation (~/.kaggle/access_token); not used in this run",
+      "formats": [
+        "various"
+      ],
+      "class_coverage": "unknown",
+      "privacy": "Frequently scraped imagery with unknown consent",
+      "classification": "license_unclear",
+      "verification_evidence": "No dataset reviewed in this run",
+      "acquisition_status": "not_acquired"
+    },
+    {
+      "id": "huggingface_hub_candidates",
+      "name": "Hugging Face Hub datasets",
+      "url": "https://huggingface.co/datasets",
+      "publisher": "various",
+      "version": "n/a",
+      "media_license": "per dataset card",
+      "annotation_license": "per dataset card",
+      "commercial_training": "Unknown until reviewed",
+      "redistribution": "per card",
+      "attribution": "per card",
+      "access": "Public; no token configured",
+      "formats": [
+        "various"
+      ],
+      "class_coverage": "unknown",
+      "privacy": "varies",
+      "classification": "license_unclear",
+      "verification_evidence": "No dataset reviewed in this run",
+      "acquisition_status": "not_acquired"
+    },
+    {
+      "id": "authorized_restaurant_recordings",
+      "name": "Authorised SecureStore restaurant recordings",
+      "url": "n/a (future, on-site)",
+      "publisher": "Tenant restaurants",
+      "version": "n/a",
+      "media_license": "Owned by tenant; requires written authorisation, signage and consent decisions",
+      "annotation_license": "internal",
+      "commercial_training": "Only with written authorisation",
+      "redistribution": "No",
+      "attribution": "n/a",
+      "access": "Requires Phase 9 camera authorisation",
+      "formats": [
+        "MP4/H.264 + recording manifest (datasets/schemas/recording_session.schema.json)"
+      ],
+      "class_coverage": "target domain",
+      "privacy": "Highest sensitivity; DATASET_PRIVACY_POLICY.md",
+      "classification": "access_restricted",
+      "verification_evidence": "No recordings exist; no camera access authorised",
+      "acquisition_status": "blocked (authorisation)"
+    },
+    {
+      "id": "synthetic_floor_v1",
+      "name": "SecureStore procedural floor renders",
+      "url": "local generator datasets/ssds/synthetic_images.py",
+      "publisher": "SecureStore project",
+      "version": "1",
+      "media_license": "Project-owned, generated from code with no third-party assets",
+      "annotation_license": "Project-owned (exact geometry)",
+      "commercial_training": "Yes (synthetic; not evidence of field performance)",
+      "redistribution": "Yes",
+      "attribution": "n/a",
+      "access": "local",
+      "formats": [
+        "PNG + canonical JSON"
+      ],
+      "class_coverage": "dining_table, chair, booth, bench, person (stylised), table occupancy",
+      "privacy": "No real people",
+      "classification": "approved",
+      "verification_evidence": "Generated in this run; seeds in manifest",
+      "acquisition_status": "generated"
+    },
+    {
+      "id": "synthetic_ops_v1",
+      "name": "SecureStore synthetic operational sessions",
+      "url": "local generator datasets/ssds/synthetic_ops.py",
+      "publisher": "SecureStore project",
+      "version": "1",
+      "media_license": "n/a",
+      "annotation_license": "Project-owned",
+      "commercial_training": "Software testing and forecasting-pipeline development only",
+      "redistribution": "Yes",
+      "attribution": "n/a",
+      "access": "local",
+      "formats": [
+        "Parquet/CSV/JSONL"
+      ],
+      "class_coverage": "sessions, reservations, orders, kitchen, billing, cleaning events",
+      "privacy": "Synthetic, example.invalid contacts only",
+      "classification": "approved",
+      "verification_evidence": "Generated in this run; invariants checked",
+      "acquisition_status": "generated"
+    }
+  ]
+}
