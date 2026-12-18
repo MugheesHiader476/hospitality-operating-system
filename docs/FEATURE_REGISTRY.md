@@ -64,6 +64,8 @@ Phase means the revised delivery gate. Original numbers survive in the [roadmap 
 | RES-04 | Confirmations, reminders and holds | P1 | 7 | RES-01 OFF-02 | Send confirmations only after commit. Schedule policy reminders and expiry, dedupe sends and handle bounced and delayed channels. | T2 T3 T7 | Partially implemented | Holds with expiry verified; no confirmations or reminders sent (no provider). |
 | RES-05 | Optional deposits and payment integration | P2 | 13 | RES-01 ORD-06 | Support configured future deposits and integrated payments with provider verification, terms and reconciliation. | T2 T3 T6 | Planned | Provider, refund and financial rules open. |
 | RES-06 | Duplicate safeguards | P0 | 7 | ALLOC-02 SEC-02 | Deduplicate retries, flag or gate likely repeated requests, prevent time conflicts and preserve legitimate same-contact bookings. | T2 T7 | Implemented | Idempotency keys, same-key different-payload conflict, exclusion constraint verified. |
+| RES-07 | Guest-data retention and erasure (infrastructure) | P1 | 7 | RES-01 | Owner-approved, disabled-by-default policy; dry-run; audited anonymisation preserving booking and financial facts. Status: Verified (API); UI not built; retention periods owner-decided |
+| RES-08 | Durable booking-channel abuse protection | P1 | 7 | RES-01 | PostgreSQL-backed limits shared across instances; valid references never locked out. Status: Verified |
 ## Table allocation · §8
 
 | ID | Feature | Priority | Phase | Dependencies | Acceptance criteria | Tests | Status | Known limitations |

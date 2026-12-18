@@ -3,7 +3,7 @@
 Update this file at every checkpoint. Newest state first.
 
 ## Current state — 18 Dec 2026 (Phases 5–7 final verification and hardening; stopped at the Phase 8A entry gate)
-- Branch `phase7/verification` (from `e98f1dc`). Commits: `f54167d` (docs into git), `3a9c586` (evidence paths), `badfeaf` (hardening, schema v8), `548f43e` (per-credential export budget), then the documentation checkpoint. The last source commit is `548f43e`. Worktree is clean after the checkpoint.
+- Branch `phase7/verification` (from `e98f1dc`). Commits: `f54167d` (docs into git), `3a9c586` (evidence paths), `badfeaf` (hardening, schema v8), `548f43e` (per-credential export budget), `263634e` (docs checkpoint), `8acc9f7` (review fix: reference operations never spend the channel write budget; `guest.retention` owner-only), then the final documentation checkpoint. The last source commit is `8acc9f7`. Worktree is clean after the checkpoint.
 - Documentation now lives in `POS-System-/docs/`; instructions are in `docs/workspace/`. Root files are pointers, the originals are in `hoteldataset/archive/`, and screenshots go to `hoteldataset/evidence/`.
 - Final regression: all non-Electron suites exit 0, and `test:restaurant` passed 3 of 3. The Electron suites (restaurant-ui, desktop-api, ui, package, package-api) exit 1 on the chrome-sandbox FATAL. See PHASE5_7_VERIFICATION.md and PHASE5_7_CHECKS.json.
 - **Next actions**: none autonomous.

@@ -44,11 +44,11 @@
       "id": "H-07",
       "title": "Lockout resistance: valid reference always honoured",
       "status": "Verified",
-      "evidence": "scenario 47 updated; hardening guard section"
+      "evidence": "scenario 47 updated; exhausted write and miss budgets on one session still serve a valid reference (hardening guard section)"
     },
     {
       "id": "H-08",
-      "title": "Channel least privilege (booking.channel dedicated; guest.retention grant)",
+      "title": "Channel least privilege (booking.channel dedicated; guest.retention owner-only)",
       "status": "Verified",
       "evidence": "owner 403 on guest ops, mixed role refused at save and runtime, cross-tenant 404"
     },
@@ -85,8 +85,8 @@
     {
       "id": "H-14",
       "title": "Intermittent PDF export failure",
-      "status": "Verified (root cause fixed)",
-      "evidence": "Shared pre-auth export budget; per-credential budget; POS_PDF_STRESS 40 and 16 runs"
+      "status": "Partially verified (contributing cause mitigated; original failure unconfirmed)",
+      "evidence": "Shared pre-auth export budget measured (8/40 succeed before fix); per-credential budget verified (18/40 = 24-6 own, 16/16 within budget). The current suite cannot reach the old limit, and the original status was never recorded."
     },
     {
       "id": "H-15",

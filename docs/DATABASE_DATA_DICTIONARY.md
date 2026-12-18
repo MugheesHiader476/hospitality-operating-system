@@ -198,4 +198,13 @@ See [RESTAURANT_DOMAIN.md](RESTAURANT_DOMAIN.md), which is generated from code: 
 | `rest_waitlist_history` | Waitlist transitions | Append-only |
 
 - **Runtime role grants**: column-level UPDATE only (see `restaurant-grants.sql`). Phase 6 (v6) tables are described in DIGITAL_TWIN_ARCHITECTURE.md and SPATIAL_DATA_MODEL.md.
-- **Totals**: the isolated restore covers 69 relations; 58 tables have RLS enabled.
+- **Totals (v7)**: the isolated restore covered 69 relations; 58 tables had RLS enabled.
+
+### Phase 5–7 hardening (schema v8, 18 Dec 2026)
+| Table / column | Purpose | Notes |
+|---|---|---|
+| `rest_channel_guard` | Durable booking-channel counters | One row per (principal, client), where client is the sha256 of the session device. `window_start`, `writes`, `failures`. Counts only. Rows idle for more than 10 minutes are deleted. Grants: SELECT, INSERT, DELETE, UPDATE(window_start, writes, failures) |
+| `rest_guest_retention` | Per-branch retention policy | Disabled by default. `reservation_days` and `waitlist_days` are 1–3650 or null. `approval` is required when enabled. Revisioned |
+| `rest_guest_erasures` | Anonymisation log | kind, entity_id (unique per kind), basis retention/request, policy_revision, reason (free text; must not contain personal data, by convention), actor, at |
+| `rest_reservations.anonymised_at`, `rest_waitlist.anonymised_at` | Anonymisation marker | Set together with the cleared contact fields; reservations also have `token_hash` nulled |
+- **Totals (v8)**: 72 relations in the isolated restore; 61 tables with RLS.

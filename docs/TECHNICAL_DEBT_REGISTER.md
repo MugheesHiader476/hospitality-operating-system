@@ -66,3 +66,5 @@ See the [task register](PHASE1_TASKS.json) and [run evidence](PHASE1_CHECKS.json
 | P4-05 Scope and availability | HTTP health is sampled. Background changes to management data may require a refresh. Preference persistence does not implement full translation or regional accounting. | Exercise long disconnects and conflicting edits, add richer freshness and validate locale requirements with the owner. |
 
 Prior site gates remain open, including installation ownership mapping, independent recovery custody, trusted deployment and fiscal policy.
+
+| P3-D2 / P4-02 update (18 Dec 2026) | Reporting | **Mitigated, still open.** Found a shared, pre-authentication 24-per-minute export budget that can return 429 for a report depending on window alignment. It is now per credential (ADR-034 follow-up, `http.ts`). Original failure unconfirmed. If it recurs, run `POS_PDF_STRESS=<n> npm run test:api`, which records every status and timing. |

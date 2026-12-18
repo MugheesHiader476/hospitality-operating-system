@@ -107,3 +107,10 @@ There are 26 routes under `/v1/branches/local/restaurant`, generated from `packa
 | POST | `/guest/lookup` | booking.channel |
 | POST | `/guest/cancel` | booking.channel |
 | POST | `/guest/waitlist` | booking.channel |
+| GET | `/guest-data/retention` | guest.retention (owner-only); policy and dry-run counts, no contact data |
+| PUT | `/guest-data/retention` | guest.retention; revision-checked; enabling requires an approval reference and a period |
+| POST | `/guest-data/retention/apply` | guest.retention; `{revision, limit≤500}`; anonymises eligible terminal records |
+| POST | `/guest-data/erasures` | guest.retention; `{kind, id, reason}`; terminal records only |
+
+### Error classes (18 Dec 2026, ADR-034)
+Problem bodies are `{code,status,detail,correlation}`. 409 `CONFLICT`/`TABLE_TAKEN`; 422 `INVALID_REFERENCE`/`INVALID_INPUT`; 503 `CONCURRENT_UPDATE` (`Retry-After: 1`) and `UNAVAILABLE` (`Retry-After: 5`) are the only retryable classes; 500 `CONFIGURATION` (deployment/privilege defect) and `INTERNAL` are not. Expensive POSTs (backups, exports) are limited to 24/min per credential and 96/min in total.

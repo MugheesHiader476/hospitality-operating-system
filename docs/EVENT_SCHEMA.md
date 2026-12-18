@@ -17,3 +17,11 @@ Three classes carry distinct authority. Evidence observations describe what a ca
 | `forecast.availability_updated.v1`, `task.escalated.v1`, `timeline.entry_corrected.v1` | Forecast, task and review modules → authorized readers and notifications; correction updates dependent metrics. |
 
 Outbox publish is at least once. Consumers process atomically with an inbox receipt and advance resumable checkpoints only after durable apply. Retries use the same IDs. An event type and version determine schema; use additive compatible changes within a major contract and coordinated parallel readers when changing semantics. On gaps, buffer within limits or recover via replay/snapshot. Route invalid messages for redacted review. Keep an epoch for every authoritative branch writer and device enrollment, distinct from aggregate version. Projectors receiving an older authorized event after a newer event cannot rewind state. Repair confirmed facts through a superseding command and rebuild affected projections; preserve why and when a record changed. Allow event occurrence timestamps to lag commits, but quarantine out-of-bounds clock skew and ambiguous placement joins. Multiple providers can describe the same activity; correlate by scope and source identity before emitting one operational fact.
+
+## Hardening events (v8, 18 Dec 2026)
+| Kind | Entity id | Reason field | Notes |
+|---|---|---|---|
+| `restaurant.retention_configured` | `rest_guest_retention.id` | `enabled` or `disabled` | Policy saved |
+| `restaurant.guest_anonymised` | reservation or waitlist id | `retention` or `request` | Payload is `{zone,provenance}` only; no personal data |
+
+The total is now 68 restaurant event kinds.

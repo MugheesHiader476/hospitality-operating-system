@@ -2,7 +2,7 @@
   "phase": "5-7 final verification and hardening",
   "date": "2026-12-18",
   "branch": "phase7/verification",
-  "source_commit": "548f43e",
+  "source_commit": "8acc9f7",
   "host": "Linux 7.0.0-48-generic, Node v24.21.0, Electron 45.7.0 (sandbox-blocked)",
   "final_regression": [
     {
@@ -26,7 +26,7 @@
     {
       "command": "npm test",
       "exit": 0,
-      "seconds": 15,
+      "seconds": 16,
       "pass_lines": 10
     },
     {
@@ -38,7 +38,7 @@
     {
       "command": "npm run test:api",
       "exit": 0,
-      "seconds": 19,
+      "seconds": 20,
       "pass_lines": 10
     },
     {
@@ -56,7 +56,7 @@
     {
       "command": "npm run test:restaurant",
       "exit": 0,
-      "seconds": 50,
+      "seconds": 49,
       "pass_lines": 11
     },
     {
@@ -129,19 +129,22 @@
   },
   "metrics_last_restaurant_run": {
     "RESTAURANT_METRICS": {
-      "workflowMs": 1689,
-      "events": 124
+      "workflowMs": 1791,
+      "events": 124,
+      "inventoryRows": 1,
+      "tenants": 2
     },
     "BOOKING_METRICS": {
       "tables": 80,
       "combinations": 30,
       "availabilityDayMs": [
-        12.668,
-        6.378,
-        4.968
+        9.754,
+        7.11,
+        5.144
       ],
-      "bookingDecisionMsMax": 6.987,
-      "bookingDecisionMsMedian": 4.447
+      "bookingDecisionMsMax": 5.696,
+      "bookingDecisionMsMedian": 4.005,
+      "bookings": 20
     }
   },
   "audits": {
@@ -161,5 +164,9 @@
     "axe accessibility results",
     "keyboard/focus measurements",
     "hardware tests"
-  ]
+  ],
+  "superseded_run": {
+    "source_commit": "548f43e",
+    "result": "all 11 commands exit 0 (restaurant 3/3); superseded by the reference-operation budget fix"
+  }
 }

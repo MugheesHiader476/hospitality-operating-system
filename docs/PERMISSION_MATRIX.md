@@ -59,8 +59,9 @@ Future property managers need explicit constituent branch grants. Branch managem
 | `reservation.manage` | Book, hold, confirm, modify, cancel, arrive, seat and no-show; waitlist join, offer, accept and end |
 | `reservation.configure` | Booking policy, weekly hours, calendar, maintenance blocks |
 | `reservation.contact` | Unmasked guest name, phone and email |
-| `booking.channel` | `REST_GUEST_*` only. Intended for a dedicated customer-channel member with no other grants. Capped party size; 30 writes/min and 10 failed lookups per principal (in-memory) |
+| `booking.channel` | `REST_GUEST_*` only. A dedicated customer-channel principal holding no other grant (enforced at role save and at runtime). Capped party size. Durable limits (v8 `rest_channel_guard`): 30 holds/waiting-list joins per minute per channel session device, 120 per principal, 10 reference misses per minute per session; a valid reference is always honoured |
+| `guest.retention` | Guest-data retention policy, dry-run eligibility, apply and individual erasure (`/guest-data/*`). **Owner-only**: not assignable to Admin or custom roles |
 
-- **Defaults**: all seven grants are in `restaurantGrants`. They are therefore part of the Admin default set and the assignable set, and owners hold them.
-- **Consequence**: Admin and owner accounts also see the Guest booking screen. When they use it they are subject to the channel limits.
+- **Defaults (18 Dec 2026, ADR-036/037)**: owners and the Admin role hold every restaurant grant except `booking.channel`. `guest.retention` is held only by owners. An owner may delegate `booking.channel` to a custom role without holding it, but only as that role's sole grant.
+- **Consequence**: the Guest booking screen is shown only to channel principals. Owner, Admin and staff tokens get 403 on guest operations.
 - **Narrowing**: a custom role is required to restrict a member to `booking.channel` alone. Verified in tests with the BookViewer, BookHost and BookChannel members.
