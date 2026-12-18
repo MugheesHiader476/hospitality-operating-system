@@ -229,7 +229,13 @@ TRAIN = {
 }
 
 
-def stream_filter(url: str, dest_gz: Path, keep, *, timeout: float = 60, expected_sha256: str = "") -> dict:
+def filter_fingerprint(items) -> str:
+    """Stable fingerprint of the set a row filter depends on (candidate ids, wanted MIDs)."""
+    import hashlib
+    return hashlib.sha256("\n".join(sorted(items)).encode()).hexdigest()
+
+
+def stream_filter(url: str, dest_gz: Path, keep, *, timeout: float = 60, expected_sha256: str = "", filter_id: str = "") -> dict:
     """Stream a large official CSV once, hashing ALL bytes (provenance of the full file) and keeping only rows for
     which keep(row) is true, gzip-compressed. Nothing else is written; a failed stream leaves no partial output."""
     import gzip
@@ -237,7 +243,7 @@ def stream_filter(url: str, dest_gz: Path, keep, *, timeout: float = 60, expecte
     import urllib.request
     if dest_gz.exists() and dest_gz.with_suffix(".meta.json").exists():
         meta = json.loads(dest_gz.with_suffix(".meta.json").read_text())
-        if meta.get("url") == url:
+        if meta.get("url") == url and meta.get("filter_id", "") == filter_id:
             if expected_sha256 and meta.get("full_file_sha256") != expected_sha256:
                 raise ValueError(f"cached filter of {url} was made from a file with sha256 {meta.get('full_file_sha256')}, pin is {expected_sha256}")
             return dict(meta, skipped=True)
@@ -279,7 +285,7 @@ def stream_filter(url: str, dest_gz: Path, keep, *, timeout: float = 60, expecte
         tmp.unlink(missing_ok=True)
         raise RuntimeError(f"sha256 mismatch for {url}: {digest}")
     tmp.rename(dest_gz)
-    meta = {"url": url, "full_file_bytes": n_bytes, "full_file_sha256": digest, "rows": rows, "kept_rows": kept, "at": now()}
+    meta = {"url": url, "filter_id": filter_id, "full_file_bytes": n_bytes, "full_file_sha256": digest, "rows": rows, "kept_rows": kept, "at": now()}
     write_json(dest_gz.with_suffix(".meta.json"), meta)
     return meta
 
@@ -292,7 +298,8 @@ def acquire_train_metadata(cfg: dict, lay: Layout, obj_mids: dict[str, str], sce
     pins = cfg.get("openimages", {}).get("sha256", {})
     wanted_mids = set(obj_mids) | set(scene_mids_)
     out = {"train_labels": stream_filter(TRAIN["train_labels"], d / "train_labels.csv.gz",
-                                         lambda r, i: r[i["LabelName"]] in wanted_mids, expected_sha256=pins.get("train_labels_full", ""))}
+                                         lambda r, i: r[i["LabelName"]] in wanted_mids, expected_sha256=pins.get("train_labels_full", ""),
+                                         filter_id="")}   # labels file predates fingerprints; its filter (MIDs only) is Confidence-independent
     import gzip
     cand = set()
     pos = defaultdict(set)
@@ -311,14 +318,15 @@ def acquire_train_metadata(cfg: dict, lay: Layout, obj_mids: dict[str, str], sce
     del pos
     out["candidates_after_labels"] = len(cand)
     out["train_images"] = stream_filter(TRAIN["train_images"], d / "train_images.csv.gz", lambda r, i: r[i["ImageID"]] in cand,
-                                        expected_sha256=pins.get("train_images_full", ""))
+                                        expected_sha256=pins.get("train_images_full", ""), filter_id=filter_fingerprint(cand))
     boxable = set()
     with gzip.open(d / "train_images.csv.gz", "rt", encoding="utf-8", newline="") as f:
         for r in csv.DictReader(f):
             boxable.add(r["ImageID"])
     out["train_bbox"] = stream_filter(TRAIN["train_bbox"], d / "train_bbox.csv.gz",
                                       lambda r, i: r[i["ImageID"]] in boxable and r[i["LabelName"]] in obj_mids,
-                                      expected_sha256=pins.get("train_bbox_full", ""))
+                                      expected_sha256=pins.get("train_bbox_full", ""),
+                                      filter_id=filter_fingerprint(boxable | {f"mid:{m}" for m in obj_mids}))
     out["boxable_candidates"] = len(boxable)
     return out
 

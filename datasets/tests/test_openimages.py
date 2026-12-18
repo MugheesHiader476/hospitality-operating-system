@@ -37,3 +37,22 @@ def test_select_counts_decimal_confidence_as_positive(tmp_path):
     assert set(imgs) == {"validation1", "test1"}
     assert set(imgs["validation1"]["verified_pos"]) == {"person", "dining_table", "plate"} and not imgs["validation1"]["verified_neg"]
     assert imgs["validation1"]["scene_pos"] == ["restaurant_dining"]
+
+
+def test_stream_filter_cache_is_keyed_by_filter(tmp_path):
+    import hashlib
+    src = tmp_path / "src.csv"
+    src.write_text("ImageID,X\na,1\nb,2\nc,3\n")
+    url = src.as_uri()
+    dest = tmp_path / "out" / "f.csv.gz"
+    sha = hashlib.sha256(src.read_bytes()).hexdigest()
+    r1 = OI.stream_filter(url, dest, lambda r, i: r[i["ImageID"]] in {"a"}, expected_sha256=sha, filter_id=OI.filter_fingerprint({"a"}))
+    assert r1["kept_rows"] == 1 and r1["full_file_sha256"] == sha and not r1.get("skipped")
+    same = OI.stream_filter(url, dest, lambda r, i: r[i["ImageID"]] in {"a"}, filter_id=OI.filter_fingerprint({"a"}))
+    assert same.get("skipped")
+    # a different candidate set must NOT reuse the cached output (the P8A.2 stale-cache defect)
+    r2 = OI.stream_filter(url, dest, lambda r, i: r[i["ImageID"]] in {"a", "b"}, filter_id=OI.filter_fingerprint({"a", "b"}))
+    assert not r2.get("skipped") and r2["kept_rows"] == 2
+    import pytest
+    with pytest.raises(ValueError):
+        OI.stream_filter(url, dest, lambda r, i: True, expected_sha256="0" * 64, filter_id=OI.filter_fingerprint({"a", "b"}))
