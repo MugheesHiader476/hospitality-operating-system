@@ -22,11 +22,13 @@ REPORT, MERGE = 0.95, 0.985
 
 
 def run(lay: Layout, batch: int = 16, model_id: str = MODEL, revision: str = "main") -> dict:
+    from .annotate import _env as _env0, cache_guard
+    _env0(lay)
     import torch
     from PIL import Image
     from transformers import AutoModel, AutoProcessor
-    from .annotate import _env, _resolve_revision
-    _env(lay)
+    from .annotate import _resolve_revision
+    cache_guard(lay)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     rev = _resolve_revision(model_id, revision)
     proc = AutoProcessor.from_pretrained(model_id, revision=rev)

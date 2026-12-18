@@ -4,35 +4,43 @@
   "coco_image_licences": {
     "1": {
       "name": "Attribution-NonCommercial-ShareAlike 2.0",
-      "use": "excluded (non-commercial)"
+      "use": "excluded (non-commercial)",
+      "pool": "excluded_noncommercial"
     },
     "2": {
       "name": "Attribution-NonCommercial 2.0",
-      "use": "excluded (non-commercial)"
+      "use": "excluded (non-commercial)",
+      "pool": "excluded_noncommercial"
     },
     "3": {
       "name": "Attribution-NonCommercial-NoDerivs 2.0",
-      "use": "excluded"
+      "use": "excluded",
+      "pool": "excluded_noncommercial"
     },
     "4": {
       "name": "Attribution 2.0",
-      "use": "commercial-candidate (attribution)"
+      "use": "commercial-candidate (attribution)",
+      "pool": "commercial_candidate"
     },
     "5": {
       "name": "Attribution-ShareAlike 2.0",
-      "use": "sharealike_restricted: separate pool, not acquired; pending owner decision (share-alike obligations on derivatives)"
+      "use": "sharealike_restricted: separate pool, not acquired; pending owner decision (share-alike obligations on derivatives)",
+      "pool": "sharealike_restricted"
     },
     "6": {
       "name": "Attribution-NoDerivs 2.0",
-      "use": "excluded (no derivatives; annotation overlays and crops are derivatives)"
+      "use": "excluded (no derivatives; annotation overlays and crops are derivatives)",
+      "pool": "excluded_noderivs"
     },
     "7": {
       "name": "No known copyright restrictions",
-      "use": "commercial-candidate"
+      "use": "commercial-candidate",
+      "pool": "commercial_candidate"
     },
     "8": {
       "name": "United States Government Work",
-      "use": "commercial-candidate"
+      "use": "commercial-candidate",
+      "pool": "commercial_candidate"
     },
     "_note": "Names are as recorded in the instances_*.json 'licenses' table; the code reads them from the file, not from this summary."
   },
@@ -54,8 +62,8 @@
       "revision": "df939e661d8c52e80608d1ec566561aabd25a4e7"
     },
     {
-      "id": "torchvision/fasterrcnn_resnet50_fpn_v2 (COCO_V1)",
-      "revision": "fasterrcnn_resnet50_fpn_v2_coco-dd69338a.pth, torchvision 0.22.1",
+      "id": "torchvision/fasterrcnn_resnet50_fpn_v2",
+      "revision": "COCO_V1 fasterrcnn_resnet50_fpn_v2_coco-dd69338a.pth (torchvision 0.22.1)",
       "license": "torchvision code BSD-3-Clause; no separate weights licence stated by torchvision",
       "weights_licence_verified": "code licence only; weights terms not separately stated (2026-12-18)",
       "training_data": "COCO 2017 train",
@@ -83,7 +91,8 @@
     {
       "id": "openai/clip-vit-base-patch32",
       "license": "none declared on model card",
-      "use": "REJECTED (not used): no licence field on the model card (checked 2026-12-18)"
+      "use": "REJECTED (not used): no licence field on the model card (checked 2026-12-18)",
+      "revision": null
     }
   ],
   "release_rule": "A commercial-candidate release may contain only samples whose source classification is approved or approved_with_restrictions AND whose per-sample media licence is in the commercial-candidate set. Research-only, unclear, restricted and rejected sources are excluded by code (ssds.licenses.gate)."

@@ -414,6 +414,7 @@ def cmd_run_all(cfg, lay, args):
 
 
 def main(argv=None) -> int:
+    """Model-cache environment is set before any command can import transformers (see annotate.cache_guard)."""
     p = argparse.ArgumentParser(prog="ssds", description=__doc__)
     p.add_argument("--config", type=Path)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -429,6 +430,8 @@ def main(argv=None) -> int:
     args = p.parse_args(argv)
     cfg = C.load(args.config)
     lay = C.layout(cfg)
+    from .annotate import _env
+    _env(lay)
     lay.ensure()
     t0 = time.time()
     status = "ok"

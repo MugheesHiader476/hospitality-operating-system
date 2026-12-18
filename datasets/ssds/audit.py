@@ -116,5 +116,17 @@ def audit_release(rel: Path) -> dict:
         stats["occupancy_rows"] = sum(1 for _ in occ.open()) - 1
     if any("synthetic" in m["source"] and m["origin"] != "synthetic" for m in manifest):
         errors.append("synthetic sample not marked synthetic")
+    from . import governance
+    try:
+        gov = governance.release_problems(rel)
+    except Exception as e:  # missing registry copy etc.
+        gov = {"error": [f"{type(e).__name__}: {e}"]}
+    gov_errors = [f"{k}: {m}" for k, v in gov.items() for m in v]
+    if errors:
+        cls = "Blocked (structural errors)"
+    elif gov_errors:
+        cls = "Provisional training dataset (structurally valid; governance errata recorded; human review required)"
+    else:
+        cls = "Provisional training dataset (structurally valid; human review required)"
     return {"structurally_valid": not errors, "errors": errors[:50], "error_count": len(errors), "warnings": warnings, "stats": dict(stats),
-            "classification": "Provisional training dataset (structurally valid; human review required)" if not errors else "Blocked (structural errors)"}
+            "governance_valid": not gov_errors, "governance_errors": gov_errors[:50], "classification": cls}

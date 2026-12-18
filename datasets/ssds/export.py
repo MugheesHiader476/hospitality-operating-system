@@ -252,10 +252,29 @@ def build(cfg: dict, lay: Layout, version: str, split_of: dict, groups: dict, ve
     write_json(tmp / "counts.json", counts)
     write_json(tmp / "processing_config.json", {"config": json.loads(json.dumps(cfg, default=str)), "code_commit": _git_commit(), "worktree_dirty": _git_dirty(),
                "requirements_lock_sha256": sha256_file(REPO / "requirements.lock"), "created": build_time()})
-    write_json(tmp / "provenance.json", {"real_labels": "source_provided (COCO 2017 human annotations, CC BY 4.0)",
+    shutil.copy2(REPO / "requirements.lock", tmp / "requirements.lock")
+    shutil.copy2(REPO / "pyproject.toml", tmp / "pyproject.toml")
+    models_used = set()
+    for cf in sorted(lay.path("candidates").glob("*.jsonl")):
+        for r in read_jsonl(cf):
+            if r.get("model"):
+                models_used.add(r["model"])
+            break
+    write_json(tmp / "provenance.json", {"models_used": sorted(models_used),"real_labels": "source_provided (COCO 2017 human annotations, CC BY 4.0)",
                "candidates": "ai_candidate (separate files under candidates/)", "occupancy_real": "heuristic_candidate",
                "synthetic": "synthetic exact geometry", "human_verified": sum(1 for r in read_jsonl(lay.path("verified") / "labels.jsonl") if r.get("provenance") == "human_verified"),
                "verification": verification})
+    prev = []
+    for r in sorted(lay.path("releases").iterdir()):
+        if r.is_dir() and not r.name.startswith(".") and (r / "checksums.sha256").exists():
+            prev.append({"version": r.name, "checksums_sha256": sha256_file(r / "checksums.sha256")})
+    write_json(tmp / "release_info.json", {"version": version, "previous_releases": prev,
+               "relationship": cfg.get("release", {}).get("relationship", ""), "previous_releases_are_immutable": True})
+    from . import governance
+    gov = governance.release_problems(tmp)
+    if any(gov.values()):
+        shutil.rmtree(tmp)
+        raise RuntimeError(f"governance gate failed: {gov}")
     files = sorted(p for p in tmp.rglob("*") if p.is_file())
     with open(tmp / "checksums.sha256", "w") as f:
         for p in files:

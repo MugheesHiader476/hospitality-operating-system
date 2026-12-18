@@ -26,7 +26,7 @@ def _mini(lay):
                          {"id": f"{s['sample_id']}#2", "class": "dining_table", "bbox": [20, 25, 40, 20], "area": 800, "iscrowd": 0, "provenance": "source_provided"}]}
             for s in real]
     append_jsonl(lay.path("normalized") / "coco2017_train2017.jsonl", norm)
-    append_jsonl(lay.path("candidates") / "rtdetr.jsonl", [{"sample_id": s["sample_id"], "model": "m", "model_revision": "r",
+    append_jsonl(lay.path("candidates") / "rtdetr.jsonl", [{"sample_id": s["sample_id"], "model": "PekingU/rtdetr_r50vd", "model_revision": "df939e661d8c52e80608d1ec566561aabd25a4e7",
                  "objects": [{"class": "person", "bbox": [5, 5, 20, 30], "score": .9}]} for s in real])
     from ssds import relations as R
     append_jsonl(lay.path("candidates") / "relations.jsonl", [{"sample_id": n["sample_id"], "from_source": {
@@ -64,3 +64,13 @@ def test_release_build_audit_tamper_and_immutability(lay):
     yolo.write_text("0 0.5 0.5 1.5 0.2\n")
     a2 = audit_release(rel)
     assert not a2["structurally_valid"] and any("checksum" in e for e in a2["errors"]) and any("bad YOLO" in e for e in a2["errors"])
+
+
+
+def test_export_gate_refuses_unregistered_model(lay):
+    split_of, d = _mini(lay)
+    append_jsonl(lay.path("candidates") / "zz_unknown.jsonl", [{"sample_id": "x", "model": "someone/unlicensed-model", "objects": []}])
+    with pytest.raises(RuntimeError, match="governance gate failed"):
+        export.build({"paths": {"root": str(lay.root)}}, lay, "t-gov", split_of, d["groups"], {"note": "test"})
+    assert not (lay.path("releases") / "t-gov").exists()
+    assert not list(lay.path("releases").glob(".t-gov*"))     # temp build removed

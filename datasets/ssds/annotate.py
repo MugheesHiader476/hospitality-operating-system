@@ -14,9 +14,19 @@ COCO_TV_NAME_FIX = {"couch": "couch", "sofa": "couch", "diningtable": "dining ta
 
 
 def _env(lay: Layout):
+    """Model caches live under data/models (budgeted). Must run before huggingface_hub/transformers are imported;
+    cache_guard() verifies the resolved location afterwards."""
     os.environ.setdefault("HF_HOME", str(lay.path("models") / "hf"))
     os.environ.setdefault("TORCH_HOME", str(lay.path("models") / "torch"))
     os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
+
+
+def cache_guard(lay: Layout) -> None:
+    from pathlib import Path
+    from huggingface_hub import constants
+    root = (lay.path("models")).resolve()
+    if not Path(constants.HF_HUB_CACHE).resolve().is_relative_to(root):
+        raise RuntimeError(f"model cache {constants.HF_HUB_CACHE} is outside {root}; set HF_HOME before importing transformers")
 
 
 def _canon(name: str, smap: dict) -> str | None:
@@ -81,9 +91,10 @@ class FasterRCNN:
 
 
 def run_detector(cfg: dict, lay: Layout, which: str, limit: int | None = None) -> dict:
+    _env(lay)
     import torch
     from PIL import Image
-    _env(lay)
+    cache_guard(lay)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     a = cfg["annotate"]
     det = RTDetr(a["model"], a["model_revision"], device) if which == "rtdetr" else FasterRCNN(device)
