@@ -52,6 +52,30 @@ module.exports=async({server,a,admin,people,request,post,getApi,pid,saleBody,fix
   assert.equal(pdf.headers.get('content-type'),'application/pdf')
   const text=require('node:child_process').execFileSync('pdftotext',['-','-'],{input:Buffer.from(await pdf.arrayBuffer()),encoding:'utf8'})
   assert.ok(text.includes('Sales report')&&text.includes((await get('SELECT invoicenumber FROM sales WHERE NOT isvoided LIMIT 1')).invoicenumber))
+  // P3-D2 / P4-02 diagnostic (opt-in): repeated concurrent PDF exports, every status and timing recorded.
+  const stress=Number(process.env.POS_PDF_STRESS||0)
+  if(stress>0){
+    const invoice=(await get('SELECT invoicenumber FROM sales WHERE NOT isvoided LIMIT 1')).invoicenumber
+    const statuses={},times=[]
+    for(let wave=0;wave<Math.ceil(stress/4);wave++)await Promise.all(Array.from({length:4},async()=>{
+      const t=performance.now()
+      const r=await fetch(server.base+'/v1/branches/local/exports/sales',{method:'POST',signal:AbortSignal.timeout(15000),
+        headers:{Authorization:'Bearer '+admin,'Content-Type':'application/json',Accept:'application/pdf'},body:JSON.stringify(dates)})
+      const key=r.status+(r.ok?'':':'+(await r.json()).code)
+      statuses[key]=(statuses[key]??0)+1
+      if(r.ok){
+        const body=require('node:child_process').execFileSync('pdftotext',['-','-'],{input:Buffer.from(await r.arrayBuffer()),encoding:'utf8'})
+        assert.ok(body.includes('Sales report')&&body.includes(invoice))
+        times.push(Math.round(performance.now()-t))
+      }
+    }))
+    times.sort((x,y)=>x-y)
+    console.log('PDF_STRESS '+JSON.stringify({requests:Math.ceil(stress/4)*4,statuses,okMedianMs:times[times.length>>1],okMaxMs:times.at(-1)}))
+    assert.ok(Object.keys(statuses).every(k=>k==='201'||k==='429:RATE_LIMIT'),JSON.stringify(statuses))
+    // Earlier probes by other callers no longer consume this session's budget: only its own six earlier expensive
+    // calls (backup, two verifications, two exports, one PDF) count against its 24 per minute.
+    assert.ok((statuses['201']??0)>=Math.min(stress,24-6),JSON.stringify(statuses))
+  }
   console.log('PASS HTTP contracts, stale version, report projections, archive and export boundaries, '+anonymous+' anonymous and '+cashier+' cashier denials')
   const cancelled=id()
   const settle='/commands/'+cancelled+'/reconcile'

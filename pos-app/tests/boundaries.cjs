@@ -40,7 +40,8 @@ for(const name of operations){
   assert.equal(doc.security.length,permission==='public'?0:1)
   assert.equal(doc.parameters.some(p=>p.name==='Idempotency-Key'),mutations.includes(name))
   if(!['public','bootstrap'].includes(permission)){
-    assert.ok(permissions('Admin').includes(permission))
+    // The customer booking channel is deliberately not an administrator capability (ADR-036).
+    assert.ok(permission==='booking.channel'?!permissions('Admin').includes(permission):permissions('Admin').includes(permission),permission)
     assert.throws(()=>authorize({scope:'local',source:'api',grants:[]},name),{status:401})
   }
 }

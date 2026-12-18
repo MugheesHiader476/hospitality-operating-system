@@ -48,8 +48,8 @@ export function classify(error:any):Classified {
   if (status===404) return {problem:new Problem(404,'NOT_FOUND','Resource not found.'), retryable:false}
   if (status===413) return {problem:new Problem(413,'TOO_LARGE','Request too large.'), retryable:false}
   if (status===400) return {problem:new Problem(400,'MALFORMED','Invalid request body.'), retryable:false}
-  // node-postgres pool/connection failures carry no SQLSTATE.
-  if (/connection terminated|timeout exceeded when trying to connect|connection (?:refused|reset)|client has encountered a connection error|Connection terminated unexpectedly/i.test(error?.message ?? ''))
+  // node-postgres pool/connection failures and a closed or not-yet-open pool carry no SQLSTATE.
+  if (/^Database unavailable$|cannot use a pool after calling end|connection terminated|timeout exceeded when trying to connect|connection (?:refused|reset)|client has encountered a connection error|Connection terminated unexpectedly/i.test(error?.message ?? ''))
     return {problem:unavailable(), retryable:true, log:{kind:'connection'}}
   return {problem:internal(), retryable:false, log:{kind:'internal'}}
 }

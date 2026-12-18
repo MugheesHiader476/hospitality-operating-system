@@ -2,7 +2,7 @@ import {CanActivate,Catch,Controller,ExecutionContext,Inject,Injectable,Module,R
   Req,Res,UseGuards,type ExceptionFilter,type ArgumentsHost} from '@nestjs/common'
 import type {Request,Response,NextFunction} from 'express'
 import {renderPdf} from './pdf'
-import {randomUUID} from 'node:crypto'
+import {createHash,randomUUID} from 'node:crypto'
 import {Application} from '../../packages/pos-core/application'
 import {routes,operations,version,type Operation} from '../../packages/contracts/routes'
 import {Problem,invalid,denied,unavailable} from '../../packages/contracts/problems'
@@ -31,7 +31,18 @@ export class Errors implements ExceptionFilter {
   }
 }
 export function protections(){
+  // Expensive work (backups, exports) is budgeted per credential, so one caller, or unauthenticated probes, can no
+  // longer exhaust every other operator's budget (P3-D2/P4-02 root cause: a shared 24/min budget made report exports fail
+  // intermittently with 429 depending on window alignment). A global ceiling still bounds total load.
   let windowStart=Date.now(),count=0,auth=0,expensive=0,active=0
+  const perCredential=new Map<string,number>()
+  const charge=(authorization:string|undefined)=>{
+    const key=authorization?createHash('sha256').update(authorization).digest('base64url'):'anonymous'
+    if (!perCredential.has(key) && perCredential.size>=4096) return Infinity
+    const used=(perCredential.get(key)??0)+1
+    perCredential.set(key,used)
+    return used
+  }
   return (req:Request,res:Response,next:NextFunction)=>{
     const correlation=randomUUID()
     ;(req as Call).correlation=correlation
@@ -41,11 +52,11 @@ export function protections(){
     res.on('finish',()=>logger.info(JSON.stringify({type:'http',correlation,status:res.statusCode,elapsedMs:Math.round(performance.now()-start)})))
     if (!/^127\.0\.0\.1:\d+$/.test(req.headers.host??'') || req.headers.origin || req.headers.cookie || req.method==='OPTIONS')
       return problem(res,denied())
-    if (Date.now()-windowStart>=60000) {count=0;auth=0;expensive=0;windowStart=Date.now()}
+    if (Date.now()-windowStart>=60000) {count=0;auth=0;expensive=0;perCredential.clear();windowStart=Date.now()}
     const location=req.path.toLowerCase().replace(/\/+$/,'')
     if (active>=48 || ++count>1200 ||
         (req.method==='POST' && ['/v1/sessions','/v1/provisioning','/v1/tenants'].includes(location) && ++auth>30) ||
-        (req.method==='POST' && /\/(backup-jobs|exports)/.test(location) && ++expensive>24))
+        (req.method==='POST' && /\/(backup-jobs|exports)/.test(location) && (++expensive>96 || charge(req.headers.authorization)>24)))
       return problem(res,new Problem(429,'RATE_LIMIT','Too many requests.'))
     if (['POST','PUT','PATCH'].includes(req.method)&& !req.is('application/json'))
       return problem(res,new Problem(415,'CONTENT_TYPE','JSON required.'))

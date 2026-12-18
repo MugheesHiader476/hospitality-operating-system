@@ -66,6 +66,7 @@ module.exports=async function hardening(h,booked) {
     [Object.assign(new Error('connect ECONNREFUSED'),{code:'ECONNREFUSED'}),503,'UNAVAILABLE',true],
     [new Error('Connection terminated unexpectedly'),503,'UNAVAILABLE',true],
     [new Error('timeout exceeded when trying to connect'),503,'UNAVAILABLE',true],
+    [new Error('Database unavailable'),503,'UNAVAILABLE',true],[new Error('Cannot use a pool after calling end on the pool'),503,'UNAVAILABLE',true],
     [new Error('Invalid restaurant response'),500,'INTERNAL',false],
     [new Error('database is weird'),500,'INTERNAL',false],
     [Object.assign(new Error('x'),{code:'ERR_SOMETHING'}),500,'INTERNAL',false],
@@ -115,7 +116,7 @@ module.exports=async function hardening(h,booked) {
     assert.deepEqual([r.status,r.body.data.revision],[200,2])
     assert.equal(Number((await owner.query('SELECT count(*) n FROM command_receipts WHERE operation_id=$1',[key])).rows[0].n),1)
   } finally {await locker.end();await peer.end()}
-  console.log('PASS error classification: '+(table.length+12)+' classifier cases; live 42501 -> 500 CONFIGURATION, live 57P01 -> 503 UNAVAILABLE with Retry-After, sanitized bodies, single-apply retry')
+  console.log('PASS error classification: '+(table.length+14)+' classifier cases; live 42501 -> 500 CONFIGURATION, live 57P01 -> 503 UNAVAILABLE with Retry-After, sanitized bodies, single-apply retry')
 
   step('hardening: durable booking-channel guard')
   const guard=await principal(diner,'GuardChannel',['booking.channel'])
