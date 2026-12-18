@@ -387,7 +387,7 @@ def generate(root, n_sessions: int, seed: int) -> dict:
     import pyarrow as pa
     import pyarrow.parquet as pq
     from pathlib import Path
-    from .manifest import sha256_file, write_json
+    from .manifest import atomic_write, sha256_file, write_json, write_parquet
     out = Path(root) / "synthetic" / "ops"
     out.mkdir(parents=True, exist_ok=True)
     events, commands, sessions = [], [], []
@@ -415,16 +415,12 @@ def generate(root, n_sessions: int, seed: int) -> dict:
     errs = check_invariants(events, commands)
     events.sort(key=lambda e: (e["branch"], e["t"]))
     commands.sort(key=lambda c: (c["branch"], c["t"]))
-    pq.write_table(pa.Table.from_pylist([{**e, "origin": "synthetic"} for e in events]), out / "events.parquet")
-    pq.write_table(pa.Table.from_pylist(sessions), out / "sessions.parquet")
-    with open(out / "commands.jsonl", "w") as f:
-        for c in commands:
-            f.write(json.dumps(c, sort_keys=True) + "\n")
-    with open(out / "sessions.csv", "w") as f:
-        keys = list(sessions[0])
-        f.write(",".join(keys) + "\n")
-        for s in sessions:
-            f.write(",".join(json.dumps(s[k]) if isinstance(s[k], str) and "," in s[k] else str(s[k]) for k in keys) + "\n")
+    write_parquet([{**e, "origin": "synthetic"} for e in events], out / "events.parquet")
+    write_parquet(sessions, out / "sessions.parquet")
+    atomic_write(out / "commands.jsonl", "".join(json.dumps(c, sort_keys=True) + "\n" for c in commands))
+    keys = list(sessions[0])
+    atomic_write(out / "sessions.csv", ",".join(keys) + "\n" + "".join(
+        ",".join(json.dumps(s[k]) if isinstance(s[k], str) and "," in s[k] else str(s[k]) for k in keys) + "\n" for s in sessions))
     manifest = {"generator": GENERATOR, "seed": seed, "sessions": len(sessions), "events": len(events), "commands": len(commands),
                 "event_types": sorted({e["type"] for e in events}), "invariant_violations": len(errs), "violations_sample": errs[:20],
                 "files": {p.name: sha256_file(p) for p in sorted(out.iterdir()) if p.suffix in (".parquet", ".jsonl", ".csv")}}

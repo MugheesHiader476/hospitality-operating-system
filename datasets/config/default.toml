@@ -47,6 +47,8 @@ tracking_frames = 40
 tracking_v2_sequences = 220
 tracking_v2_seed0 = 400000
 tracking_v2_frames = 48
+sessions_v2 = 4000
+ops_v2_seed = 9
 
 [release]
 version = "ssds-0.1.0"

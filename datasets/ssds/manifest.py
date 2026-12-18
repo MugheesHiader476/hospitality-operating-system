@@ -62,3 +62,35 @@ class Checkpoint:
     def mark(self, key: str, **extra) -> None:
         append_jsonl(self.path, [{"key": key, "at": now(), **extra}])
         self.done.add(key)
+
+
+def atomic_write(path: Path, data: bytes | str) -> None:
+    """Write via temp file + os.replace. Replacing the directory entry (new inode) instead of truncating in place
+    means a release that hardlinks the old file keeps its bytes: derived files can be regenerated without
+    mutating immutable releases."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.tmp{os.getpid()}")
+    if isinstance(data, str):
+        tmp.write_text(data, encoding="utf-8")
+    else:
+        tmp.write_bytes(data)
+    os.replace(tmp, path)
+
+
+def write_parquet(rows: list[dict], path: Path) -> list[str]:
+    """Parquet from heterogeneous dicts: the schema is the ordered UNION of keys over all rows (pyarrow's
+    from_pylist infers from the first row only and silently drops later keys). Atomic replace. Returns columns."""
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    cols: dict[str, None] = {}
+    for r in rows:
+        for k in r:
+            cols.setdefault(k, None)
+    table = pa.Table.from_pydict({c: [r.get(c) for r in rows] for c in cols})
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.tmp{os.getpid()}")
+    pq.write_table(table, tmp)
+    os.replace(tmp, path)
+    return list(cols)

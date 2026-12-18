@@ -316,8 +316,13 @@ def render(seed: int, out_dir: Path) -> dict:
     sid = f"{GENERATOR}:{seed}"
     out_dir.mkdir(parents=True, exist_ok=True)
     name = f"syn_{seed:06d}"
-    Image.fromarray(arr).save(out_dir / f"{name}.png", optimize=True)
-    Image.fromarray(np.clip(m, 0, 65535).astype(np.uint16)).save(out_dir / f"{name}_mask.png")
+    import io
+    from .manifest import atomic_write              # atomic: never truncate a file that a release hardlinks
+    for img_, fn, kw in ((Image.fromarray(arr), f"{name}.png", {"optimize": True}),
+                         (Image.fromarray(np.clip(m, 0, 65535).astype(np.uint16)), f"{name}_mask.png", {})):
+        buf = io.BytesIO()
+        img_.save(buf, format="PNG", **kw)
+        atomic_write(out_dir / fn, buf.getvalue())
     rec = {"sample_id": sid, "source": GENERATOR, "origin": "synthetic", "seed": seed, "generator_version": 2, "width": W, "height": H,
            "path": f"synthetic/images/{name}.png", "mask_path": f"synthetic/images/{name}_mask.png", "camera": cam.params, "viewpoint": view,
            "lighting": lighting, "light_factor": round(light, 3), "layout": layout, "objects": [{k: v for k, v in o.items() if k != "oid"} for o in objects],

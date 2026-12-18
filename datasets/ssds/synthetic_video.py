@@ -11,10 +11,20 @@ from pathlib import Path
 
 from PIL import Image
 
+from .manifest import atomic_write
+
 from .synthetic_images import H, W, Prim, generate_layout, pick_camera, populate, rasterize
 
 GENERATOR = "synthetic_track_v1"
 FPS = 2.0
+
+
+def _save_jpg(arr, path: Path) -> None:
+    """Atomic JPEG write (see manifest.atomic_write): never truncates a file a release may hardlink."""
+    import io
+    buf = io.BytesIO()
+    Image.fromarray(arr).save(buf, format="JPEG", quality=90)
+    atomic_write(path, buf.getvalue())
 
 
 def person_prims(oid, x, y, posture, role, color):
@@ -123,7 +133,7 @@ def sequence(seed: int, out_root: Path, n_frames: int = 40) -> dict:
                 post = "walking" if moving else "standing"
             prims += person_prims(a["track"], x, y, post, a["role"], a["color"])
         arr, _, objects, _ = rasterize(prims, cam, light, floor, seed * 1000 + f, noise, 0.0)
-        Image.fromarray(arr).save(d / "img1" / f"{f + 1:06d}.jpg", quality=90)
+        _save_jpg(arr, d / "img1" / f"{f + 1:06d}.jpg")
         for o in objects:
             if o["class"] == "person":
                 x, y, w, h = o["bbox"]
@@ -148,12 +158,12 @@ def sequence(seed: int, out_root: Path, n_frames: int = 40) -> dict:
         kept.append(e)
     events = kept
     (d / "gt").mkdir(exist_ok=True)
-    (d / "gt" / "gt.txt").write_text("\n".join(gt) + "\n")
-    (d / "seqinfo.ini").write_text(f"[Sequence]\nname={seq}\nimDir=img1\nframeRate={int(FPS)}\nseqLength={n_frames}\nimWidth={W}\nimHeight={H}\nimExt=.jpg\n")
+    atomic_write(d / "gt" / "gt.txt", "\n".join(gt) + "\n")
+    atomic_write(d / "seqinfo.ini", f"[Sequence]\nname={seq}\nimDir=img1\nframeRate={int(FPS)}\nseqLength={n_frames}\nimWidth={W}\nimHeight={H}\nimExt=.jpg\n")
     meta = {"sequence": seq, "generator": GENERATOR, "seed": seed, "origin": "synthetic", "fps": FPS, "frames": n_frames, "duration_s": duration,
             "viewpoint": view, "camera": cam.params, "layout": layout, "events": events, "per_frame": frames,
             "mot_format": "frame,track_id,x,y,w,h,conf,class(1=person),visibility", "track_ids": "anonymous, scoped to this sequence"}
-    (d / "annotations.json").write_text(json.dumps(meta))
+    atomic_write(d / "annotations.json", json.dumps(meta))
     return {"sequence": seq, "frames": n_frames, "tracks": len({l.split(',')[1] for l in gt}), "boxes": len(gt), "events": len(events)}
 
 

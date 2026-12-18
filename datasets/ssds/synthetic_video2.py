@@ -17,8 +17,10 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+from .manifest import atomic_write
+
 from .synthetic_images import H, W, Prim, generate_layout, pick_camera, populate, rasterize
-from .synthetic_video import FPS, _path_pos, _walk, person_prims, check_sequence
+from .synthetic_video import FPS, _path_pos, _save_jpg, _walk, person_prims, check_sequence
 
 GENERATOR = "synthetic_track_v2"
 
@@ -232,7 +234,7 @@ def sequence(seed: int, out_root: Path, n_frames: int = 48) -> dict:
                          visible_pixels=len(xs), visible_fraction=round(min(1.0, len(xs) / full), 3))
                 recomputed.append(o)
             objects = recomputed
-        Image.fromarray(arr).save(d / "img1" / f"{f + 1:06d}.jpg", quality=90)
+        _save_jpg(arr, d / "img1" / f"{f + 1:06d}.jpg")
         persons = []
         for o in objects:
             if o["class"] != "person":
@@ -265,14 +267,14 @@ def sequence(seed: int, out_root: Path, n_frames: int = 48) -> dict:
         e["uncertainty_s"] = round(0.5 / FPS, 3)
         kept.append(e)
     (d / "gt").mkdir(exist_ok=True)
-    (d / "gt" / "gt.txt").write_text("\n".join(gt) + "\n")
-    (d / "seqinfo.ini").write_text(f"[Sequence]\nname={seq}\nimDir=img1\nframeRate={int(FPS)}\nseqLength={n_frames}\nimWidth={W}\nimHeight={H}\nimExt=.jpg\n")
+    atomic_write(d / "gt" / "gt.txt", "\n".join(gt) + "\n")
+    atomic_write(d / "seqinfo.ini", f"[Sequence]\nname={seq}\nimDir=img1\nframeRate={int(FPS)}\nseqLength={n_frames}\nimWidth={W}\nimHeight={H}\nimExt=.jpg\n")
     meta = {"sequence": seq, "generator": GENERATOR, "seed": seed, "origin": "synthetic", "fps": FPS, "frames": n_frames, "duration_s": duration,
             "viewpoint": view, "lighting": "low" if light < 0.65 else "normal", "camera": cam.params, "layout": layout, "scenarios": sorted(scenarios),
             "obstruction": obstruction, "events": kept, "per_frame": frames,
             "mot_format": "frame,track_id,x,y,w,h,conf,class(1=person),visibility", "track_ids": "anonymous, scoped to this sequence",
             "simplifications": "straight-line paths through furniture possible; no arm motion; stylised bodies; exact scripted event times"}
-    (d / "annotations.json").write_text(json.dumps(meta))
+    atomic_write(d / "annotations.json", json.dumps(meta))
     return {"sequence": seq, "frames": n_frames, "tracks": len({l.split(',')[1] for l in gt}), "boxes": len(gt), "events": len(kept),
             "event_types": sorted({e["event"] for e in kept})}
 

@@ -265,6 +265,9 @@ def cmd_synthetic(cfg, lay, args):
         from . import synthetic_video
         out["tracking"] = synthetic_video.generate(lay.root, cfg["synthetic"]["tracking_sequences"], cfg["synthetic"]["tracking_seed0"],
                                                    cfg["synthetic"]["tracking_frames"])
+    if "ops_v2" in which:
+        from . import synthetic_ops2
+        out["ops_v2"] = synthetic_ops2.generate(lay.root, args.limit or cfg["synthetic"]["sessions_v2"], args.seed or cfg["synthetic"]["ops_v2_seed"])
     if "tracking_v2" in which:
         from . import synthetic_video2
         out["tracking_v2"] = synthetic_video2.generate(lay.root, cfg["synthetic"]["tracking_v2_sequences"], cfg["synthetic"]["tracking_v2_seed0"],
