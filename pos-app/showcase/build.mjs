@@ -1,7 +1,7 @@
 import {build} from 'vite'
 import react from '@vitejs/plugin-react'
 import {mkdir,writeFile,copyFile,cp} from 'node:fs/promises'
-const out='../../docs/phase4/studio'
+const out='../../evidence/phase4/studio'
 await mkdir(out,{recursive:true})
 await cp('public/licenses',out+'/licenses',{recursive:true})
 for(const pkg of ['react','react-dom','scheduler'])await copyFile('node_modules/'+pkg+'/LICENSE',out+'/licenses/'+pkg+'.txt')

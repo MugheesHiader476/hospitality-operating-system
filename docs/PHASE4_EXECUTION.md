@@ -2,7 +2,7 @@
 
 **16 December 2026 · Conditional local handover.** The desktop design, operation, isolation, automated accessibility and Linux startup checks passed. The full tooling audit remains open. Phase 5 has not begun.
 
-[Before and after](phase4/index.html) · [Offline package](phase4-review.zip) · [Interactive studio](phase4/studio/index.html) · [26 tasks](PHASE4_TASKS.json) · [Commands, evidence and checksums](PHASE4_CHECKS.json)
+[Before and after](../../evidence/phase4/index.html) · [Offline package](../../evidence/phase4-review.zip) · [Interactive studio](../../evidence/phase4/studio/index.html) · [26 tasks](PHASE4_TASKS.json) · [Commands, evidence and checksums](PHASE4_CHECKS.json)
 
 ## 1–4. Starting point, risks and design authority
 
@@ -27,11 +27,11 @@
 13. A dirty cart required confirmation before a branch switch. Destination products and sales were empty and no receipt persisted. A restricted cashier switched between two independent businesses and returned to the original catalogue. Direct role access was rejected. Revocation cleared the terminal. Separate service tests covered 63 branch route overrides, three concurrent outlets, old-session refusal, sockets, RLS and all 30 tables reconciled after restore.
 14. [Accessibility evidence](ACCESSIBILITY_REPORT.md) shows zero reported tagged axe violations across 76 final screen/theme combinations. Corrected accessible name and scrolling issues. Tested F2, dialog focus, Escape and 200% checkout zoom.
 15. [Visual findings](VISUAL_REGRESSION_REPORT.md) include the revised rail, sticky review action, disabled stock controls, checkout composition, seven widths and limitations. Review used rendered images from the actual application.
-16. [109 captures](phase4/index.html) comprise 14 before, 76 themed, eight size and zoom, and eleven isolated preview images. The [archive](phase4-review.zip) includes the offline studio, notices and observations.
+16. [109 captures](../../evidence/phase4/index.html) comprise 14 before, 76 themed, eight size and zoom, and eleven isolated preview images. The [archive](../../evidence/phase4-review.zip) includes the offline studio, notices and observations.
 
 ## 17–19. Performance, security and dependencies
 
-17. The [latest run](phase4/after/observations.json) measured 454 ms to setup, 31 ms median for 18 screen changes, 113 ms to receipt, 106 ms to search match, 26 ms to reveal the chart, 309,848 KiB renderer working set and a 3.49% CPU sample. The isolated 1,000-row paged grid took 776 ms including scheduling. The built JS, CSS and fonts total 618,569 bytes. These are local instrumented samples with no field-performance claim.
+17. The [latest run](../../evidence/phase4/after/observations.json) measured 454 ms to setup, 31 ms median for 18 screen changes, 113 ms to receipt, 106 ms to search match, 26 ms to reveal the chart, 309,848 KiB renderer working set and a 3.49% CPU sample. The isolated 1,000-row paged grid took 776 ms including scheduling. The built JS, CSS and fonts total 618,569 bytes. These are local instrumented samples with no field-performance claim.
 18. [Boundary review](SECURITY_FINDINGS.md) found no new unresolved critical frontend issue in tested scope. Kept sandbox, isolation, blocked direct renderer connections, bounded sender-checked IPC and server authorization. Preserved operator-only infrastructure recovery and server-side financial authority.
 19. Both runtime audit and API audit reported zero. The development audit returned eleven moderate findings in the electron-builder dependency tree, including minimatch. npm proposed a forced breaking change to electron-builder 25.1.0. No forced downgrade. Revalidate the toolchain separately. Three waves of four concurrent tenant PDFs plus desktop report and receipt extraction passed. This does not explain the prior intermittent failure.
 

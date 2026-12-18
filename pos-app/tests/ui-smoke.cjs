@@ -59,7 +59,7 @@ async function run(window) {
   const started=Math.round(performance.now()-boot)
   const desktop=process.env.POS_MODE==='api'
   const visual=desktop&&process.env.POS_VISUAL==='1'
-  const root=path.resolve('../../docs/phase4/after')
+  const root=path.resolve('../../evidence/phase4/after')
   const metrics={startupToSetupMs:started,nav:[],views:[],accessibility:[],layouts:[]}
   if(visual){
     fs.mkdirSync(root,{recursive:true})

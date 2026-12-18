@@ -2,7 +2,7 @@
 const fs=require('node:fs')
 const assert=require('node:assert/strict')
 const {execFileSync}=require('node:child_process')
-const base='../../docs/phase4/after/'
+const base='../../evidence/phase4/after/'
 const samples=['setup','login','checkout','cart','overview','settings']
 const signatures={}
 for(const theme of ['dark','light'])for(const name of samples){

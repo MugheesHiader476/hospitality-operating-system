@@ -1,7 +1,7 @@
 // Metadata only. Never inspect row contents to generate documentation.
 const fs=require('node:fs')
 const path=require('node:path')
-const root=path.resolve(__dirname,'../../../docs')
+const root=path.resolve(__dirname,'../../docs')
 async function inventory(db){
   const tables=await db.all(`SELECT c.relname AS name,c.relrowsecurity AS rls FROM pg_class c
     WHERE c.relnamespace='public'::regnamespace AND c.relkind='r' ORDER BY c.relname`)

@@ -1,6 +1,6 @@
 # Hospitality interfaces • design only
 
-[Interactive studies](phase4/studio/index.html) use local selection, tabs, fields and a synthetic grid. [Dining room](phase4/previews/floor.png), [kitchen](phase4/previews/kitchen.png), [waiter](phase4/previews/waiter.png) and [reservations](phase4/previews/reservations.png) represent the visual design. They have no business commands, clocks, streams or availability service. Each concept below remains Planned in the [registry](FEATURE_REGISTRY.md). Domain names in the data column are proposed contracts, except explicit references to existing v1 data.
+[Interactive studies](../../evidence/phase4/studio/index.html) use local selection, tabs, fields and a synthetic grid. [Dining room](../../evidence/phase4/previews/floor.png), [kitchen](../../evidence/phase4/previews/kitchen.png), [waiter](../../evidence/phase4/previews/waiter.png) and [reservations](../../evidence/phase4/previews/reservations.png) represent the visual design. They have no business commands, clocks, streams or availability service. Each concept below remains Planned in the [registry](FEATURE_REGISTRY.md). Domain names in the data column are proposed contracts, except explicit references to existing v1 data.
 
 ## Contract shared by all 25 views
 

@@ -6,7 +6,7 @@ Branch `phase5/restaurant-pos`: `988b5b9` (Codex WIP preserved), `49a568a` (sett
 
 ## Phase 4 desktop UI at handover (historical)
 
-**16 December 2026. Local Phase 4 application gates passed. Phase 5 is conditionally ready and requires separate authorization.** The latest instruction ends at this handover. [Execution](PHASE4_EXECUTION.md) · [Tasks](PHASE4_TASKS.json) · [Verification ledger](PHASE4_CHECKS.json) · [Screenshot gallery](phase4/index.html) · [Isolated studies](phase4/studio/index.html).
+**16 December 2026. Local Phase 4 application gates passed. Phase 5 is conditionally ready and requires separate authorization.** The latest instruction ends at this handover. [Execution](PHASE4_EXECUTION.md) · [Tasks](PHASE4_TASKS.json) · [Verification ledger](PHASE4_CHECKS.json) · [Screenshot gallery](../../evidence/phase4/index.html) · [Isolated studies](../../evidence/phase4/studio/index.html).
 
 The reviewed Phase 3 checkpoint is `846f71d` in `POS-System-`. Phase 4 changes are uncommitted on `phase4/hospitality-ui`. 19 of 20 final commands passed, plus the cross-business desktop test and two follow-up checks. The full development audit retains eleven moderate findings. Runtime and API audits are clean. The earlier intermittent PDF cause, real hardware, installation mapping, broader accessibility and release checks remain open. No deployment, push, live data or Phase 5 work.
 

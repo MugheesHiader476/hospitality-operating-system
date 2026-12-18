@@ -1,6 +1,6 @@
 # Component register • UX-01 and UX-04
 
-[Interactive study](phase4/studio/index.html) · [Electron gallery](phase4/index.html) · [React primitives](../pos-app/src/design/primitives.tsx). Sizes, focus and themes follow the [token registry](DESIGN_TOKEN_REGISTRY.md).
+[Interactive study](../../evidence/phase4/studio/index.html) · [Electron gallery](../../evidence/phase4/index.html) · [React primitives](../pos-app/src/design/primitives.tsx). Sizes, focus and themes follow the [token registry](DESIGN_TOKEN_REGISTRY.md).
 
 | Family | Status and implementation | Usage and behavior |
 | --- | --- | --- |

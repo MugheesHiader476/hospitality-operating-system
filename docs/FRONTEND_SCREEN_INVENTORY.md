@@ -1,6 +1,6 @@
 # Screen inventory and migration record
 
-All rows are implemented in the maintained Electron app. New surfaces use existing v1 reads and commands. The roles below describe typical use. Effective permissions and current scope always control access. See [paired captures](phase4/index.html) for actual surfaces and [component guidance](COMPONENT_REGISTRY.md) for shared behavior.
+All rows are implemented in the maintained Electron app. New surfaces use existing v1 reads and commands. The roles below describe typical use. Effective permissions and current scope always control access. See [paired captures](../../evidence/phase4/index.html) for actual surfaces and [component guidance](COMPONENT_REGISTRY.md) for shared behavior.
 
 | Screen and code | Authorized work and dependencies | Earlier problem → implemented treatment |
 | --- | --- | --- |

@@ -12,7 +12,7 @@ process.env.NODE_ENV = 'production'
 delete process.env.ELECTRON_RENDERER_URL
 app.commandLine.appendSwitch('force-device-scale-factor', '1')
 const user = process.env.POS_UI_USER, password = process.env.POS_UI_PASSWORD
-const root = path.resolve('../../docs/phase5/screens')
+const root = path.resolve('../../evidence/phase5/screens')
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms))
 const deadline = setTimeout(() => { console.error('Restaurant UI timed out'); app.exit(1) }, 100000)
 const step = label => console.log('UI ' + new Date().toISOString().slice(11, 23) + ' ' + label)
