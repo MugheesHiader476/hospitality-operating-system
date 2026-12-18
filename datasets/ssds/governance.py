@@ -19,7 +19,7 @@ def model_licence_problems(used_models: set[str], registry: dict) -> list[str]:
         if e is None:
             out.append(f"model {mid!r} used but has no licence-registry entry")
             continue
-        if any(k in (e.get("use", "") + " " + e.get("license", "")) for k in REJECTED_MARKERS):
+        if str(e.get("status", "")).upper() == "REJECTED" or any(k in (e.get("use", "") + " " + e.get("license", "")) for k in REJECTED_MARKERS):
             out.append(f"model {mid!r} is rejected/unlicensed in the registry but was used")
         if not e.get("revision"):
             out.append(f"model {mid!r} has no pinned revision in the registry")

@@ -275,6 +275,24 @@ def cmd_synthetic(cfg, lay, args):
     return out
 
 
+@command("benchmark")
+def cmd_benchmark(cfg, lay, args):
+    """--splits <model keys> (default all in [benchmark.models]); --limit N dev images. Then scores all run models."""
+    import json as _j
+    from . import benchmark, governance, licenses
+    keys = args.splits or list(cfg["benchmark"]["models"])
+    reg = _j.loads((licenses.DOCS / "DATASET_LICENSE_REGISTRY.json").read_text())
+    probs = governance.model_licence_problems({cfg["benchmark"]["models"][k]["id"] for k in keys}, reg)
+    if probs:
+        raise PermissionError(f"benchmark refused (licence registry): {probs}")
+    runs = {k: benchmark.run(cfg, lay, k, args.limit or cfg["benchmark"]["limit"], cfg["benchmark"]["threshold"]) for k in keys}
+    classes = ["person", "dining_table", "chair", "bench", "sofa", "plate", "tray", "bowl", "cup", "glass", "bottle", "cutlery", "food_item"]
+    sc = benchmark.score(lay, keys, classes)
+    from .manifest import write_json
+    write_json(lay.path("reports") / "annotation_benchmark.json", {"runs": runs, "scores": sc})
+    return {"runs": runs}
+
+
 @command("review-tiers")
 def cmd_review_tiers(cfg, lay, args):
     """Annotate the review queue with P0-P3 tiers, review requirements and statistically sized audit samples."""

@@ -97,3 +97,44 @@ def import_session(lay: Layout, manifest_path: Path) -> dict:
     write_json(out / "import.json", rec)
     append_jsonl(lay.path("manifests") / "recordings.jsonl", [{k: rec[k] for k in ("recording_id", "imported_at", "status")}])
     return {"recording_id": sid, "files": len(results), "frames_sampled": sum(r["frames_sampled"] for r in results)}
+
+
+EVENT_TYPES = {"arrival", "seating", "standing_temporarily", "walking_past", "staff_approach", "staff_table_interaction", "food_delivery",
+               "beverage_delivery", "dish_collection", "customer_departure", "table_vacated", "cleaning", "camera_obstruction"}
+IDENTITY_KEYS = re.compile(r"(name|face|identity|person_id|customer_id|phone|email|plate_number|biometric|embedding)", re.I)
+
+
+def validate_clip_annotations(doc: dict, duration_s: float) -> list[str]:
+    """Clip-level event annotations for a FUTURE authorised recording. Requires: known event types, 0 <= start <= end
+    <= duration, explicit uncertainty and visibility, annotator id, and anonymous clip-scoped track ids only. Any
+    identity-like field anywhere in the document is rejected (no names, faces, embeddings or customer ids)."""
+    errs = []
+
+    def walk(o, path="$"):
+        if isinstance(o, dict):
+            for k, v in o.items():
+                if IDENTITY_KEYS.search(k):
+                    errs.append(f"{path}.{k}: identity-like field not allowed")
+                walk(v, f"{path}.{k}")
+        elif isinstance(o, list):
+            for i, v in enumerate(o):
+                walk(v, f"{path}[{i}]")
+    walk(doc)
+    if not str(doc.get("annotator", "")).strip():
+        errs.append("annotator id required")
+    if doc.get("track_ids") != "anonymous, scoped to this clip":
+        errs.append("track_ids must be declared 'anonymous, scoped to this clip'")
+    for i, e in enumerate(doc.get("events", [])):
+        p = f"events[{i}]"
+        if e.get("event") not in EVENT_TYPES:
+            errs.append(f"{p}: unknown event {e.get('event')!r}")
+        s, t = e.get("start_s"), e.get("end_s")
+        if not isinstance(s, (int, float)) or not isinstance(t, (int, float)) or not (0 <= s <= t <= duration_s):
+            errs.append(f"{p}: times must satisfy 0 <= start <= end <= {duration_s}")
+        if not isinstance(e.get("uncertainty_s"), (int, float)) or e["uncertainty_s"] < 0:
+            errs.append(f"{p}: uncertainty_s >= 0 required")
+        if e.get("visibility") not in ("full", "partial", "occluded", "out_of_view"):
+            errs.append(f"{p}: visibility must be full|partial|occluded|out_of_view")
+        if any(not isinstance(tr, int) or tr < 0 for tr in e.get("tracks", [])):
+            errs.append(f"{p}: tracks must be non-negative integers (anonymous, clip-scoped)")
+    return errs

@@ -55,3 +55,9 @@ def test_cache_guard_rejects_cache_outside_models(lay, monkeypatch):
         cache_guard(lay)
     monkeypatch.setattr(constants, "HF_HUB_CACHE", str(lay.path("models") / "hf" / "hub"))
     cache_guard(lay)
+
+
+def test_explicit_rejected_status_blocks_model():
+    from ssds import governance as G
+    reg = {"models": [{"id": "x/y", "license": "apache-2.0", "revision": "abc", "use": "benchmark", "status": "REJECTED"}]}
+    assert any("rejected" in p for p in G.model_licence_problems({"x/y"}, reg))

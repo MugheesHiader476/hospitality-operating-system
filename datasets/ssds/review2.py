@@ -84,7 +84,11 @@ def build_bundle(lay: Layout, out_dir: Path | None = None, max_samples: int = 30
         if f.name.startswith("overlay_"):
             continue
         refs.update({r["sample_id"]: r for r in read_jsonl(f)})
-    scene = {r["sample_id"]: r for r in read_jsonl(lay.path("candidates") / "scene.jsonl")} if (lay.path("candidates") / "scene.jsonl").exists() else {}
+    scene = {}
+    for fn in ("siglip_scene.jsonl", "scene_v2.jsonl"):          # v2 (hierarchical) overrides v1 when present
+        for r in read_jsonl(lay.path("candidates") / fn):
+            scene[r["sample_id"]] = {"top": r.get("scene") or r.get("environment"),
+                                     "score": r.get("scene_score") or max((r.get("environment_scores") or {0: None}).values(), default=None)}
     by_sample = defaultdict(list)
     for i in read_jsonl(lay.path("review_pending") / "queue.jsonl"):
         by_sample[i["sample_id"]].append(i)
@@ -105,7 +109,7 @@ def build_bundle(lay: Layout, out_dir: Path | None = None, max_samples: int = 30
         sc = scene.get(sid, {})
         recs.append({"sample_id": sid, "path": s["path"], "w": s["width"], "h": s["height"], "source": s["source"],
                      "licence": s.get("licence_name"), "attribution_url": (s.get("attribution") or {}).get("flickr_url") or (s.get("attribution") or {}).get("landing_url"),
-                     "scene": sc.get("top") or sc.get("scene"), "scene_score": sc.get("score"),
+                     "scene": sc.get("top"), "scene_score": sc.get("score"),
                      "labels": [{"class": o["class"], "bbox": o["bbox"], "crowd": o.get("iscrowd", 0)} for o in refs.get(sid, {}).get("objects", [])],
                      "items": sorted(its, key=lambda x: (x["tier"], -x["priority"]))})
     out_dir = out_dir or (lay.path("reports") / "review_app")

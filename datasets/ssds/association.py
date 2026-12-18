@@ -21,6 +21,7 @@ import numpy as np
 from . import metrics as M
 
 METHODS = ("bbox_centre", "bbox_overlap", "foot_point", "head_point", "mask_contact")
+ORACLE = "mask_contact+posture_oracle"     # upper bound: uses TRUE posture (not available to a real system)
 
 
 class Cam:
@@ -118,7 +119,7 @@ def assign_image(method: str, person: dict, tables_img: dict, cam: Cam | None, t
 def image_study(root: Path, limit: int | None = None) -> dict:
     from PIL import Image
     rows = []
-    per_method_tables = {m: [] for m in METHODS}
+    per_method_tables = {m: [] for m in METHODS + (ORACLE,)}
     n_img = 0
     with open(root / "synthetic" / "images" / "samples.jsonl") as f:
         for line in f:
@@ -135,7 +136,7 @@ def image_study(root: Path, limit: int | None = None) -> dict:
                 if o["class"] in ("dining_table", "chair", "booth") and "table_id" in o:
                     seat_oids[o["table_id"]].add(int(o["id"].split("#")[1]))
             truth_count = Counter()
-            pred_count = {m: Counter() for m in METHODS}
+            pred_count = {m: Counter() for m in METHODS + (ORACLE,)}
             for o in s["objects"]:
                 if o["class"] != "person":
                     continue
@@ -151,12 +152,16 @@ def image_study(root: Path, limit: int | None = None) -> dict:
                     r[m] = a
                     if a:
                         pred_count[m][a] += 1
+                r[ORACLE] = r["mask_contact"] if o.get("posture") == "seated" else None
+                if r[ORACLE]:
+                    pred_count[ORACLE][r[ORACLE]] += 1
                 rows.append(r)
-            for m in METHODS:
+            for m in METHODS + (ORACLE,):
                 for tid in plan:
                     if tid in tables_img:            # only tables visible in the image are scored
                         per_method_tables[m].append((truth_count[tid], pred_count[m][tid]))
-    return {"images": n_img, "persons": len(rows), "summary": {m: _summ(rows, m, per_method_tables[m]) for m in METHODS},
+    return {"images": n_img, "persons": len(rows), "summary": {m: _summ(rows, m, per_method_tables[m]) for m in METHODS + (ORACLE,)},
+            "oracle_note": f"{ORACLE} uses ground-truth posture; it bounds what a posture classifier could add and is not achievable as reported",
             "by_viewpoint": {m: M.by_stratum(rows, "viewpoint", lambda rr, m=m: _acc(rr, m)) for m in METHODS},
             "by_visibility": {m: M.by_stratum(rows, "vis_bucket", lambda rr, m=m: _acc(rr, m)) for m in METHODS},
             "by_posture": {m: M.by_stratum(rows, "posture", lambda rr, m=m: _acc(rr, m)) for m in METHODS}}

@@ -93,6 +93,51 @@
       "license": "none declared on model card",
       "use": "REJECTED (not used): no licence field on the model card (checked 2026-12-18)",
       "revision": null
+    },
+    {
+      "id": "PekingU/rtdetr_r18vd",
+      "license": "apache-2.0",
+      "weights_licence_verified": "HF model card metadata only (2026-12-18); not legally reviewed",
+      "training_data": "COCO 2017 train (per card)",
+      "contamination": "COCO-trained; Open Images dev agreement is cross-dataset but not field accuracy",
+      "use": "benchmark candidate (P8A.2)",
+      "revision": "ac77a11ff0170a41b771c03264987f8ce2b0d753"
+    },
+    {
+      "id": "PekingU/rtdetr_r101vd",
+      "license": "apache-2.0",
+      "weights_licence_verified": "HF model card metadata only (2026-12-18); not legally reviewed",
+      "training_data": "COCO 2017 train (per card)",
+      "contamination": "as above",
+      "use": "benchmark candidate (P8A.2)",
+      "revision": "666b771116612e6e54adfdcb31a1b326f7595fbf"
+    },
+    {
+      "id": "google/owlv2-base-patch16-ensemble",
+      "license": "apache-2.0",
+      "weights_licence_verified": "HF model card metadata only (2026-12-18); card describes the model as a research output; not legally reviewed",
+      "training_data": "WebLI image-text pairs + detection datasets incl. Objects365/Visual Genome per paper (data licences not verified)",
+      "contamination": "unknown overlap with Open Images",
+      "use": "benchmark candidate (open-vocabulary: plate, tray, booth, cutlery)",
+      "revision": "cfd3195ba4ea9592eec887ded089f4c08eff231d"
+    },
+    {
+      "id": "IDEA-Research/grounding-dino-tiny",
+      "license": "apache-2.0",
+      "weights_licence_verified": "HF model card metadata only (2026-12-18); upstream GitHub README states no separate weight licence; not legally reviewed",
+      "training_data": "Objects365, GoldG, Cap4M per paper (data licences not verified; Objects365 licence unclear)",
+      "contamination": "unknown",
+      "use": "benchmark candidate only; not for release candidates pending review of training-data terms",
+      "revision": "a2bb814dd30d776dcf7e30523b00659f4f141c71"
+    },
+    {
+      "id": "PekingU/rtdetr_r50vd_coco_o365",
+      "license": "apache-2.0",
+      "weights_licence_verified": "HF model card metadata (2026-12-18)",
+      "training_data": "Objects365 + COCO",
+      "use": "NOT USED: Objects365 terms unclear (source registry license_unclear)",
+      "revision": null,
+      "status": "REJECTED"
     }
   ],
   "release_rule": "A commercial-candidate release may contain only samples whose source classification is approved or approved_with_restrictions AND whose per-sample media licence is in the commercial-candidate set. Research-only, unclear, restricted and rejected sources are excluded by code (ssds.licenses.gate)."
