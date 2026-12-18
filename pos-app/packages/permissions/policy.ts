@@ -4,10 +4,12 @@ import {denied,expired} from '../contracts/problems'
 import type {Context} from '../database/context'
 import type {UserRole} from '../../shared/types'
 
-export const ownerOnly=['tenant.manage','branch.manage','membership.manage','role.assign','users.manage']
+// Owner-only grants are held by owners (via the Admin set) but are not assignable, so non-owner Admins and custom roles never hold them.
+// guest.retention can irreversibly anonymise guest history, so it is owner-only (ADR-037).
+export const ownerOnly=['tenant.manage','branch.manage','membership.manage','role.assign','users.manage','guest.retention']
 export const assignable=['products.view','sales.create','sales.view','settings.view','products.create','products.edit','sales.all',
   'sales.void','stock.view','stock.adjust','accounts.view','accounts.repay','reports.view','reports.export','audit.view',
-  'settings.manage','device.manage','backup.manage','discount.override','catalogue.manage',...restaurantGrants]
+  'settings.manage','device.manage','backup.manage','discount.override','catalogue.manage',...restaurantGrants.filter(g=>g!=='guest.retention')]
 // The customer booking channel is a dedicated service principal, never a staff, owner or administrator capability.
 export const channelOnly=['booking.channel']
 const staffRestaurant=restaurantGrants.filter(g=>!channelOnly.includes(g))

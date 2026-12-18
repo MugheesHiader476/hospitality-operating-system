@@ -14,7 +14,8 @@ import type { RestaurantContext } from './support'
 //
 // Lockout resistance: a booking reference carries 256 random bits, so guessing it is infeasible and the miss budget
 // only limits load. A matching reference is therefore always honoured; only further misses become 429.
-// Write budgets reset with the window, so abuse can slow the channel for at most one minute, never lock a guest out.
+// Write budgets (holds and waiting-list joins only) reset with the window: abuse can delay new bookings on one session
+// for at most one minute, and never blocks lookup, confirmation or cancellation of an existing booking.
 export const channelLimits = {windowSeconds:60, clientWrites:30, principalWrites:120, clientMisses:10, retainWindows:10}
 const principalKey = Buffer.alloc(32)
 const clientKey = (ctx:RestaurantContext) => createHash('sha256').update('booking-client\0'+(ctx.device ?? 'local')).digest()
@@ -29,15 +30,21 @@ const bump = `INSERT INTO rest_channel_guard(principal,client,window_start,write
     failures=CASE WHEN rest_channel_guard.window_start<=now()-make_interval(secs=>$5) THEN 0 ELSE rest_channel_guard.failures END+EXCLUDED.failures
   RETURNING writes,failures`
 
-// Counts a request before it runs. Availability searches are reads, limited only by the HTTP limiter.
+// Bounded storage: windows idle for retainWindows windows are removed by ordinary traffic.
+const prune = (tx:{run:(sql:string,params?:unknown[])=>Promise<unknown>}) =>
+  tx.run('DELETE FROM rest_channel_guard WHERE window_start < now() - make_interval(secs => $1)', [channelLimits.windowSeconds * channelLimits.retainWindows])
+
+// Only operations that create records (holds, waiting-list joins) spend the write budget. Lookup, confirm and cancel
+// carry a 256-bit reference: they are bounded by the miss budget and the HTTP limiter, so exhausting a shared
+// gateway session's write budget can never block a guest from confirming or cancelling their own booking.
+export const channelWrites = ['REST_GUEST_HOLD','REST_GUEST_WAITLIST']
 export async function admitChannel(ctx:RestaurantContext, op:string) {
-  if (op === 'REST_GUEST_AVAILABILITY') return
-  const {windowSeconds:w, clientWrites, principalWrites, retainWindows} = channelLimits
+  if (!channelWrites.includes(op)) return
+  const {windowSeconds:w, clientWrites, principalWrites} = channelLimits
   const over = await withTx(async tx => {
     const client = await tx.get(bump, [ctx.actor.userId, clientKey(ctx), 1, 0, w])
     const all = await tx.get(bump, [ctx.actor.userId, principalKey, 1, 0, w])
-    // Bounded storage: expired windows are removed by ordinary traffic.
-    await tx.run('DELETE FROM rest_channel_guard WHERE window_start < now() - make_interval(secs => $1)', [w * retainWindows])
+    await prune(tx)
     return client!.writes > clientWrites || all!.writes > principalWrites
   }, 'query')
   if (over) throw limited()
@@ -45,6 +52,10 @@ export async function admitChannel(ctx:RestaurantContext, op:string) {
 
 // Records a reference miss after its transaction rolled back. Returns the problem the client should see.
 export async function recordMiss(ctx:RestaurantContext, miss:Problem) {
-  const row = await withTx(tx => tx.get(bump, [ctx.actor.userId, clientKey(ctx), 0, 1, channelLimits.windowSeconds]), 'query')
+  const row = await withTx(async tx => {
+    const counted = await tx.get(bump, [ctx.actor.userId, clientKey(ctx), 0, 1, channelLimits.windowSeconds])
+    await prune(tx)
+    return counted
+  }, 'query')
   return row!.failures > channelLimits.clientMisses ? limited() : miss
 }

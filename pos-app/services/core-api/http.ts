@@ -31,9 +31,11 @@ export class Errors implements ExceptionFilter {
   }
 }
 export function protections(){
-  // Expensive work (backups, exports) is budgeted per credential, so one caller, or unauthenticated probes, can no
-  // longer exhaust every other operator's budget (P3-D2/P4-02 root cause: a shared 24/min budget made report exports fail
-  // intermittently with 429 depending on window alignment). A global ceiling still bounds total load.
+  // Expensive work (backups, exports) is budgeted per credential (24/min), so one operator's exports and denied
+  // probes no longer spend every other operator's budget. Before this, one shared 24/min budget, charged before
+  // authentication, could make a report export fail with 429 depending on window alignment: a plausible contributor
+  // to the unconfirmed intermittent PDF failure (P3-D2/P4-02). Requests with many distinct or fake credentials can
+  // still reach the 96/min global ceiling; the API is loopback-only, so that stays a local denial-of-service limit.
   let windowStart=Date.now(),count=0,auth=0,expensive=0,active=0
   const perCredential=new Map<string,number>()
   const charge=(authorization:string|undefined)=>{

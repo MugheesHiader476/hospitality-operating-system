@@ -149,8 +149,11 @@ module.exports=async function hardening(h,booked) {
     assert.deepEqual([statuses.filter(s=>s===404).length,statuses.filter(s=>s===429).length],[10,14],JSON.stringify(statuses))
     const writes=await Promise.all(Array.from({length:40},(_,i)=>call(c,'POST',restaurant+'/guest/waitlist',
       {party:2,accessible:false,guest:{name:'Burst '+i,phone:'+92 300 0000012'}},randomUUID(),i%2?second:undefined)))
-    // kiosk-c already spent 24 of its 30 writes on lookups: exactly 6 of 40 concurrent writes are admitted.
-    assert.deepEqual([writes.filter(x=>x.status===200).length,writes.filter(x=>x.status===429).length],[6,34],JSON.stringify(writes.map(x=>x.status)))
+    // Lookups never spend the write budget: exactly 30 of 40 concurrent waiting-list joins are admitted.
+    assert.deepEqual([writes.filter(x=>x.status===200).length,writes.filter(x=>x.status===429).length],[30,10],JSON.stringify(writes.map(x=>x.status)))
+    // With both its write and miss budgets exhausted, the same shared session still serves a valid reference.
+    r=await lookup(c,{reference:booked.reference},second)
+    assert.deepEqual([r.status,r.body.data?.code],[200,booked.code],'an exhausted gateway session never blocks an existing booking')
   } finally {child.stdin.end();await Promise.race([once(child,'exit'),new Promise(res=>setTimeout(()=>{child.kill('SIGKILL');res()},10000))])}
   // Time travel: the kiosk-a window started more than 60 seconds ago.
   await owner.query(`UPDATE rest_channel_guard SET window_start=window_start-interval '61 seconds' WHERE principal=$1 AND client=$2`,
@@ -159,7 +162,7 @@ module.exports=async function hardening(h,booked) {
   // Bounded storage: windows older than ten minutes are deleted by ordinary traffic.
   const kioskB=createHash('sha256').update('booking-client\0kiosk-b').digest()
   await owner.query(`UPDATE rest_channel_guard SET window_start=window_start-interval '11 minutes' WHERE principal=$1 AND client=$2`,[guardId,kioskB])
-  assert.equal((await lookup(a,{reference:booked.reference})).status,200)
+  assert.equal((await lookup(a,forged())).status,404)
   assert.equal(Number((await owner.query('SELECT count(*) n FROM rest_channel_guard WHERE principal=$1 AND client=$2',[guardId,kioskB])).rows[0].n),0)
   // Privacy: counts only. No reference, digest, device name or contact is stored.
   const columns=(await owner.query(`SELECT column_name FROM information_schema.columns WHERE table_name='rest_channel_guard' ORDER BY ordinal_position`)).rows.map(x=>x.column_name)
@@ -167,12 +170,13 @@ module.exports=async function hardening(h,booked) {
   const tokenDigest=createHash('sha256').update(booked.reference).digest()
   assert.equal(Number((await owner.query('SELECT count(*) n FROM rest_channel_guard WHERE client=$1',[tokenDigest])).rows[0].n),0)
   assert.ok(Number((await owner.query('SELECT count(*) n FROM rest_channel_guard WHERE principal=$1',[guardId])).rows[0].n)<=4)
-  console.log('PASS durable channel guard: per-kiosk miss budget, valid reference never locked out, survives restart, shared by two API processes, exact under 24+40 concurrent requests, window expiry, bounded cleanup, counts-only storage')
+  console.log('PASS durable channel guard: per-kiosk miss budget, valid reference never locked out, survives restart, shared by two API processes, exact under 24+40 concurrent requests, exhausted session still serves a valid reference, window expiry, bounded cleanup, counts-only storage')
 
   step('hardening: least-privilege booking channel')
   const ownerLogin=await login(diner.username,diner.password,'owner-desk')
   assert.ok(!ownerLogin.user.permissions.includes('booking.channel'),'owners do not hold the customer channel grant')
   assert.ok(ownerLogin.user.permissions.includes('guest.retention'))
+  assert.equal((await call(diner.token,'PUT',base+'access-roles',{name:'Retention',grants:['guest.retention']})).status,403,'guest.retention is owner-only')
   r=await lookup(diner.token,{reference:booked.reference})
   assert.equal(r.status,403,'an owner cannot act as an anonymous guest')
   assert.equal((await call(diner.token,'PUT',base+'access-roles',{name:'MixedChannel',grants:['booking.channel','reservation.view']})).status,403,
@@ -185,7 +189,7 @@ module.exports=async function hardening(h,booked) {
   assert.equal((await call(a,'GET',restaurant+'/guest-data/retention')).status,403)
   const otherChannel=await member(other,'OtherChannel',['booking.channel'])
   assert.equal((await lookup(otherChannel,{reference:booked.reference})).status,404,'a reference never resolves in another tenant')
-  console.log('PASS least privilege: owner/admin lack booking.channel, mixed staff+channel role refused, channel refused staff and governance operations, cross-tenant reference 404')
+  console.log('PASS least privilege: owner/admin lack booking.channel, guest.retention owner-only, mixed staff+channel role refused, channel refused staff and governance operations, cross-tenant reference 404')
 
   step('hardening: guest-data retention (no default period; owner-approved policy only)')
   let view=await read(diner.token,'/guest-data/retention')
