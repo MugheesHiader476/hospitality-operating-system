@@ -21,16 +21,16 @@ ENVIRONMENTS = {
 REPORT, MERGE = 0.95, 0.985
 
 
-def run(lay: Layout, batch: int = 16) -> dict:
+def run(lay: Layout, batch: int = 16, model_id: str = MODEL, revision: str = "main") -> dict:
     import torch
     from PIL import Image
     from transformers import AutoModel, AutoProcessor
     from .annotate import _env, _resolve_revision
     _env(lay)
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    rev = _resolve_revision(MODEL, "main")
-    proc = AutoProcessor.from_pretrained(MODEL, revision=rev)
-    model = AutoModel.from_pretrained(MODEL, revision=rev).to(device).eval()
+    rev = _resolve_revision(model_id, revision)
+    proc = AutoProcessor.from_pretrained(model_id, revision=rev)
+    model = AutoModel.from_pretrained(model_id, revision=rev).to(device).eval()
     texts = [f"This is a photo of {v}." for v in ENVIRONMENTS.values()]
     with torch.no_grad():
         t_in = proc(text=texts, padding="max_length", return_tensors="pt").to(device)
@@ -56,13 +56,13 @@ def run(lay: Layout, batch: int = 16) -> dict:
         recs = []
         for s, emb, p in zip(chunk, e.cpu().tolist(), probs.cpu().tolist()):
             top = max(range(len(keys)), key=lambda k: p[k])
-            recs.append({"sample_id": s["sample_id"], "model": MODEL, "model_revision": rev, "provenance": "ai_candidate",
+            recs.append({"sample_id": s["sample_id"], "model": model_id, "model_revision": rev, "provenance": "ai_candidate",
                          "environment": keys[top], "environment_scores": {k: round(v, 4) for k, v in zip(keys, p)},
                          "embedding": [round(v, 5) for v in emb], "at": now()})
         append_jsonl(out_path, recs)
         for s in chunk:
             ck.mark(s["sample_id"])
-    return {"model": MODEL, "revision": rev, "embedded": len(todo), "seconds": round(time.time() - t0, 1)}
+    return {"model": model_id, "revision": rev, "embedded": len(todo), "seconds": round(time.time() - t0, 1)}
 
 
 def similar_pairs(lay: Layout) -> dict:

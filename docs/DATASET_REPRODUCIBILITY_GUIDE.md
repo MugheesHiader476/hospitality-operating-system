@@ -44,11 +44,14 @@ To validate the synthetic operations against the real contracts, build them and 
 node POS-System-/datasets/tools/validate_commands.cjs data/synthetic/ops/commands.jsonl "" data/synthetic/ops/manifest.json
 ```
 
-Release bytes are reproducible from a commit. The build timestamp is `SOURCE_DATE_EPOCH` if set, else the HEAD commit time. `processing_config.json` records `code_commit` and `worktree_dirty`. To check a release, export it again under another name and compare:
+Release bytes are reproducible from a commit, but only from **the commit recorded in the release**. Check out the `code_commit` from `processing_config.json` first, in the main checkout and not a separate worktree, because `../../data` must resolve to the same data. The release also copies `DATASET_SOURCE_REGISTRY.json`, `DATASET_LICENSE_REGISTRY.json` and `DATASET_ONTOLOGY.json` from `docs/` at build time, so they must match that commit too. The build timestamp is `SOURCE_DATE_EPOCH` if set, else the HEAD commit time. `processing_config.json` records `code_commit` and `worktree_dirty`. To check a release, export it again under another name and compare:
 
 ```bash
+git -C POS-System- checkout --detach "$(python3 -c 'import json;print(json.load(open("data/releases/ssds-0.1.0/processing_config.json"))["code_commit"])')"
 $PY export --out /x/ssds-repro-check
 cmp data/releases/ssds-0.1.0/checksums.sha256 data/releases/ssds-repro-check/checksums.sha256
+rm -rf data/releases/ssds-repro-check
+git -C POS-System- checkout phase8a/datasets
 ```
 
 To run the tests and the loader smoke test:
@@ -64,6 +67,7 @@ $HOME/hoteldataset/ml/venv/bin/python -I $HOME/hoteldataset/POS-System-/datasets
 |---|---|
 | COCO annotation archive | sha256 `113a836d…0268` in `config/default.toml` |
 | Selections | Recorded in `manifests/coco2017_<split>_selection.json` (seed 8) |
+| Candidate models | Commit revisions in `config/default.toml [annotate]`: RT-DETR `df939e66…`, ViTPose `a93ac0c6…`, SigLIP `7fd15f06…`; Faster R-CNN by torchvision weight file `dd69338a` + torchvision 0.22.1. Licences in DATASET_LICENSE_REGISTRY.json |
 | Images | sha256 recorded per sample |
 | RT-DETR | Commit `df939e661d8c52e80608d1ec566561aabd25a4e7` |
 | ViTPose | Commit `a93ac0c67e0b7e2c55287d21d4c460c8f3c54d45` |

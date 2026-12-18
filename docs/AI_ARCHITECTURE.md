@@ -40,7 +40,7 @@ The dataset pipeline exists: the `ssds` package (DATASET_PIPELINE_ARCHITECTURE.m
 
 - **Candidate annotators, measured locally on a 4 GB Quadro P2000 (sm_61, served by the torch cu126 sm_60 kernels):**
   - RT-DETR R50 (Apache-2.0) at fp32 batch 4: 6.2 images/s, 0.68 GB peak.
-  - Faster R-CNN v2 (torchvision) at batch 1: about 1 image/s. Batch 4 ran out of memory.
+  - Faster R-CNN v2 (torchvision) at batch 1: 1.98 images/s (full run). Batch 4 ran out of memory.
   - ViTPose-B (Apache-2.0) on detected persons.
   - SigLIP-B (Apache-2.0) for zero-shot scene tags and embeddings.
 - **Licensing:** OpenAI CLIP was not used, because its model card declares no licence. AGPL detector stacks were not used.

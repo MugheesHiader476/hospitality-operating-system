@@ -15,7 +15,7 @@ Update this file at every checkpoint. Newest state first.
   1. Owner: provide reviewers, or authorise review of the 49-image evaluation set and the queue (`data/reports/review`, CVAT import).
   2. Owner/legal: decide on the ShareAlike pool and on publicity rights.
   3. Owner: authorise Phase 9 recordings, Roboflow credentials or Open Images acquisition.
-  4. Owner: authorise Phase 8B. Implementing two-reviewer enforcement (H8A-REV-02) needs no owner input and can be done in the next session.
+  4. Owner: authorise Phase 8B. Two-reviewer enforcement (H8A-REV-02) is now implemented.
   5. Unchanged: the Electron chrome-sandbox fix (PHASE8A_READINESS §7a).
 
 ## Earlier state — 18 Dec 2026 (Phases 5–7 final verification and hardening; stopped at the Phase 8A entry gate)

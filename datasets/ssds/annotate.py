@@ -138,8 +138,9 @@ def run_pose(cfg: dict, lay: Layout, limit: int | None = None, min_person_score:
     from .relations import posture
     _env(lay)
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    mid = "usyd-community/vitpose-base-simple"
-    rev = _resolve_revision(mid, "main")
+    a = cfg.get("annotate", {})
+    mid = a.get("pose_model", "usyd-community/vitpose-base-simple")
+    rev = _resolve_revision(mid, a.get("pose_revision", "main"))
     proc = AutoProcessor.from_pretrained(mid, revision=rev)
     model = VitPoseForPoseEstimation.from_pretrained(mid, revision=rev).to(device).eval()
     dets = {r["sample_id"]: r for r in read_jsonl(lay.path("candidates") / "rtdetr.jsonl")}

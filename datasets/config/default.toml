@@ -21,7 +21,11 @@ seed = 8
 
 [annotate]
 model = "PekingU/rtdetr_r50vd"
-model_revision = "main"
+model_revision = "df939e661d8c52e80608d1ec566561aabd25a4e7"   # pinned commit; "main" would resolve at run time
+pose_model = "usyd-community/vitpose-base-simple"
+pose_revision = "a93ac0c67e0b7e2c55287d21d4c460c8f3c54d45"
+scene_model = "google/siglip-base-patch16-224"
+scene_revision = "7fd15f0689c79d79e38b1c2e2e2370a7bf2761ed"
 batch_size = 4
 fasterrcnn_batch_size = 1   # 4 GB Quadro P2000: batch 4 OOMs at 800-1333 px inputs (measured)
 min_score = 0.15

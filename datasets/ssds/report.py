@@ -41,7 +41,7 @@ def build(cfg: dict, lay: Layout) -> dict:
     dup = _j(lay.path("manifests") / "duplicate_groups.json") or {"exact_duplicates": [], "near_pairs": [], "groups": {}}
     sizes = Counter(dup["groups"].values())
     sp = _j(lay.path("manifests") / "split.json")
-    reviewed = sum(1 for _ in read_jsonl(lay.path("verified") / "labels.jsonl"))
+    reviewed = sum(1 for r in read_jsonl(lay.path("verified") / "labels.jsonl") if r.get("provenance") == "human_verified")
     queue = Counter(i["kind"] for i in read_jsonl(lay.path("review_pending") / "queue.jsonl"))
     ops = _j(lay.path("synthetic") / "ops" / "manifest.json") or {}
     runs = list(read_jsonl(lay.path("reports") / "runs.jsonl"))
@@ -54,7 +54,7 @@ def build(cfg: dict, lay: Layout) -> dict:
                         "failure_sample": failures[:5]},
         "unique_images": {"real": sum(1 for s in samples if s["status"] == "ok") - len(dup["exact_duplicates"]), "synthetic": len(syn)},
         "clips": 0, "video_seconds": 0,
-        "normalized_labels": dict(norm), "candidates": cands, "human_reviewed": reviewed, "review_queue": dict(queue),
+        "normalized_labels": dict(norm), "candidates": cands, "human_verified": reviewed, "review_queue": dict(queue),
         "synthetic": {"images": len(syn), "objects": sum(len(s["objects"]) for s in syn), "ops_sessions": ops.get("sessions"), "ops_events": ops.get("events"),
                       "ops_commands": ops.get("commands"), "ops_invariant_violations": ops.get("invariant_violations")},
         "quarantined": dict(q), "duplicates": {"exact_excluded": len(dup["exact_duplicates"]), "near_pairs": len(dup["near_pairs"]),
@@ -64,7 +64,7 @@ def build(cfg: dict, lay: Layout) -> dict:
         "storage": {"data_bytes": used_bytes(lay.root), "disk_free_bytes": shutil.disk_usage(lay.root).free},
     }
     write_json(lay.path("reports") / "summary.json", out)
-    return {k: out[k] for k in ("acquisition", "unique_images", "normalized_labels", "human_reviewed", "duplicates", "quarantined", "storage")}
+    return {k: out[k] for k in ("acquisition", "unique_images", "normalized_labels", "human_verified", "duplicates", "quarantined", "storage")}
 
 
 def previews(lay: Layout, n_real: int = 12, n_syn: int = 6, seed: int = 8) -> dict:

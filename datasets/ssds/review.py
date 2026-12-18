@@ -6,7 +6,7 @@ import hashlib
 import html
 import json
 import random
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 
 from .config import Layout
@@ -139,12 +139,16 @@ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='de
 
 
 def import_decisions(lay: Layout, path: Path, ontology_classes: list[str]) -> dict:
-    """Validate and append reviewer decisions. History is append-only; the latest decision per item wins in
-    verified/labels.jsonl. Rejects files without a reviewer id, unknown items and invalid decisions (nothing partial)."""
+    """Validate and append reviewer decisions. History is append-only (review_log.jsonl). Rejects files without a
+    reviewer id, unknown items and invalid decisions (nothing partial). Consensus, H8A-REV-02 (see consensus()):
+    a label becomes human_verified only when two distinct reviewers agree or a separate adjudicator decides."""
     doc = json.loads(path.read_text())
     reviewer = str(doc.get("reviewer", "")).strip()
     if not reviewer or len(reviewer) > 64:
         raise ValueError("reviewer id required (1-64 chars)")
+    role = str(doc.get("role", "reviewer"))
+    if role not in ("reviewer", "adjudicator"):
+        raise ValueError(f"invalid role {role!r}")
     queue = {i["item_id"]: i for i in read_jsonl(lay.path("review_pending") / "queue.jsonl")}
     errors, ok = [], []
     for d in doc.get("decisions", []):
@@ -156,22 +160,59 @@ def import_decisions(lay: Layout, path: Path, ontology_classes: list[str]) -> di
             errors.append(f"corrected_class {d.get('corrected_class')!r} not in ontology")
         else:
             ok.append(d)
+    log = lay.path("verified") / "review_log.jsonl"
+    history = list(read_jsonl(log))
+    if role == "adjudicator":
+        reviewed_by = defaultdict(set)
+        for r in history:
+            if r.get("role", "reviewer") == "reviewer":
+                reviewed_by[r["item_id"]].add(r["reviewer"])
+        for d in ok:
+            if reviewer in reviewed_by[d["item_id"]]:
+                errors.append(f"adjudicator {reviewer!r} already reviewed {d['item_id']}")
     if errors:
         raise ValueError(f"{len(errors)} invalid decisions; nothing imported: {errors[:5]}")
     digest = sha256_file(path)
-    log = lay.path("verified") / "review_log.jsonl"
-    if any(r.get("file_sha256") == digest for r in read_jsonl(log)):
+    if any(r.get("file_sha256") == digest for r in history):
         return {"imported": 0, "duplicate_file": True}
     append_jsonl(log, [{"item_id": d["item_id"], "sample_id": queue[d["item_id"]]["sample_id"], "kind": queue[d["item_id"]]["kind"],
                         "decision": d["decision"], "corrected_class": d.get("corrected_class"), "note": d.get("note"),
-                        "reviewer": reviewer, "review_type": "human", "file_sha256": digest, "imported_at": now()} for d in ok])
-    latest = {}
-    for r in read_jsonl(log):
-        latest[r["item_id"]] = r
+                        "reviewer": reviewer, "role": role, "review_type": "human", "file_sha256": digest, "imported_at": now()} for d in ok])
+    states = consensus(list(read_jsonl(log)))
     labels = lay.path("verified") / "labels.jsonl"
     labels.unlink(missing_ok=True)
-    append_jsonl(labels, [dict(queue[k], review=v, provenance="human_reviewed") for k, v in sorted(latest.items()) if k in queue])
-    return {"imported": len(ok), "reviewer": reviewer, "total_reviewed_items": len(latest)}
+    append_jsonl(labels, [dict(queue[k], **v) for k, v in sorted(states.items()) if k in queue])
+    return {"imported": len(ok), "reviewer": reviewer, "role": role, "items": len(states),
+            "by_state": dict(Counter(v["provenance"] for v in states.values()))}
+
+
+def consensus(log: list[dict]) -> dict:
+    """Per item: each reviewer's latest decision counts once. An adjudicator (who did not review the item) decides;
+    otherwise >=2 distinct reviewers agreeing (decision + corrected_class) -> human_verified; disagreement ->
+    review_conflict (needs adjudication); a single reviewer -> single_reviewed (never ground truth)."""
+    per = defaultdict(dict)
+    adj = {}
+    for r in log:
+        if r.get("role", "reviewer") == "adjudicator":
+            adj[r["item_id"]] = r
+        else:
+            per[r["item_id"]][r["reviewer"]] = r
+    out = {}
+    for item in set(per) | set(adj):
+        revs = per.get(item, {})
+        if item in adj:
+            out[item] = {"provenance": "human_verified", "basis": "adjudicated", "review": adj[item], "reviewers": sorted(revs)}
+            continue
+        keys = {(r["decision"], r.get("corrected_class")) for r in revs.values()}
+        if len(revs) >= 2 and len(keys) == 1:
+            out[item] = {"provenance": "human_verified", "basis": "two_reviewer_agreement", "review": next(iter(revs.values())), "reviewers": sorted(revs)}
+        elif len(revs) >= 2:
+            out[item] = {"provenance": "review_conflict", "basis": "reviewers_disagree", "review": None, "reviewers": sorted(revs),
+                         "decisions": {k: v["decision"] for k, v in revs.items()}}
+        else:
+            (rv, r), = revs.items()
+            out[item] = {"provenance": "single_reviewed", "basis": "one_reviewer", "review": r, "reviewers": [rv]}
+    return out
 
 
 def export_cvat(lay: Layout, limit: int = 500) -> dict:

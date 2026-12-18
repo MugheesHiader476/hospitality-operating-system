@@ -20,7 +20,7 @@
     },
     "5": {
       "name": "Attribution-ShareAlike 2.0",
-      "use": "commercial-candidate with share-alike obligations; flagged per sample"
+      "use": "sharealike_restricted: separate pool, not acquired; pending owner decision (share-alike obligations on derivatives)"
     },
     "6": {
       "name": "Attribution-NoDerivs 2.0",
@@ -39,7 +39,9 @@
   "quotes": {
     "coco": "The annotations in this dataset along with this website belong to the COCO Consortium and are licensed under a Creative Commons Attribution 4.0 License. ... The COCO Consortium does not own the copyright of the images. Use of the images must abide by the Flickr Terms of Use.",
     "openimages_v7": "The annotations are licensed by Google LLC under CC BY 4.0 license. The images are listed as having a CC BY 2.0 license. ... we make no representations or warranties regarding the license status of each image and you should verify the license for each image yourself.",
-    "rtdetr_r50vd": "Hugging Face model card PekingU/rtdetr_r50vd: License: apache-2.0 (code repository lyuwenyu/RT-DETR: Apache-2.0)."
+    "rtdetr_r50vd": "Hugging Face model card PekingU/rtdetr_r50vd: License: apache-2.0 (code repository lyuwenyu/RT-DETR: Apache-2.0).",
+    "vitpose_base_simple": "Hugging Face model card usyd-community/vitpose-base-simple: License: apache-2.0 (checked 2026-12-18).",
+    "siglip_base_patch16_224": "Hugging Face model card google/siglip-base-patch16-224: License: apache-2.0 (checked 2026-12-18)."
   },
   "models": [
     {
@@ -48,7 +50,40 @@
       "weights_licence_verified": "model card field only (2026-12-18)",
       "training_data": "COCO 2017 train (and Objects365 pretraining per paper; unverified here)",
       "contamination": "Trained on COCO train2017; measured agreement on COCO val2017 is optimistic for unseen restaurant footage and is not field accuracy",
-      "use": "candidate annotation only"
+      "use": "candidate annotation only",
+      "revision": "df939e661d8c52e80608d1ec566561aabd25a4e7"
+    },
+    {
+      "id": "torchvision/fasterrcnn_resnet50_fpn_v2 (COCO_V1)",
+      "revision": "fasterrcnn_resnet50_fpn_v2_coco-dd69338a.pth, torchvision 0.22.1",
+      "license": "torchvision code BSD-3-Clause; no separate weights licence stated by torchvision",
+      "weights_licence_verified": "code licence only; weights terms not separately stated (2026-12-18)",
+      "training_data": "COCO 2017 train",
+      "contamination": "Trained on COCO train2017",
+      "use": "candidate annotation only (second detector for disagreement)"
+    },
+    {
+      "id": "usyd-community/vitpose-base-simple",
+      "revision": "a93ac0c67e0b7e2c55287d21d4c460c8f3c54d45",
+      "license": "apache-2.0",
+      "weights_licence_verified": "model card field (2026-12-18)",
+      "training_data": "COCO keypoints (per ViTPose paper; unverified here)",
+      "contamination": "Trained on COCO train2017 keypoints",
+      "use": "candidate keypoints only"
+    },
+    {
+      "id": "google/siglip-base-patch16-224",
+      "revision": "7fd15f0689c79d79e38b1c2e2e2370a7bf2761ed",
+      "license": "apache-2.0",
+      "weights_licence_verified": "model card field (2026-12-18)",
+      "training_data": "WebLI (per paper; unverified here)",
+      "contamination": "unknown overlap with COCO/Flickr",
+      "use": "zero-shot scene tags (ai_candidate) and embeddings for semantic near-duplicate reporting only"
+    },
+    {
+      "id": "openai/clip-vit-base-patch32",
+      "license": "none declared on model card",
+      "use": "REJECTED (not used): no licence field on the model card (checked 2026-12-18)"
     }
   ],
   "release_rule": "A commercial-candidate release may contain only samples whose source classification is approved or approved_with_restrictions AND whose per-sample media licence is in the commercial-candidate set. Research-only, unclear, restricted and rejected sources are excluded by code (ssds.licenses.gate)."

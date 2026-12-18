@@ -82,8 +82,23 @@ def test_review_import_rules(tmp_path, lay):
     RV.import_decisions(lay, dec("e.json", {"reviewer": "r2", "decisions": [{"item_id": "i0", "decision": "uncertain"}]}), classes)
     log = list(read_jsonl(lay.path("verified") / "review_log.jsonl"))
     labels = {r["item_id"]: r for r in read_jsonl(lay.path("verified") / "labels.jsonl")}
-    assert len(log) == 3 and labels["i0"]["review"]["decision"] == "uncertain" and labels["i0"]["review"]["reviewer"] == "r2"
-    assert all(r["review_type"] == "human" for r in log)
+    assert len(log) == 3 and all(r["review_type"] == "human" for r in log)
+    # r1 accept vs r2 uncertain -> conflict; i1 has one reviewer -> single_reviewed (never human_verified)
+    assert labels["i0"]["provenance"] == "review_conflict" and labels["i1"]["provenance"] == "single_reviewed"
+    # same reviewer again does not count twice
+    RV.import_decisions(lay, dec("f.json", {"reviewer": "r1", "decisions": [{"item_id": "i1", "decision": "reject", "note": "again"}]}), classes)
+    labels = {r["item_id"]: r for r in read_jsonl(lay.path("verified") / "labels.jsonl")}
+    assert labels["i1"]["provenance"] == "single_reviewed"
+    # a second distinct reviewer agreeing promotes
+    RV.import_decisions(lay, dec("g.json", {"reviewer": "r3", "decisions": [{"item_id": "i1", "decision": "reject"}]}), classes)
+    labels = {r["item_id"]: r for r in read_jsonl(lay.path("verified") / "labels.jsonl")}
+    assert labels["i1"]["provenance"] == "human_verified" and labels["i1"]["basis"] == "two_reviewer_agreement"
+    # an adjudicator who reviewed the item is refused; a separate adjudicator resolves the conflict
+    with pytest.raises(ValueError):
+        RV.import_decisions(lay, dec("h.json", {"reviewer": "r1", "role": "adjudicator", "decisions": [{"item_id": "i0", "decision": "accept"}]}), classes)
+    RV.import_decisions(lay, dec("i.json", {"reviewer": "lead", "role": "adjudicator", "decisions": [{"item_id": "i0", "decision": "accept"}]}), classes)
+    labels = {r["item_id"]: r for r in read_jsonl(lay.path("verified") / "labels.jsonl")}
+    assert labels["i0"]["provenance"] == "human_verified" and labels["i0"]["basis"] == "adjudicated"
 
 
 def test_review_page_links_only_http():

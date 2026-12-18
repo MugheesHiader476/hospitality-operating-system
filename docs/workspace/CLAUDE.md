@@ -12,7 +12,7 @@ Transform the SecureStore retail POS into an AI-ready restaurant/hotel-dining op
 - Restaurant domain: `pos-app/packages/restaurant/*`, contracts `packages/contracts/restaurant.ts`, schema migrations `packages/database/v5.ts`–`v8.ts`, grants `services/core-api/restaurant-grants.sql`.
 
 ## Phase sequence
-0 audit ✔ · 1 stabilization ✔(local) · 2 NestJS API ✔ · 3 tenancy/RLS ✔ · 4 Embra UI ✔ · **5 restaurant POS · 6 digital twin · 7 reservations/allocation** (authorized by owner handover 17 Dec 2026) · **stop at 8A dataset entry gate** · 8B models · 9 cameras · 10 service intelligence · 11 apps · 12 prediction/assistant · 13 edge-cloud · 14 verification · 15 pilot.
+0 audit ✔ · 1 stabilization ✔(local) · 2 NestJS API ✔ · 3 tenancy/RLS ✔ · 4 Embra UI ✔ · **5 restaurant POS · 6 digital twin · 7 reservations/allocation** (authorized by owner handover 17 Dec 2026) ✔ · 8A datasets (executed 18 Dec 2026; provisional release `ssds-0.1.0`, review gates open; code `datasets/`, data `hoteldataset/data`) · **stopped at the 8B entry gate** · 8B models · 9 cameras · 10 service intelligence · 11 apps · 12 prediction/assistant · 13 edge-cloud · 14 verification · 15 pilot.
 
 ## Invariants (non-negotiable)
 - PostgreSQL + NestJS are authoritative; renderer never touches the DB or computes final money. Money is integer minor units (`shared/money.ts`); historical prices/recipes are snapshotted.

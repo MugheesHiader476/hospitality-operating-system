@@ -14,7 +14,7 @@ The source is `data/reports/coverage.json` (`ssds balance`), plus `scenarios.jso
 | Tracking sequences, real | **0 / 100** | No video acquired |
 | Tracking sequences, synthetic | 40 / 40 | Exact; integration only |
 | Spatial relationship annotations (real) | 2,366 / 10,000 | Rule-derived person→table |
-| Hard negatives | 2,096 / 2,000 | 864 real tables with tableware and zero person labels (source-labelled; COCO person coverage is exhaustive) + 1,232 synthetic empty tables with tableware |
+| Hard negatives | 2,096 / 2,000 | 864 real tables with tableware and zero person labels (source-labelled negatives, not verified: the COCO protocol labels every person instance, but misses happen) + 1,232 synthetic empty tables with tableware |
 | Difficult scene samples | 349 / 2,000 | 73 low-light, 26 backlit, 3 blurred (image-statistic tags) + 247 crowded; may overlap |
 | Synthetic restaurant images | 3,000 / 3,000 | |
 | Synthetic operational sessions | 10,002 / 10,000 | |

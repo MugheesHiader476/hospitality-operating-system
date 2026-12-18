@@ -107,7 +107,8 @@ def cmd_dedup(cfg, lay, args):
 @command("semantic")
 def cmd_semantic(cfg, lay, args):
     from . import semantic
-    return semantic.run(lay)
+    a = cfg.get("annotate", {})
+    return semantic.run(lay, model_id=a.get("scene_model", semantic.MODEL), revision=a.get("scene_revision", "main"))
 
 
 @command("annotate")

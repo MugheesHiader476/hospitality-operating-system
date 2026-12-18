@@ -32,7 +32,7 @@
 | 13 | Normalisation and validation with quarantine; originals preserved | `normalize.py`, `coco.py` | Verified |
 | 14 | Candidate auto-annotation: RT-DETR, Faster R-CNN, ViTPose, SigLIP scene tags | `annotate.py`, `semantic.py` | Verified (runs complete) |
 | 15 | Verification: per-class thresholds, precision/recall/IoU/OKS/ECE, Wilson CIs, disagreement | `verify.py` | Verified as agreement only (see the quality report) |
-| 16 | Human review: queue, static review pages, CVAT import, decision import with append-only log | `review.py` | Implemented. **0 human reviews.** Two-reviewer enforcement (H8A-REV-02) not implemented. |
+| 16 | Human review: queue, static review pages, CVAT import, decision import with append-only log | `review.py` | Implemented. Two-reviewer consensus and adjudication (H8A-REV-02) enforced and tested. **0 human reviews.** |
 | 17 | Hard negatives and edge cases | `coverage.py` scenarios | Verified (counts) |
 | 18 | Synthetic images, tracking sequences and operational data, validated against real contracts | `synthetic_images.py`, `synthetic_video.py`, `synthetic_ops.py`, `tools/validate_commands.cjs` | Verified |
 | 19 | Authorised recording import (schema, validation, quarantine) | `recordings.py`, `schemas/recording_session.schema.json` | Verified on fixtures. No recordings exist. |
@@ -85,10 +85,13 @@ Details are in DATASET_QUALITY_REPORT.md, DATASET_COVERAGE_REPORT.md, DATASET_SP
    - The first `ssds-0.1.0` build, made minutes earlier, had wall-clock timestamps. It had not been consumed, so it was deleted and rebuilt.
    - The current release records `code_commit` `6d83cd1` and `worktree_dirty: false`.
 10. **Review page:** source attribution links from third-party metadata were not scheme-checked. They are now http(s) only.
+11. **Review promotion:** a single reviewer's decision was marked `human_reviewed` (latest decision wins). It is now `single_reviewed`, and `human_verified` needs two distinct agreeing reviewers or a separate adjudicator.
+12. **Model pinning:** the ViTPose and SigLIP revisions resolved `main` at run time. All candidate models are now pinned to the commits actually used, and Faster R-CNN, ViTPose and SigLIP were added to the licence registry; CLIP is recorded as rejected.
+13. **Licence registry text:** COCO id 5 (ShareAlike) was described as a commercial candidate, contradicting the code. Corrected to `sharealike_restricted`.
 
 ## 5. Honest limitations (blocking completion)
 
-1. **No human review.** The H8A-REV gates (double review, adjudication, review of the evaluation set) are unmet. Precision, recall, IoU, occupancy and temporal gates are not evaluable.
+1. **No human review.** Double review and adjudication are enforced in code, but no reviewer has reviewed anything, so the review of the evaluation set is unmet. Precision, recall, IoU, occupancy and temporal gates are not evaluable.
 2. **No restaurant-specific or CCTV imagery, and no real video.** SigLIP tags suggest that only 23 real images resemble restaurant dining.
 3. **Contamination:** every pretrained model was trained on COCO.
 4. **Missing real classes:** plate, tray, booth, counter, food_container, cleaning_equipment.

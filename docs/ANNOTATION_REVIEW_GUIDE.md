@@ -27,8 +27,14 @@ The queue is rebuilt by `ssds review` and written to `review_pending/queue.jsonl
 3. Export the decisions file, then run `ssds review --out <file>`.
    - Import is atomic: an unknown item, an invalid decision, a class outside the ontology or a missing reviewer id rejects the whole file.
    - Re-importing the same file is a no-op.
-4. History is append-only in `verified/review_log.jsonl`, with reviewer, decision, file hash and time. `verified/labels.jsonl` holds the latest decision per item and is marked `human_reviewed` and `review_type: human`.
-5. **Double review.** An item counts as verified only when two different reviewers agree. Disagreements go to an adjudicator; record the adjudication as a third decision. (The export does not yet enforce two reviewers per item: H8A-REV-02.)
+4. History is append-only in `verified/review_log.jsonl`, with reviewer, role, decision, file hash and time.
+5. **Double review (H8A-REV-02, enforced in code by `review.consensus`).** `verified/labels.jsonl` is recomputed after every import, and each reviewer's latest decision counts once per item:
+   - one reviewer → `single_reviewed` (never ground truth)
+   - two or more distinct reviewers with the same decision and corrected class → `human_verified` (`two_reviewer_agreement`)
+   - two or more who disagree → `review_conflict`
+   - an adjudicator file (`"role": "adjudicator"`) from someone who did not review that item → `human_verified` (`adjudicated`). An adjudicator who reviewed the item is refused.
+
+   Only `human_verified` items count as verified in reports and releases.
 6. Human decisions never overwrite source or candidate files. Corrections create new versions, and released versions are immutable.
 
 ## What review is not

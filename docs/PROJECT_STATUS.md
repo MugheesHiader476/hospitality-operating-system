@@ -97,6 +97,6 @@ Retained references include the [vision](PROJECT_VISION.md), [product requiremen
 
 1. Owner and site custodian to establish installed builds, engine/schema, genuine data presence, authorized recovery and test environment, supported devices and backup objectives. Until then protect every installation as live and use only an isolated synthetic fixture for future development.
 2. Finance to resolve currency, invoice series, applicable rounding, credit, tax/service charges and refund treatment. Preserve historical totals. Product to decide retail coexistence and legacy import scope.
-3. Before later gates confirm identity, camera rights and networks, dataset rights, pilot jurisdiction, retention, providers, workload and budget. Dataset engineering is P8A and still needs its dedicated instruction. No change to approved features.
+3. Before later gates confirm identity, camera rights and networks, dataset rights, pilot jurisdiction, retention, providers, workload and budget. Dataset engineering (P8A) was executed on 18 Dec 2026 with a provisional release; P8B needs its own authorisation. No change to approved features.
 
 **Next boundary** — Finish the open local and installation gates listed in the execution record. No release approval. Keep backend extraction, redesign, datasets and hospitality work at their [named gates](DEVELOPMENT_ROADMAP.md).

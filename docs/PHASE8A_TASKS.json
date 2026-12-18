@@ -69,12 +69,12 @@
     {
       "id": "P8A-T13",
       "title": "Human review queue, static review pages, CVAT export, decision import",
-      "status": "Implemented (0 reviews)"
+      "status": "Implemented (0 human reviews)"
     },
     {
       "id": "P8A-T14",
       "title": "Two-reviewer enforcement and adjudication (H8A-REV-02)",
-      "status": "Planned"
+      "status": "Verified (unit test; no real reviews yet)"
     },
     {
       "id": "P8A-T15",

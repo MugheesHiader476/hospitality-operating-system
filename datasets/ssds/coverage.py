@@ -127,7 +127,7 @@ def report(lay: Layout) -> dict:
              "posture_samples": "persons whose source keypoints yield seated/standing via posture-rule-1: heuristic_candidate, unreviewed",
              "table_occupancy_samples": "real dining tables with a rule-derived observation from source labels: heuristic_candidate, unreviewed",
              "spatial_relationship_annotations": "person_at_table relations derived by rule from source boxes: heuristic_candidate",
-             "hard_negatives": "images: real COCO tables-with-tableware and zero person labels (source-labelled; COCO person coverage is exhaustive) + synthetic empty tables with tableware (exact). Mirrors/posters/mannequins: none",
+             "hard_negatives": "images: real COCO tables-with-tableware and zero person labels (source-labelled negatives, not verified: COCO labels every person instance by protocol, but misses happen) + synthetic empty tables with tableware (exact). Mirrors/posters/mannequins: none",
              "difficult_scene_samples": "real images tagged low-light/blur/backlit by image statistics (heuristic, unreviewed) + crowded (>=10 persons or crowd region); may overlap",
              "tracking_sequences": "0 real: no video acquired (synthetic sequences counted separately; integration only)",
              "synthetic_tracking_sequences": "procedural, exact MOT + temporal events; not evidence of field tracking accuracy", "service_action_clips": "0: no video acquired",
@@ -141,7 +141,7 @@ def report(lay: Layout) -> dict:
               + ["role labels (staff/customer) require operational context: none in public data"]}
     out = {"distributions": {k: dict(v.most_common()) for k, v in c.items()}, "targets_initial": gaps, "queues": queues,
            "scenarios": {k: len(v) for k, v in scen.items()}, "scenarios_not_covered": not_covered,
-           "scenario_note": "real_tables_no_person_* are source-labelled (COCO annotates every person); *_rule, *_tag and *_siglip_candidate are unreviewed candidates"}
+           "scenario_note": "real_tables_no_person_* are source-labelled negatives, not verified (COCO protocol labels every person; misses happen); *_rule, *_tag and *_siglip_candidate are unreviewed candidates"}
     write_json(lay.path("reports") / "coverage.json", out)
     return {"targets": {k: f"{v['actual']}/{v['target']}" for k, v in gaps.items()}, "missing_real_classes": missing_real,
             "scenarios": out["scenarios"]}

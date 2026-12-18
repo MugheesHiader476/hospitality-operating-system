@@ -254,7 +254,7 @@ def build(cfg: dict, lay: Layout, version: str, split_of: dict, groups: dict, ve
                "requirements_lock_sha256": sha256_file(REPO / "requirements.lock"), "created": build_time()})
     write_json(tmp / "provenance.json", {"real_labels": "source_provided (COCO 2017 human annotations, CC BY 4.0)",
                "candidates": "ai_candidate (separate files under candidates/)", "occupancy_real": "heuristic_candidate",
-               "synthetic": "synthetic exact geometry", "human_reviewed": len(list(read_jsonl(lay.path("verified") / "labels.jsonl"))),
+               "synthetic": "synthetic exact geometry", "human_verified": sum(1 for r in read_jsonl(lay.path("verified") / "labels.jsonl") if r.get("provenance") == "human_verified"),
                "verification": verification})
     files = sorted(p for p in tmp.rglob("*") if p.is_file())
     with open(tmp / "checksums.sha256", "w") as f:
