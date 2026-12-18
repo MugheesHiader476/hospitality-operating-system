@@ -448,6 +448,10 @@ export const restaurantIPC = {
   REST_GUEST_LOOKUP:'restaurant:guest_lookup',
   REST_GUEST_CANCEL:'restaurant:guest_cancel',
   REST_GUEST_WAITLIST:'restaurant:guest_waitlist',
+  REST_RETENTION:'restaurant:retention',
+  REST_RETENTION_SAVE:'restaurant:retention_save',
+  REST_RETENTION_APPLY:'restaurant:retention_apply',
+  REST_ERASE_GUEST:'restaurant:erase_guest',
 } as const
 export const managementIPC = {
   ...restaurantIPC,

@@ -435,22 +435,12 @@ async function quote(tx:Db, party:number, accessible:boolean, joinedBefore:Date|
   return {position:ahead + 1, quoteMin:soonest, quoteMax:soonest + 15 + 10 * ahead}
 }
 
-// Per-principal guards for the booking channel (in-process; the channel principal is one service account).
-const windows = new Map<number,{at:number; writes:number; failures:number}>()
-export function guardChannel(userId:number, op:string) {
-  const now = Date.now(), w = windows.get(userId) ?? {at:now, writes:0, failures:0}
-  if (now - w.at >= 60000) Object.assign(w, {at:now, writes:0, failures:0})
-  windows.set(userId, w)
-  if (w.failures >= 10 || (op !== 'REST_GUEST_AVAILABILITY' && ++w.writes > 30)) throw new Problem(429, 'RATE_LIMIT', 'Too many requests.')
-}
-function failedLookup(userId:number) {
-  const w = windows.get(userId)
-  if (w) w.failures++
-  return missing()
-}
-async function byReference(tx:Db, ctx:RestaurantContext, reference:string):Promise<Reservation> {
+// A reference miss. The caller records it in the durable channel guard outside the (rolled-back) transaction.
+export class ReferenceMiss extends Problem { constructor() { super(404, 'NOT_FOUND', 'Restaurant record not found.') } }
+const failedLookup = () => new ReferenceMiss()
+async function byReference(tx:Db, reference:string):Promise<Reservation> {
   const row = await tx.get('SELECT * FROM rest_reservations WHERE token_hash=$1 FOR UPDATE', [digest(reference)])
-  if (!row) throw failedLookup(ctx.actor.userId)
+  if (!row) throw failedLookup()
   return row
 }
 const guestView = (ctx:RestaurantContext, r:any) => ({code:r.code, state:r.state, start:iso(r.starts_at)!, local:local(ctx.zone ?? 'UTC').format(ms(r.starts_at)),
@@ -644,12 +634,12 @@ export const bookingWriters = {
       local:local(ctx.zone ?? 'UTC').format(new Date(result.start!)), party:p.party}
   },
   async REST_GUEST_CONFIRM(tx:Db, p:Input<'REST_GUEST_CONFIRM'>, ctx:RestaurantContext) {
-    const row = await byReference(tx, ctx, p.reference)
+    const row = await byReference(tx, p.reference)
     await confirmHeld(tx, ctx, row, true)
     return guestView(ctx, {...row, state:'confirmed'})
   },
   async REST_GUEST_CANCEL(tx:Db, p:Input<'REST_GUEST_CANCEL'>, ctx:RestaurantContext) {
-    const row = await byReference(tx, ctx, p.reference)
+    const row = await byReference(tx, p.reference)
     if (!['held','confirmed'].includes(row.state) || ms(row.starts_at) <= Date.now()) throw conflict('This booking can no longer be cancelled online. Please contact the restaurant.')
     await release(tx, row.id)
     await transition(tx, ctx, row, 'cancelled', 'restaurant.reservation_cancelled', 'Cancelled by guest', ',cancelled_at=now()', true)
@@ -669,7 +659,7 @@ export async function guestAvailability(tx:Db, ctx:RestaurantContext, p:Input<'R
 }
 export async function guestLookup(tx:Db, ctx:RestaurantContext, p:Input<'REST_GUEST_LOOKUP'>) {
   const row = await tx.get('SELECT * FROM rest_reservations WHERE token_hash=$1', [digest(p.reference)])
-  if (!row) throw failedLookup(ctx.actor.userId)
+  if (!row) throw failedLookup()
   return guestView(ctx, row)
 }
 export async function waitlist(tx:Db, ctx:RestaurantContext) {

@@ -139,7 +139,7 @@ export type RestaurantBooked = z.infer<typeof booked>
 export const restaurantGrants = ['restaurant.view','restaurant.configure','menu.manage','recipe.manage','ingredient.manage',
   'ingredient.adjust','ingredient.waste','dining.manage','dining.clean','order.write','order.cancel',
   'kitchen.work','delivery.confirm','delivery.correct','bill.issue','bill.split','bill.pay','restaurant.report',
-  'layout.edit','layout.publish','reservation.view','reservation.manage','reservation.configure','reservation.contact','booking.channel'] as const
+  'layout.edit','layout.publish','reservation.view','reservation.manage','reservation.configure','reservation.contact','booking.channel','guest.retention'] as const
 
 function route<I extends z.ZodObject, O extends z.ZodType>(method:'POST'|'GET'|'PUT', path:string, permission:typeof restaurantGrants[number], input:I, output:O) {
   return {method,path:'/v1/branches/local/restaurant'+path,permission,input,output:z.object({success:z.literal(true),data:output})}
@@ -236,7 +236,20 @@ export const restaurantRoutes = {
   REST_GUEST_LOOKUP: route('POST','/guest/lookup','booking.channel',strict({reference:z.string().regex(/^[A-Za-z0-9_-]{43}$/)}),guestView),
   REST_GUEST_CANCEL: route('POST','/guest/cancel','booking.channel',strict({reference:z.string().regex(/^[A-Za-z0-9_-]{43}$/)}),guestView),
   REST_GUEST_WAITLIST: route('POST','/guest/waitlist','booking.channel',strict({party:integer(200),accessible:boolean,guest:strict({name,phone})}),
-    z.object({position:z.number().int(),quoteMin:z.number().int(),quoteMax:z.number().int()}))
+    z.object({position:z.number().int(),quoteMin:z.number().int(),quoteMax:z.number().int()})),
+  // Guest-data governance. Disabled by default; counts only, never contact data.
+  REST_RETENTION: route('GET','/guest-data/retention','guest.retention',none,z.object({
+    policy:z.object({revision:z.number().int(), enabled:boolean, reservationDays:z.number().int().nullable(), waitlistDays:z.number().int().nullable(),
+      approval:str, updatedAt:str.nullable()}),
+    eligible:z.object({reservations:z.number().int(), waitlist:z.number().int()}),
+    anonymised:z.object({reservations:z.number().int(), waitlist:z.number().int()})})),
+  REST_RETENTION_SAVE: route('PUT','/guest-data/retention','guest.retention',strict({revision:z.number().int().min(0), enabled:boolean,
+    reservationDays:z.number().int().min(1).max(3650).nullable(), waitlistDays:z.number().int().min(1).max(3650).nullable(), approval:text(240)}),
+    z.object({revision:z.number().int()})),
+  REST_RETENTION_APPLY: route('POST','/guest-data/retention/apply','guest.retention',strict({revision:z.number().int().min(1), limit:z.number().int().min(1).max(500)}),
+    z.object({reservations:z.number().int(), waitlist:z.number().int()})),
+  REST_ERASE_GUEST: route('POST','/guest-data/erasures','guest.retention',strict({kind:z.enum(['reservation','waitlist']), id, reason:text(240).min(3)}),
+    z.object({kind:str, id, anonymised:boolean}))
 } as const
 export type RestaurantOperation = keyof typeof restaurantRoutes
 export type RestaurantInput<K extends RestaurantOperation> = z.input<typeof restaurantRoutes[K]['input']>

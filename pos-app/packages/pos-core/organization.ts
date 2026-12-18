@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs'
 import {passwordError} from '../security/password'
-import {assignable,effective} from '../permissions/policy'
+import {assignable,channelOnly,effective} from '../permissions/policy'
 import type {Context} from '../database/context'
 import {withTx,type Db} from '../database/database'
 import {setScope} from '../authentication/access'
@@ -107,7 +107,10 @@ export async function organization(op:Operation,p:Record<string,any>,ctx:Context
         .map(row=>({...row,grants:effective(row.name,false,row.grants,[])})))
       case 'ROLE_SAVE':
         if(!ctx.owner||['admin','cashier','owner'].includes(p.name.trim().toLowerCase())||
-          p.grants.some((g:string)=>!assignable.includes(g)||!ctx.grants.includes(g)))throw denied()
+          // Owners delegate only grants they hold, except the customer channel grant, which no staff account holds.
+          // A channel role holds that grant alone, so a staff account can never double as the anonymous guest channel.
+          p.grants.some((g:string)=>!assignable.includes(g)||!ctx.grants.includes(g)&&!channelOnly.includes(g))||
+          p.grants.some((g:string)=>channelOnly.includes(g))&&p.grants.some((g:string)=>!channelOnly.includes(g)))throw denied()
         await tx.run(`INSERT INTO branch_roles(tenant_id,name,grants) VALUES($1,$2,$3)
           ON CONFLICT(tenant_id,name) DO UPDATE SET grants=excluded.grants`,[t,p.name,p.grants])
         await tx.run(`UPDATE pos_sessions s SET revoked_at=now() FROM branch_members m

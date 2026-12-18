@@ -43,6 +43,7 @@ module.exports=async function exerciseBookings(h) {
     sockets.push(ws)
     return got
   }
+  const shared={diner}
   try {
     step('bookings: fixture floor, hours and policy')
     const T={}
@@ -298,6 +299,7 @@ module.exports=async function exerciseBookings(h) {
     const gkey=randomUUID()
     const gh=await write(channel,'/guest/holds',{start:at(D6,times.times[0].local),party:2,accessible:false,guest:{name:'Web Guest',phone:'+92 300 0000009',email:''},notes:''},200,gkey)
     assert.equal(gh.outcome,'held'); assert.match(gh.reference,/^[A-Za-z0-9_-]{43}$/)
+    Object.assign(shared,{reference:gh.reference,code:gh.code,day:D6})
     assert.deepEqual(Object.keys(gh).sort(),['code','expiresAt','local','outcome','party','reference','start'])
     const replay=await write(channel,'/guest/holds',{start:at(D6,times.times[0].local),party:2,accessible:false,guest:{name:'Web Guest',phone:'+92 300 0000009',email:''},notes:''},200,gkey)
     assert.deepEqual([replay.code,replay.reference],[gh.code,null])
@@ -311,7 +313,11 @@ module.exports=async function exerciseBookings(h) {
     const gw=await write(channel,'/guest/waitlist',{party:2,accessible:false,guest:{name:'Remote Wait',phone:'+92 300 0000010'}})
     assert.ok(gw.position>=1)
     for (let i=0;i<10;i++) await write(abuser,'/guest/lookup',{reference:randomBytes(32).toString('base64url')},404)
-    await write(abuser,'/guest/lookup',{reference:gh.reference},'429:RATE_LIMIT'); pass(47,'forged references get 404; after ten failures the principal is rate-limited even for a valid reference')
+    await write(abuser,'/guest/lookup',{reference:randomBytes(32).toString('base64url')},'429:RATE_LIMIT')
+    // A 256-bit reference cannot be guessed, so misses are throttled but a matching reference is always honoured:
+    // a third party's failures can never lock a guest out of their own booking.
+    assert.equal((await write(abuser,'/guest/lookup',{reference:gh.reference})).state,'cancelled')
+    pass(47,'forged references get 404; after ten misses further misses get 429, while a valid reference still succeeds')
     let limited=0
     for (let i=0;i<32;i++) {
       const r=await fetch(h.server().base+restaurant+'/guest/waitlist',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+flooder,
@@ -384,5 +390,6 @@ module.exports=async function exerciseBookings(h) {
     assert.deepEqual(missingScenarios,[])
     console.log('BOOKING_SCENARIOS '+JSON.stringify(Object.fromEntries([...scenarios].sort((a,b)=>a[0]-b[0]))))
     console.log('PASS reservations: '+scenarios.size+' handover scenarios, exclusion-constraint invariants, holds, waitlist, channel, DST and restart retry')
+    return shared
   } finally {for (const ws of sockets) ws.terminate()}
 }

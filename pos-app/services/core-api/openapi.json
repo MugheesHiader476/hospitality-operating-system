@@ -19306,6 +19306,684 @@
         }
       }
     },
+    "/v1/branches/local/restaurant/guest-data/retention": {
+      "get": {
+        "operationId": "REST_RETENTION",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [],
+        "x-permission": "guest.retention",
+        "x-scope": "active tenant and branch",
+        "x-ownership": "active tenant and branch",
+        "x-events": "none",
+        "x-audit": "request metadata and authorization denials",
+        "x-transaction": "authorized read",
+        "x-filter": "Server DTO allowlist and grant-dependent projections",
+        "x-rate-limit": "1200/min shared, 48 active",
+        "description": "administrator. authorized read. store data. request metadata and authorization denials",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "policy": {
+                          "type": "object",
+                          "properties": {
+                            "revision": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "enabled": {
+                              "type": "boolean"
+                            },
+                            "reservationDays": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "waitlistDays": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "approval": {
+                              "type": "string"
+                            },
+                            "updatedAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "revision",
+                            "enabled",
+                            "reservationDays",
+                            "waitlistDays",
+                            "approval",
+                            "updatedAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "eligible": {
+                          "type": "object",
+                          "properties": {
+                            "reservations": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "waitlist": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "reservations",
+                            "waitlist"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "anonymised": {
+                          "type": "object",
+                          "properties": {
+                            "reservations": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "waitlist": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "reservations",
+                            "waitlist"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "policy",
+                        "eligible",
+                        "anonymised"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "correlation": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "status",
+                    "detail",
+                    "correlation"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "code": "INVALID_INPUT",
+                  "status": 422,
+                  "detail": "Check the request fields.",
+                  "correlation": "00000000-0000-4000-8000-000000000001"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "REST_RETENTION_SAVE",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "reservationDays": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 3650
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "waitlistDays": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 3650
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "approval": {
+                    "type": "string",
+                    "maxLength": 240,
+                    "pattern": "^[^\\0]*$"
+                  }
+                },
+                "required": [
+                  "revision",
+                  "enabled",
+                  "reservationDays",
+                  "waitlistDays",
+                  "approval"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "x-permission": "guest.retention",
+        "x-scope": "active tenant and branch",
+        "x-ownership": "active tenant and branch",
+        "x-events": "scoped restaurant facts and invalidations",
+        "x-audit": "domain audit and request metadata",
+        "x-transaction": "atomic command and receipt",
+        "x-filter": "Server DTO allowlist and grant-dependent projections",
+        "x-rate-limit": "1200/min shared, 48 active",
+        "description": "administrator. atomic command and receipt. store data. domain audit and request metadata",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "revision": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "revision"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "correlation": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "status",
+                    "detail",
+                    "correlation"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "code": "INVALID_INPUT",
+                  "status": 422,
+                  "detail": "Check the request fields.",
+                  "correlation": "00000000-0000-4000-8000-000000000001"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/branches/local/restaurant/guest-data/retention/apply": {
+      "post": {
+        "operationId": "REST_RETENTION_APPLY",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 500
+                  }
+                },
+                "required": [
+                  "revision",
+                  "limit"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "x-permission": "guest.retention",
+        "x-scope": "active tenant and branch",
+        "x-ownership": "active tenant and branch",
+        "x-events": "scoped restaurant facts and invalidations",
+        "x-audit": "domain audit and request metadata",
+        "x-transaction": "atomic command and receipt",
+        "x-filter": "Server DTO allowlist and grant-dependent projections",
+        "x-rate-limit": "1200/min shared, 48 active",
+        "description": "administrator. atomic command and receipt. store data. domain audit and request metadata",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "reservations": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "waitlist": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "reservations",
+                        "waitlist"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "correlation": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "status",
+                    "detail",
+                    "correlation"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "code": "INVALID_INPUT",
+                  "status": 422,
+                  "detail": "Check the request fields.",
+                  "correlation": "00000000-0000-4000-8000-000000000001"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/branches/local/restaurant/guest-data/erasures": {
+      "post": {
+        "operationId": "REST_ERASE_GUEST",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "reservation",
+                      "waitlist"
+                    ]
+                  },
+                  "id": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 240,
+                    "pattern": "^[^\\0]*$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id",
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "x-permission": "guest.retention",
+        "x-scope": "active tenant and branch",
+        "x-ownership": "active tenant and branch",
+        "x-events": "scoped restaurant facts and invalidations",
+        "x-audit": "domain audit and request metadata",
+        "x-transaction": "atomic command and receipt",
+        "x-filter": "Server DTO allowlist and grant-dependent projections",
+        "x-rate-limit": "1200/min shared, 48 active",
+        "description": "administrator. atomic command and receipt. store data. domain audit and request metadata",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2147483647
+                        },
+                        "anonymised": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "id",
+                        "anonymised"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "400 malformed, 401 credentials or session, 403 policy, 404 absent, 409 conflict, 412 stale, 413 size, 415 media, 422 fields or payment, 429 quota, 500 internal, 503 unavailable or maintenance",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "correlation": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "status",
+                    "detail",
+                    "correlation"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "code": "INVALID_INPUT",
+                  "status": 422,
+                  "detail": "Check the request fields.",
+                  "correlation": "00000000-0000-4000-8000-000000000001"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/provisioning": {
       "get": {
         "operationId": "AUTH_SETUP_STATUS",

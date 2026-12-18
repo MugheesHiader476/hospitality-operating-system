@@ -418,13 +418,13 @@ async function reconcileRestore() {
   await restored.connect()
   try {
     const {rows}=await owner.query("SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename")
-    assert.equal(rows.length,69)
+    assert.equal(rows.length,72)
     for (const {tablename} of rows) {
       assert.match(tablename,/^[a-z_]+$/)
       const sql=`SELECT count(*) AS count,md5(coalesce(string_agg(j,chr(10) ORDER BY j),'')) AS hash FROM (SELECT row_to_json(t)::text j FROM ${tablename} t) records`
       assert.deepEqual((await restored.query(sql)).rows,(await owner.query(sql)).rows,tablename)
     }
-    assert.equal(Number((await owner.query("SELECT count(*) FROM pg_class WHERE relrowsecurity AND relnamespace='public'::regnamespace")).rows[0].count),58)
+    assert.equal(Number((await owner.query("SELECT count(*) FROM pg_class WHERE relrowsecurity AND relnamespace='public'::regnamespace")).rows[0].count),61)
     // The booking exclusion constraint and its extension must survive an ownerless restore.
     assert.deepEqual((await restored.query("SELECT count(*)::int AS n FROM pg_constraint WHERE conrelid='rest_claims'::regclass AND contype='x'")).rows,[{n:1}])
     assert.deepEqual((await restored.query("SELECT count(*)::int AS n FROM pg_extension WHERE extname='btree_gist'")).rows,[{n:1}])
@@ -453,8 +453,10 @@ async function run() {
   } else {
     await exercise(primary,other,fixture)
     await exerciseTwin(primary,other)
-    await require('./bookings.cjs')({request,read,write,put,id,provision,member,owner,step,restaurant,base,other,
-      server:()=>server,restart:async()=>{await server.close();server=await load('services/core-api/main').start({quiet:true})}})
+    const harness={request,read,write,put,id,provision,member,owner,step,restaurant,base,other,connection,
+      server:()=>server,restart:async()=>{await server.close();server=await load('services/core-api/main').start({quiet:true})}}
+    const booked=await require('./bookings.cjs')(harness)
+    await require('./hardening.cjs')(harness,booked)
     await server.close()
     server=undefined
     await reconcileRestore()

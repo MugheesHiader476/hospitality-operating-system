@@ -34,3 +34,12 @@ GRANT UPDATE (state,version,party,starts_at,ends_at,buffer_minutes,guest_name,co
   cancelled_at,no_show_at,reason) ON rest_reservations TO :"runtime";
 GRANT UPDATE (active,during) ON rest_claims TO :"runtime";
 GRANT UPDATE (state,reservation_id,offers,seated_at,ended_at,quote_min,quote_max) ON rest_waitlist TO :"runtime";
+-- Migration 008 hardening. Channel guard counters are bounded: one row per principal and client; only the window and counts change, and stale rows are deleted.
+GRANT SELECT, INSERT, DELETE ON rest_channel_guard TO :"runtime";
+GRANT UPDATE (window_start,writes,failures) ON rest_channel_guard TO :"runtime";
+-- Guest-data retention: policy rows are versioned, the erasure log is append-only and holds no personal data.
+-- Anonymisation clears contact columns (already updatable) and the self-service token hash, and stamps anonymised_at.
+GRANT SELECT, INSERT ON rest_guest_retention,rest_guest_erasures TO :"runtime";
+GRANT UPDATE (revision,enabled,reservation_days,waitlist_days,approval,updated_by,updated_at) ON rest_guest_retention TO :"runtime";
+GRANT UPDATE (token_hash,anonymised_at) ON rest_reservations TO :"runtime";
+GRANT UPDATE (guest_name,contact_phone,notes,anonymised_at) ON rest_waitlist TO :"runtime";

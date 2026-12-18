@@ -4,17 +4,27 @@ import { bills, billQuote, billWriters, report } from './bills'
 import { catalogWriters, inventory, menus, recipeHistory, stockMove } from './catalog'
 import { configuration, configure, diningWriters, room, saveTable } from './dining'
 import { kitchen, orders, orderWriters } from './orders'
-import { restaurantContext, restaurantTransaction } from './support'
+import { restaurantContext, restaurantTransaction, requireGrant } from './support'
+import { admitChannel, recordMiss } from './channel'
+import { denied } from '../contracts/problems'
+import { retention, retentionWriters } from './retention'
 import { twinState, twinWriters, versions } from './twin'
-import { availability, bookingWriters, guardChannel, guestAvailability, guestLookup, reservation, reservations, setup, waitlist } from './bookings'
+import { availability, bookingWriters, ReferenceMiss, guestAvailability, guestLookup, reservation, reservations, setup, waitlist } from './bookings'
 
 export async function restaurant(op:RestaurantOperation,input:unknown,context:Context) {
   const ctx=restaurantContext(context)
+  const guest=op.startsWith('REST_GUEST_')
+  if (guest) {
+    requireGrant(ctx,'booking.channel')
+    // Customer-facing operations run only for a dedicated channel principal. A staff, owner or administrator
+    // account (any other grant) cannot act as an anonymous guest, and guest references never reach staff tooling.
+    if (ctx.grants.some(g=>g!=='self'&&g!=='booking.channel')) throw denied()
+    await admitChannel(ctx,op)
+  }
   return restaurantTransaction(op,input as object,ctx,async tx=>{
     // The dispatcher receives strictly parsed DTOs. Each command handler owns its constrained fields.
     const p=input as never
     const id=(input as {id:number}).id
-    if (op.startsWith('REST_GUEST_')) guardChannel(ctx.actor.userId,op)
     const data=await (async()=>{
       switch(op){
         case 'REST_CONFIG':return configuration(tx)
@@ -62,6 +72,9 @@ export async function restaurant(op:RestaurantOperation,input:unknown,context:Co
         case 'REST_RESERVATION_SEAT':case 'REST_RESERVATION_NO_SHOW':case 'REST_WAITLIST_OFFER':case 'REST_WAITLIST_ACCEPT':case 'REST_WAITLIST_END':
         case 'REST_GUEST_HOLD':case 'REST_GUEST_CONFIRM':case 'REST_GUEST_CANCEL':case 'REST_GUEST_WAITLIST':
           return (bookingWriters[op] as (tx:unknown,p:unknown,ctx:unknown)=>unknown)(tx,p,ctx)
+        case 'REST_RETENTION':return retention(tx,ctx)
+        case 'REST_RETENTION_SAVE':case 'REST_RETENTION_APPLY':case 'REST_ERASE_GUEST':
+          return (retentionWriters[op] as (tx:unknown,p:unknown,ctx:unknown)=>unknown)(tx,p,ctx)
         case 'REST_LAYOUT_VERSIONS':return versions(tx,id)
         case 'REST_FLOOR_SAVE':case 'REST_ZONE_SAVE':case 'REST_LAYOUT_DRAFT':case 'REST_LAYOUT_PUBLISH':case 'REST_LAYOUT_RESTORE':
         case 'REST_COMBINATION_SAVE':case 'REST_ADJACENCY_SAVE':case 'REST_TABLE_SERVICE':
@@ -69,5 +82,8 @@ export async function restaurant(op:RestaurantOperation,input:unknown,context:Co
       }
     })()
     return data
-  }).then(data=>({success:true,data}))
+  }).then(data=>({success:true,data}),async error=>{
+    if (guest && error instanceof ReferenceMiss) throw await recordMiss(ctx,error)
+    throw error
+  })
 }

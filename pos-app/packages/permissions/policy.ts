@@ -8,8 +8,11 @@ export const ownerOnly=['tenant.manage','branch.manage','membership.manage','rol
 export const assignable=['products.view','sales.create','sales.view','settings.view','products.create','products.edit','sales.all',
   'sales.void','stock.view','stock.adjust','accounts.view','accounts.repay','reports.view','reports.export','audit.view',
   'settings.manage','device.manage','backup.manage','discount.override','catalogue.manage',...restaurantGrants]
+// The customer booking channel is a dedicated service principal, never a staff, owner or administrator capability.
+export const channelOnly=['booking.channel']
+const staffRestaurant=restaurantGrants.filter(g=>!channelOnly.includes(g))
 const cashier=['self','products.view','sales.create','sales.view','settings.view']
-const admin=[...restaurantGrants,...cashier,'products.create','products.edit','sales.all','sales.void','stock.view','stock.adjust',
+const admin=[...staffRestaurant,...cashier,'products.create','products.edit','sales.all','sales.void','stock.view','stock.adjust',
   'accounts.view','accounts.repay','reports.view','reports.export','users.manage','audit.view','settings.manage',
   'backup.manage','backup.restore','tenant.manage','branch.manage','membership.manage','role.assign','device.manage','discount.override','catalogue.manage']
 export function permissions(role?: UserRole) {
@@ -17,7 +20,7 @@ export function permissions(role?: UserRole) {
 }
 export function effective(role:string,owner:boolean,extra:string[],blocked:string[]){
   if(owner) return permissions('Admin').filter(p=>p!=='backup.restore')
-  const allowed=role==='Admin'?assignable:role==='Cashier'?cashier:extra.filter(g=>assignable.includes(g))
+  const allowed=role==='Admin'?assignable.filter(g=>!channelOnly.includes(g)):role==='Cashier'?cashier:extra.filter(g=>assignable.includes(g))
   return [...new Set(['self',...allowed.filter(g=>!blocked.includes(g))])]
 }
 export function authorize(context:Context,op:Operation) {

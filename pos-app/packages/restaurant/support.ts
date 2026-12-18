@@ -65,7 +65,8 @@ export const restaurantEventTypes = [
   'restaurant.booking_configured','restaurant.table_blocked','restaurant.reservation_held','restaurant.reservation_confirmed',
   'restaurant.reservation_modified','restaurant.reservation_cancelled','restaurant.reservation_expired','restaurant.reservation_arrived',
   'restaurant.reservation_seated','restaurant.reservation_completed','restaurant.reservation_noshow','restaurant.waitlist_joined',
-  'restaurant.waitlist_offered','restaurant.waitlist_accepted','restaurant.waitlist_declined','restaurant.waitlist_ended'
+  'restaurant.waitlist_offered','restaurant.waitlist_accepted','restaurant.waitlist_declined','restaurant.waitlist_ended',
+  'restaurant.retention_configured','restaurant.guest_anonymised'
 ] as const
 export type RestaurantEvent = typeof restaurantEventTypes[number]
 
@@ -101,7 +102,9 @@ export function restaurantTransaction<T>(op: RestaurantOperation, input: object,
     const validated = restaurantRoutes[op].output.safeParse({success:true,data:result})
     if (!validated.success) throw Error('Invalid restaurant response')
     // A guest booking reference is shown once and stored only as a hash. A replay returns the hold without it.
-    const stored = op === 'REST_GUEST_HOLD' && (result as {reference?:string|null}).reference ? {...result, reference:null} : result
+    // Receipts outlive guest-data retention, so guest names are not kept in them; a replay returns name ''.
+    const stored = op === 'REST_GUEST_HOLD' && (result as {reference?:string|null}).reference ? {...result, reference:null} :
+      (op === 'REST_GUEST_CONFIRM' || op === 'REST_GUEST_CANCEL') ? {...result, name:''} : result
     await tx.run('INSERT INTO command_receipts(operation_id,actor,kind,digest,outcome) VALUES($1,$2,$3,$4,$5)',
       [key,ctx.actor.userId,op,digest,JSON.stringify(stored)])
     return result

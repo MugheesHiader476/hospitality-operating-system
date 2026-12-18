@@ -6,6 +6,7 @@ import {randomUUID} from 'node:crypto'
 import {Application} from '../../packages/pos-core/application'
 import {routes,operations,version,type Operation} from '../../packages/contracts/routes'
 import {Problem,invalid,denied,unavailable} from '../../packages/contracts/problems'
+import {classify} from './errors'
 import type {Context} from '../../packages/database/context'
 import {get} from '../../packages/database/database'
 import {logger} from '../../packages/infrastructure/runtime'
@@ -21,18 +22,11 @@ function problem(res:Response,e:Problem){
 export class Errors implements ExceptionFilter {
   catch(error:any,host:ArgumentsHost) {
     const response=host.switchToHttp().getResponse<Response>()
-    const status=error?.statusCode??error?.status
-    const value=error instanceof Problem?error:
-      error?.name==='PublicError'&&error.message==='Please sign in again.'?new Problem(401,'SESSION_EXPIRED','Please sign in again.'):
-      error?.code==='23505'?new Problem(409,'CONFLICT','A matching record already exists.'):
-      // Exclusion violation: a physical table already carries an overlapping claim. Permanent for this request, never a retry.
-      error?.code==='23P01'?new Problem(409,'TABLE_TAKEN','That table is already committed for an overlapping time.'):
-      ['23503','23514','22P02'].includes(error?.code)?invalid():
-      status===404?new Problem(404,'NOT_FOUND','Resource not found.'):
-      status===413?new Problem(413,'TOO_LARGE','Request too large.'):
-      status===400?new Problem(400,'MALFORMED','Invalid request body.'):
-      error?.code||/database|connection|timeout/i.test(error?.message??'')?unavailable():
-      new Problem(500,'INTERNAL','The operation could not be completed.')
+    const {problem:value,retryable,log}=classify(error)
+    // Protected diagnostics: SQLSTATE, constraint and table only, keyed by correlation. Never messages, SQL or key values.
+    if (log) logger[value.status>=500?'error':'warn'](JSON.stringify({type:'error',correlation:response.getHeader('X-Request-ID'),
+      status:value.status,code:value.code,retryable,...log}))
+    if (retryable&&value.status===503&&!response.headersSent) response.set('Retry-After',value.code==='CONCURRENT_UPDATE'?'1':'5')
     problem(response,value)
   }
 }

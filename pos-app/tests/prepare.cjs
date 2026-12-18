@@ -9,7 +9,7 @@ async function install({restaurant=false}={}){
   db.initDb()
   await require('../services/core-api/dist/services/core-api/main').prepare('api')
   await migrateOwnership(mapping)
-  if(restaurant){await load("database/v5").migrateRestaurant();await load("database/v6").migrateTwin();await load("database/v7").migrateBookings()}
+  if(restaurant){await load("database/v5").migrateRestaurant();await load("database/v6").migrateTwin();await load("database/v7").migrateBookings();await load("database/v8").migrateHardening()}
   const env=process.env
   const role='runtime_'+env.POS_TEST_ID
   const grants=fs.readFileSync('services/core-api/grants.sql','utf8')+(restaurant?fs.readFileSync('services/core-api/restaurant-grants.sql','utf8'):'')
