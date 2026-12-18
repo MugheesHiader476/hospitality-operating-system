@@ -275,6 +275,34 @@ def cmd_synthetic(cfg, lay, args):
     return out
 
 
+@command("review-tiers")
+def cmd_review_tiers(cfg, lay, args):
+    """Annotate the review queue with P0-P3 tiers, review requirements and statistically sized audit samples."""
+    from . import review2
+    return review2.restructure(lay)
+
+
+@command("review-app")
+def cmd_review_app(cfg, lay, args):
+    """Build the local review app bundle (data/reports/review_app/); --limit = max images."""
+    from . import review2
+    return review2.build_bundle(lay, max_samples=args.limit or 3000)
+
+
+@command("review-serve")
+def cmd_review_serve(cfg, lay, args):
+    """Serve the review app on http://127.0.0.1:<--seed or 8765>/ (loopback only, read-only, Ctrl+C to stop)."""
+    from . import review2
+    port = args.seed or 8765
+    srv = review2.serve(lay.root, port)
+    print(f"review app: http://127.0.0.1:{port}/reports/review_app/  (local only; Ctrl+C to stop)", flush=True)
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    return {"served": True}
+
+
 @command("discover")
 def cmd_discover(cfg, lay, args):
     """Registry-driven discovery: lists every investigated source with its classification and acquisition status.
