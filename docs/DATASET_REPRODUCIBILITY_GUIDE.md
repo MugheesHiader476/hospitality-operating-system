@@ -44,6 +44,13 @@ To validate the synthetic operations against the real contracts, build them and 
 node POS-System-/datasets/tools/validate_commands.cjs data/synthetic/ops/commands.jsonl "" data/synthetic/ops/manifest.json
 ```
 
+Release bytes are reproducible from a commit. The build timestamp is `SOURCE_DATE_EPOCH` if set, else the HEAD commit time. `processing_config.json` records `code_commit` and `worktree_dirty`. To check a release, export it again under another name and compare:
+
+```bash
+$PY export --out /x/ssds-repro-check
+cmp data/releases/ssds-0.1.0/checksums.sha256 data/releases/ssds-repro-check/checksums.sha256
+```
+
 To run the tests and the loader smoke test:
 
 ```bash

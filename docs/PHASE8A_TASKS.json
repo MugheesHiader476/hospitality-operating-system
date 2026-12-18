@@ -1,0 +1,160 @@
+{
+  "phase": "8A",
+  "branch": "phase8a/datasets",
+  "base": "51700ce",
+  "release": "ssds-0.1.0",
+  "phase_complete": false,
+  "reason_incomplete": "mandatory quality gates unresolved: no human review, no restaurant-specific or video data",
+  "tasks": [
+    {
+      "id": "P8A-T01",
+      "title": "Environment audit and isolated venv (hash-pinned lock)",
+      "status": "Verified"
+    },
+    {
+      "id": "P8A-T02",
+      "title": "Pipeline architecture, separated data areas, budget guard",
+      "status": "Verified"
+    },
+    {
+      "id": "P8A-T03",
+      "title": "Canonical ontology 1.0.0 with operational mapping to POS names",
+      "status": "Verified"
+    },
+    {
+      "id": "P8A-T04",
+      "title": "Source discovery, registry, licence/privacy gate with stored evidence",
+      "status": "Verified"
+    },
+    {
+      "id": "P8A-T05",
+      "title": "Resumable checksummed acquisition, safe extraction",
+      "status": "Verified"
+    },
+    {
+      "id": "P8A-T06",
+      "title": "Raw preservation and lineage manifests",
+      "status": "Verified"
+    },
+    {
+      "id": "P8A-T07",
+      "title": "Image inspection and difficulty tags",
+      "status": "Verified"
+    },
+    {
+      "id": "P8A-T08",
+      "title": "Video frame sampling (scene change + keepalive)",
+      "status": "Implemented (fixtures only; no real video)"
+    },
+    {
+      "id": "P8A-T09",
+      "title": "Exact/perceptual/semantic deduplication",
+      "status": "Verified"
+    },
+    {
+      "id": "P8A-T10",
+      "title": "Annotation normalisation, validation, quarantine",
+      "status": "Verified"
+    },
+    {
+      "id": "P8A-T11",
+      "title": "Candidate annotation RT-DETR / Faster R-CNN / ViTPose / SigLIP",
+      "status": "Verified"
+    },
+    {
+      "id": "P8A-T12",
+      "title": "Verification metrics with CIs, class thresholds, calibration, disagreement",
+      "status": "Verified (agreement vs source labels only)"
+    },
+    {
+      "id": "P8A-T13",
+      "title": "Human review queue, static review pages, CVAT export, decision import",
+      "status": "Implemented (0 reviews)"
+    },
+    {
+      "id": "P8A-T14",
+      "title": "Two-reviewer enforcement and adjudication (H8A-REV-02)",
+      "status": "Planned"
+    },
+    {
+      "id": "P8A-T15",
+      "title": "Hard negatives and edge-case scenarios",
+      "status": "Verified (counts)"
+    },
+    {
+      "id": "P8A-T16",
+      "title": "Synthetic floor images v2",
+      "status": "Verified"
+    },
+    {
+      "id": "P8A-T17",
+      "title": "Synthetic tracking sequences + temporal events",
+      "status": "Verified"
+    },
+    {
+      "id": "P8A-T18",
+      "title": "Synthetic operational sessions validated against zod contracts",
+      "status": "Verified"
+    },
+    {
+      "id": "P8A-T19",
+      "title": "Authorised recording import tooling",
+      "status": "Implemented (fixtures only)"
+    },
+    {
+      "id": "P8A-T20",
+      "title": "Coverage and balance reporting",
+      "status": "Verified"
+    },
+    {
+      "id": "P8A-T21",
+      "title": "Training-only augmentation",
+      "status": "Verified (unit)"
+    },
+    {
+      "id": "P8A-T22",
+      "title": "Leakage-safe grouped split",
+      "status": "Verified"
+    },
+    {
+      "id": "P8A-T23",
+      "title": "Exports + manifests + checksums + audit",
+      "status": "Verified"
+    },
+    {
+      "id": "P8A-T24",
+      "title": "CVAT/LabelMe/MOT import adapters",
+      "status": "Planned"
+    },
+    {
+      "id": "P8A-T25",
+      "title": "CLI with run-all",
+      "status": "Verified"
+    },
+    {
+      "id": "P8A-T26",
+      "title": "Reproducible release build",
+      "status": "Verified"
+    },
+    {
+      "id": "P8A-T27",
+      "title": "Loader compatibility smoke test",
+      "status": "Verified"
+    },
+    {
+      "id": "P8A-T28",
+      "title": "Restaurant-specific / CCTV real data",
+      "status": "Blocked (credentials, Phase 9 authorisation)"
+    },
+    {
+      "id": "P8A-T29",
+      "title": "Human-reviewed evaluation set and quality gates",
+      "status": "Blocked (reviewer capacity)"
+    },
+    {
+      "id": "P8A-T30",
+      "title": "Documentation and phase docs",
+      "status": "Verified"
+    }
+  ]
+}

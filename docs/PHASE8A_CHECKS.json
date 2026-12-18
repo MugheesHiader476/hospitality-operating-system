@@ -1,0 +1,117 @@
+{
+ "phase": "8A",
+ "date": "2026-12-18",
+ "release_code_commit": "6d83cd159a65ae1e212aa40ea14f5f9534efb334",
+ "checks": [
+  {
+   "id": "C01",
+   "check": "pytest datasets/tests",
+   "result": "52 passed"
+  },
+  {
+   "id": "C02",
+   "check": "download failures",
+   "result": "0 of 2,426 files (661.5 MB)"
+  },
+  {
+   "id": "C03",
+   "check": "annotation zip sha256 pin",
+   "result": "match"
+  },
+  {
+   "id": "C04",
+   "check": "download resume",
+   "result": "second run skipped verified zip and 115 checkpointed images"
+  },
+  {
+   "id": "C05",
+   "check": "image decode/EXIF/dimension",
+   "result": "2,425 ok, 0 quarantined"
+  },
+  {
+   "id": "C06",
+   "check": "annotation validation",
+   "result": "26,770 labels, 0 quarantined, 10 bbox_tiny warnings"
+  },
+  {
+   "id": "C07",
+   "check": "COCO licence table equals verified id->name map",
+   "result": "pass"
+  },
+  {
+   "id": "C08",
+   "check": "licence gate at export",
+   "result": "0 excluded; only ids 4,7,8 + synthetic"
+  },
+  {
+   "id": "C09",
+   "check": "duplicates",
+   "result": "0 exact; 2 near pairs grouped; 12 real SigLIP pairs >=0.95 reported, 0 >=0.985"
+  },
+  {
+   "id": "C10",
+   "check": "split leakage",
+   "result": "0 groups / 0 near pairs / 0 identical bytes across splits"
+  },
+  {
+   "id": "C11",
+   "check": "release audit",
+   "result": "structurally_valid, 0 errors, 0 warnings, 12,602 checksummed files"
+  },
+  {
+   "id": "C12",
+   "check": "release reproducibility",
+   "result": "rebuild byte-identical checksums.sha256 (5125763e...fbfc22)"
+  },
+  {
+   "id": "C13",
+   "check": "release immutability",
+   "result": "re-release refused with FileExistsError"
+  },
+  {
+   "id": "C14",
+   "check": "loader smoke",
+   "result": "COCO/YOLO/parquet pass; 10 untrained steps finite; no weights saved"
+  },
+  {
+   "id": "C15",
+   "check": "synthetic ops vs compiled zod restaurantRoutes",
+   "result": "315,984 commands, 0 invalid, 0 unknown event kinds, 0 invariant violations"
+  },
+  {
+   "id": "C16",
+   "check": "synthetic tracking validation",
+   "result": "40 sequences, 0 errors"
+  },
+  {
+   "id": "C17",
+   "check": "synthetic image determinism after refactor",
+   "result": "seeds 100000/100005/100777 byte-identical"
+  },
+  {
+   "id": "C18",
+   "check": "candidate vs source agreement (val2017 eval half, contaminated)",
+   "result": "see DATASET_QUALITY_REPORT.md; no class meets gates"
+  },
+  {
+   "id": "C19",
+   "check": "quality gates (precision/recall/IoU/occupancy/temporal)",
+   "result": "NOT EVALUATED - no human-reviewed reference"
+  },
+  {
+   "id": "C20",
+   "check": "human review",
+   "result": "0 items reviewed; none simulated"
+  },
+  {
+   "id": "C21",
+   "check": "storage",
+   "result": "data 8.4 GB; disk free 43.5 GB (reserve 25 GB respected)"
+  },
+  {
+   "id": "C22",
+   "check": "no push / no DB / no camera / no training",
+   "result": "confirmed"
+  }
+ ]
+}

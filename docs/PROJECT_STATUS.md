@@ -1,4 +1,13 @@
-# SecureStore transformation • Phases 5–7 verified and hardened; stopped at the Phase 8A gate
+# SecureStore transformation • Phase 8A dataset engineering executed (provisional release); stopped at the Phase 8B gate
+
+**18 December 2026. Phase 8A dataset infrastructure is verified on branch `phase8a/datasets`.**
+- The local release `ssds-0.1.0` is **Provisional**: it is structurally valid, but human review is required.
+- It holds 2,425 licence-filtered COCO dining-context images, 3,000 synthetic images, 40 synthetic tracking sequences and 10,002 contract-validated synthetic sessions.
+- Quality gates are unresolved: there are no human-reviewed labels, and no restaurant or video data. **Phase 8A is not complete.** Phase 8B needs separate authorisation.
+- Links: [Execution](PHASE8A_EXECUTION.md) · [Quality](DATASET_QUALITY_REPORT.md) · [Coverage](DATASET_COVERAGE_REPORT.md) · [8B gate](PHASE8B_READINESS.md) · [Resume checkpoint](EXECUTION_CHECKPOINT.md).
+
+## Phases 5–7 verification (historical)
+
 
 **18 December 2026. Phases 5–7 backend, database and API are verified and hardened on branch `phase7/verification` (from `e98f1dc`). Electron UI runtime, screenshots and accessibility remain Blocked by the host chrome-sandbox. Phase 8A needs a new owner instruction.** [Verification report](PHASE5_7_VERIFICATION.md) · [Tasks](PHASE5_7_TASKS.json) · [Checks](PHASE5_7_CHECKS.json) · [Phase 8A gate](PHASE8A_READINESS.md) · [Resume checkpoint](EXECUTION_CHECKPOINT.md).
 

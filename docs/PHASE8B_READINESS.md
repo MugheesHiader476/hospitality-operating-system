@@ -36,7 +36,10 @@ The immutable local release is `hoteldataset/data/releases/ssds-0.1.0`.
 5. **Licence decisions pending with the owner.**
    - Whether CC BY-SA 2.0 images may be used: 1,245 relevant train2017 images and 45 val2017 images are held back.
    - Whether publicity-rights risk is acceptable for commercial use of identifiable people in public photos.
-6. **Contamination.**
+6. **Scene relevance.**
+   - SigLIP zero-shot tags are uncalibrated candidates. They put only 23 of 2,425 real images in `restaurant_dining`, 213 including cafés and bars; 873 are neither indoor nor outdoor dining.
+   - Use the tags to stratify only after a reviewed sample confirms them.
+7. **Contamination.**
    - Every pretrained model used (RT-DETR, Faster R-CNN, ViTPose) was trained on COCO train2017. COCO val2017 informed their model selection.
    - 8B must evaluate on venue data that no model or threshold decision has seen.
 

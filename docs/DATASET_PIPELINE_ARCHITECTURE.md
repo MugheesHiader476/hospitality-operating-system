@@ -30,18 +30,19 @@ The `ssds` package in `POS-System-/datasets/` is a standalone Python pipeline. I
 | `ingest` | normalize, media | Full decode, dimensions vs annotation, EXIF orientation, blur/exposure tags, pHash/dHash, sha256, lineage | Undecodable / mismatched / rotated → quarantined |
 | `process` | cli | Media-quality summary (tags never discard) | — |
 | `normalize` | normalize, ontology | Source → canonical classes; bbox/polygon/RLE/keypoint validation; warnings kept unmodified; errors quarantined | No silent repair |
-| `synthetic` | synthetic_images, synthetic_ops | Procedural renders with exact labels; discrete-event operations | Ops invariant checker; zod validation via `tools/validate_commands.cjs` |
-| `deduplicate` | dedup | Exact sha256 + pHash∧dHash near-duplicates (union-find), across sources | — |
+| `synthetic` | synthetic_images, synthetic_video, synthetic_ops | Procedural renders with exact labels; MOT tracking sequences with temporal events; discrete-event operations | Ops invariant checker; zod validation via `tools/validate_commands.cjs` |
+| `semantic` | semantic | SigLIP-B (Apache-2.0) zero-shot scene tags (`ai_candidate`) and image embeddings | — |
+| `deduplicate` | dedup, semantic | Exact sha256 + pHash∧dHash near-duplicates + SigLIP cosine ≥ 0.985 (pairs ≥ 0.95 reported), union-find across sources | — |
 | `annotate` | annotate | RT-DETR, Faster R-CNN v2, ViTPose; pinned revisions; per-object score; resumable | — |
 | `verify` | verify | Class thresholds on the calibration half; agreement on the evaluation half with Wilson CIs; ECE; OKS; detector disagreement | — |
 | `relations` | relations | Posture, person–table association, occupancy (from source labels and from candidates) | — |
 | `review` | review | Prioritised queue, local HTML tool, CVAT COCO export; `--out file` imports a reviewer's decisions | Import rejects invalid files atomically |
 | `balance` | coverage | Distributions and target gaps, acquisition/annotation queues | — |
 | `split` | split | Grouped, seeded, val2017-pinned assignment | Leakage gate (groups, near pairs, identical bytes) |
-| `export` | export | Per-origin COCO/YOLO, keypoints, candidates, occupancy, relations, operations, manifests, checksums | Per-sample licence gate; immutable versions |
+| `export` | export | Per-origin COCO/YOLO, keypoints, candidates, occupancy, relations, MOT tracking + temporal events, operations, manifests, checksums; reproducible timestamps | Per-sample licence gate; immutable versions |
 | `audit` | audit | Re-derives structural validity from the release files | Fails on any error |
 | `release` | cli | split → export → audit | All of the above |
-| `report` | report | Consolidated machine-readable numbers | — |
+| `report` | report | Consolidated machine-readable numbers; local-only preview contact sheets (never published) | — |
 | `run-all` | cli | All stages in order; resumable; stops at the first failed gate; `--dry-run` prints the plan | Never bypasses gates |
 
 Every command prints one JSON result line and appends it to `reports/runs.jsonl`.

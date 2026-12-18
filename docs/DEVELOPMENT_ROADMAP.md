@@ -7,7 +7,7 @@ Numbers identify delivery gates, not approval. Phase 0 is complete. The owner au
 | Original ID and work | Revised destination |
 | --- | --- |
 | 0 foundation | 0 plus existing-source investigation |
-| 1 dataset | 8A with dedicated instruction intact |
+| 1 dataset | 8A executed 18 Dec 2026: provisional release `ssds-0.1.0`; review gates open (PHASE8A_EXECUTION.md) |
 | 2 AI baselines | 8B |
 | 3 application foundation | 1 POS protection, 2 extraction, 3 tenancy and data, 4 design foundations |
 | 4 twin | 6 |

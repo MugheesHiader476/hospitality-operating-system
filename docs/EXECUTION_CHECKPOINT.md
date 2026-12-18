@@ -2,7 +2,23 @@
 
 Update this file at every checkpoint. Newest state first.
 
-## Current state — 18 Dec 2026 (Phases 5–7 final verification and hardening; stopped at the Phase 8A entry gate)
+## Current state — 18 Dec 2026 (Phase 8A executed; release provisional; stopped at the Phase 8B entry gate)
+- Branch `phase8a/datasets` (from `51700ce`). The release was built from `6d83cd1` with a clean worktree; the docs commit follows it (see `git log`). Nothing was pushed.
+- Code is in `datasets/` (package `ssds`; `pytest` gives 52 passed). The venv is `hoteldataset/ml/venv` and data is in `hoteldataset/data` (8.4 GB; 43.5 GB disk free).
+- Release `hoteldataset/data/releases/ssds-0.1.0`:
+  - audit: 0 errors; 0 leakage
+  - reproducible: `checksums.sha256` sha256 `5125763e…fbfc22`
+  - classification: Provisional
+- Docs: PHASE8A_EXECUTION/TASKS/CHECKS, DATASET_* reports, SYNTHETIC_DATA_REPORT, DATASET_RELEASE_MANIFEST.json, PHASE8B_READINESS.
+- Resume: run from `/tmp` with `hoteldataset/ml/venv/bin/python -I -m ssds.cli <cmd>`. Every step is checkpointed, and `run-all --dry-run` lists the plan.
+- **Next actions**: none autonomous.
+  1. Owner: provide reviewers, or authorise review of the 49-image evaluation set and the queue (`data/reports/review`, CVAT import).
+  2. Owner/legal: decide on the ShareAlike pool and on publicity rights.
+  3. Owner: authorise Phase 9 recordings, Roboflow credentials or Open Images acquisition.
+  4. Owner: authorise Phase 8B. Implementing two-reviewer enforcement (H8A-REV-02) needs no owner input and can be done in the next session.
+  5. Unchanged: the Electron chrome-sandbox fix (PHASE8A_READINESS §7a).
+
+## Earlier state — 18 Dec 2026 (Phases 5–7 final verification and hardening; stopped at the Phase 8A entry gate)
 - Branch `phase7/verification` (from `e98f1dc`). Commits: `f54167d` (docs into git), `3a9c586` (evidence paths), `badfeaf` (hardening, schema v8), `548f43e` (per-credential export budget), `263634e` (docs checkpoint), `8acc9f7` (review fix: reference operations never spend the channel write budget; `guest.retention` owner-only), then the final documentation checkpoint. The last source commit is `8acc9f7`. Worktree is clean after the checkpoint.
 - Documentation now lives in `POS-System-/docs/`; instructions are in `docs/workspace/`. Root files are pointers, the originals are in `hoteldataset/archive/`, and screenshots go to `hoteldataset/evidence/`.
 - Final regression: all non-Electron suites exit 0, and `test:restaurant` passed 3 of 3. The Electron suites (restaurant-ui, desktop-api, ui, package, package-api) exit 1 on the chrome-sandbox FATAL. See PHASE5_7_VERIFICATION.md and PHASE5_7_CHECKS.json.
@@ -11,7 +27,7 @@ Update this file at every checkpoint. Newest state first.
   2. Owner: decide guest-data retention periods.
   3. Phase 8A needs a new instruction.
 
-## Current state — 17 Dec 2026 (Phase 7 gate; stopped at the Phase 8A entry gate)
+## Earlier state — 17 Dec 2026 (Phase 7 gate; stopped at the Phase 8A entry gate)
 - Branch `phase7/reservations`, last verified commit `e98f1dc` (branched from `e6eedb5`). Worktree clean.
 - Final regression after the last source edit: typecheck, build, `npm test`, tenants, api, evolution and boundaries all exit 0. `restaurant` passed 3 of 3 runs, each with 7 PASS lines including all 50 reservation scenarios. `restaurant-ui` exits 1 on the chrome-sandbox host blocker. See PHASE7_CHECKS.json.
 - Docs: PHASE7_EXECUTION.md, PHASE7_TASKS.json (with the scenario-to-test map), BOOKING_CONCURRENCY_INVARIANTS.md, WAITLIST_ENGINE.md, PHASE8A_READINESS.md.

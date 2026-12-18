@@ -1,6 +1,8 @@
 # Phase 8A entry gate — dataset-engineering readiness (prepared 17 Dec 2026, re-verified 18 Dec 2026)
 
-**Status: stopped at the gate.**
+**Update 18 Dec 2026:** Phase 8A was authorised and executed. See [PHASE8A_EXECUTION.md](PHASE8A_EXECUTION.md). The release `ssds-0.1.0` is provisional, and work stopped at the [Phase 8B gate](PHASE8B_READINESS.md). The text below is the pre-execution readiness record, kept as history.
+
+**Status (pre-execution): stopped at the gate.**
 - No dataset has been downloaded or discovered online, no media has been acquired, no annotation tool has been set up, and no model has been trained.
 - No paid resource or camera has been touched.
 - Phase 8A needs a separate master instruction that authorises the pipeline.

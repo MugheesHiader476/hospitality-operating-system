@@ -71,6 +71,12 @@ def build_queue(lay: Layout, thresholds: dict[str, float], audit_fraction: float
     return {"items": len(items), "by_kind": dict(Counter(i["kind"] for i in items)), "samples": len({i["sample_id"] for i in items})}
 
 
+def _safe_url(u) -> str:
+    """Only http(s) links from third-party source metadata reach the page (no javascript:/data: URLs)."""
+    u = str(u or "")
+    return u if u.lower().startswith(("https://", "http://")) else ""
+
+
 def render_html(lay: Layout, per_page: int = 60, max_pages: int = 20) -> dict:
     """Static review pages under data/reports/review/. Images are referenced by relative path (never copied, never
     uploaded). Decisions are exported by the reviewer's browser as a JSON file for import_decisions()."""
@@ -104,7 +110,7 @@ def render_html(lay: Layout, per_page: int = 60, max_pages: int = 20) -> dict:
                             '<input class="cc" placeholder="corrected class" size="12"><input class="n" placeholder="note" size="18"></td></tr>')
             cards.append(f'<section><h2>{html.escape(sid)}</h2><div class="img"><img src="{html.escape(str(rel))}" alt="sample {html.escape(sid)}" width="{w}" height="{h}">'
                          f'<svg viewBox="0 0 {w} {h}" preserveAspectRatio="none">{"".join(svg)}</svg></div>'
-                         f'<p class="lic">{html.escape(s.get("licence_name", ""))} · <a href="{html.escape(str(s.get("attribution", {}).get("flickr_url") or ""))}">source</a></p>'
+                         f'<p class="lic">{html.escape(s.get("licence_name", ""))} · <a href="{html.escape(_safe_url(s.get("attribution", {}).get("flickr_url")))}" rel="noopener noreferrer">source</a></p>'
                          f'<table><thead><tr><th>prio</th><th>kind</th><th>reason</th><th>decision</th></tr></thead><tbody>{"".join(rows)}</tbody></table></section>')
         name = f"page{p + 1:03d}.html"
         (out / name).write_text(PAGE.replace("%TITLE%", f"Review page {p + 1}").replace("%BODY%", "".join(cards)).replace("%PAGE%", name), encoding="utf-8")

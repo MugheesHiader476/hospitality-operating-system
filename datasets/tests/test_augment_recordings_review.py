@@ -84,3 +84,9 @@ def test_review_import_rules(tmp_path, lay):
     labels = {r["item_id"]: r for r in read_jsonl(lay.path("verified") / "labels.jsonl")}
     assert len(log) == 3 and labels["i0"]["review"]["decision"] == "uncertain" and labels["i0"]["review"]["reviewer"] == "r2"
     assert all(r["review_type"] == "human" for r in log)
+
+
+def test_review_page_links_only_http():
+    from ssds.review import _safe_url
+    assert _safe_url("javascript:alert(1)") == "" and _safe_url(" data:text/html,x") == "" and _safe_url(None) == ""
+    assert _safe_url("http://farm4.staticflickr.com/x.jpg").startswith("http://")
