@@ -88,13 +88,26 @@ def cmd_dedup(cfg, lay, args):
     from .manifest import read_jsonl, write_json
     samples = [s for s in read_jsonl(lay.path("processed") / "samples.jsonl") if s["status"] == "ok"]
     samples += [s for s in read_jsonl(lay.path("synthetic") / "images" / "samples.jsonl")]
-    r = dedup.group(samples)
+    sem = None
+    if (lay.path("candidates") / "siglip_scene.jsonl").exists():
+        from . import semantic
+        sp = semantic.similar_pairs(lay)
+        sem = sp["pairs"]
+        write_json(lay.path("reports") / "semantic_pairs.json", sp)
+    r = dedup.group(samples, semantic_pairs=sem)
     write_json(lay.path("manifests") / "duplicate_groups.json", r)
     sizes = {}
     for g in r["groups"].values():
         sizes[g] = sizes.get(g, 0) + 1
     return {"samples": len(samples), "groups": len(sizes), "multi_member_groups": sum(1 for v in sizes.values() if v > 1),
-            "exact_duplicates_excluded": len(r["exact_duplicates"]), "near_duplicate_pairs": len(r["near_pairs"])}
+            "exact_duplicates_excluded": len(r["exact_duplicates"]), "near_duplicate_pairs": len(r["near_pairs"]),
+            "semantic_pairs_reported": r["semantic_pairs_reported"], "semantic_merged": r["semantic_merged"]}
+
+
+@command("semantic")
+def cmd_semantic(cfg, lay, args):
+    from . import semantic
+    return semantic.run(lay)
 
 
 @command("annotate")
@@ -384,7 +397,7 @@ def cmd_report(cfg, lay, args):
 def cmd_run_all(cfg, lay, args):
     """Full resumable pipeline. Gates (sources, licence, leakage, audit) raise and stop the run; finished units are
     skipped on re-run via checkpoints. --dry-run lists the plan."""
-    plan = ["verify-sources", "download", "ingest", "normalize", "synthetic", "deduplicate", "annotate", "verify", "relations",
+    plan = ["verify-sources", "download", "ingest", "normalize", "synthetic", "semantic", "deduplicate", "annotate", "verify", "relations",
             "review", "balance", "release", "report"]
     if args.dry_run:
         return {"plan": plan}

@@ -23,7 +23,8 @@ class UnionFind:
             self.parent[max(ra, rb)] = min(ra, rb)   # deterministic representative
 
 
-def group(samples: list[dict], *, phash_threshold: int = 6, dhash_threshold: int = 8) -> dict:
+def group(samples: list[dict], *, phash_threshold: int = 6, dhash_threshold: int = 8, semantic_pairs: list[dict] | None = None,
+          semantic_merge: float = 0.985) -> dict:
     """Return {'groups': {sample_id: group_id}, 'exact_duplicates': [...], 'near_pairs': [...]}.
     A near-duplicate pair needs BOTH hashes within threshold (reduces false merges of similar-but-distinct scenes).
     Up to 6000 hashed samples every pair is compared (exact). Above that, candidates come from 4x16-bit pHash band
@@ -57,5 +58,12 @@ def group(samples: list[dict], *, phash_threshold: int = 6, dhash_threshold: int
         if dp <= phash_threshold and dd <= dhash_threshold:
             uf.union(a[0], b[0])
             near.append({"a": a[0], "b": b[0], "phash_distance": dp, "dhash_distance": dd})
+    known = {s["sample_id"] for s in samples}
+    semantic = [p for p in (semantic_pairs or []) if p["a"] in known and p["b"] in known]
+    for p in semantic:
+        if p["cosine"] >= semantic_merge:
+            uf.union(p["a"], p["b"])
+            near.append({"a": p["a"], "b": p["b"], "semantic_cosine": p["cosine"]})
     groups = {s["sample_id"]: uf.find(s["sample_id"]) for s in samples}
-    return {"groups": groups, "exact_duplicates": exact, "near_pairs": sorted(near, key=lambda r: (r["a"], r["b"]))}
+    return {"groups": groups, "exact_duplicates": exact, "near_pairs": sorted(near, key=lambda r: (r["a"], r["b"])),
+            "semantic_pairs_reported": len(semantic), "semantic_merged": sum(1 for p in semantic if p["cosine"] >= semantic_merge)}

@@ -91,3 +91,11 @@ def test_polygon_and_keypoint_validation():
     assert validate_keypoints(kp2, 0)[1] == "keypoint_visibility"
     kp3 = list(kp); kp3[2] = 2
     assert validate_keypoints(kp3, 0)[1] == "num_keypoints_mismatch"
+
+
+def test_semantic_pairs_merge_only_above_threshold():
+    hashes = {"a": ("0000000000000000", "ffffffffffffffff"), "b": ("ffffffffffffffff", "0000000000000000"), "c": ("00000000ffffffff", "ffffffff00000000")}
+    s = [{"sample_id": i, "sha256": i, "image": {"phash": p, "dhash": d}} for i, (p, d) in hashes.items()]
+    r = dedup.group(s, semantic_pairs=[{"a": "a", "b": "b", "cosine": 0.99}, {"a": "a", "b": "c", "cosine": 0.96}, {"a": "a", "b": "zz", "cosine": 1.0}])
+    assert r["groups"]["a"] == r["groups"]["b"] != r["groups"]["c"]
+    assert r["semantic_pairs_reported"] == 2 and r["semantic_merged"] == 1

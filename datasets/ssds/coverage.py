@@ -24,13 +24,16 @@ def report(lay: Layout) -> dict:
     for f in sorted(lay.path("normalized").glob("coco2017_*.jsonl")):
         refs.update({r["sample_id"]: r for r in read_jsonl(f)})
     rel = {r["sample_id"]: r for r in read_jsonl(lay.path("candidates") / "relations.jsonl")}
+    env = {r["sample_id"]: r["environment"] for r in read_jsonl(lay.path("candidates") / "siglip_scene.jsonl")}
     ops = json.loads((lay.path("synthetic") / "ops" / "manifest.json").read_text()) if (lay.path("synthetic") / "ops" / "manifest.json").exists() else {}
     c = {k: Counter() for k in ("class_real", "class_synthetic", "size_real", "size_synthetic", "source", "selection", "difficulty",
                                 "viewpoint", "lighting", "occlusion_synthetic", "posture_real_rule", "posture_synthetic", "role_synthetic",
-                                "occupancy_real_rule", "occupancy_synthetic", "guest_count_real_rule", "guest_count_synthetic", "provenance", "table_kind_synthetic")}
+                                "occupancy_real_rule", "occupancy_synthetic", "guest_count_real_rule", "guest_count_synthetic", "provenance", "table_kind_synthetic",
+                                "environment_real_siglip_candidate")}
     for s in real:
         c["source"][s["source"]] += 1
         c["selection"][s["selection"]] += 1
+        c["environment_real_siglip_candidate"][env.get(s["sample_id"], "not_scored")] += 1
         c["difficulty"].update(s.get("difficulty", []) or ["none_detected"])
         c["viewpoint"]["unknown (COCO: not annotated)"] += 1
         c["lighting"]["low" if "low_light" in s.get("difficulty", []) else "not_low (heuristic)"] += 1
