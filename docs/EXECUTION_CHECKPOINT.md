@@ -2,6 +2,21 @@
 
 Update this file at every checkpoint. Newest state first.
 
+## Resume note — 19 Dec 2026 (Phase 8A.2 still IN PROGRESS; supersedes the 18 Dec resume note's background-job list)
+- Host rebooted between sessions; `/tmp/claude-1000/w/` (incl. `oi_dl.py`) was lost. All three background jobs had finished:
+  OI download 8,458/8,458 (re-verified: sizes+sha256 vs checkpoint, set == selection, all decode; host open-images-dataset.s3.amazonaws.com);
+  tracking_v2 220/220; association image study written.
+- Commits this session: `6201073` (tracking_v2 zero-visibility slivers: 3 sequences regenerated deterministically, old files in
+  `data/quarantine/superseded/`), `c328f0d` (CLI: `openimages`, `scene2`, `evalset`, `association`; ingest resume fix — 101 checkpoint
+  marks had no record; temporal_study default prefix fix), `9148cb0` (OI coverage enforces "positives boxed").
+- Done: OI ingest (8,458 ok) and normalize (52,815 labels; coverage sanity: 0 exhaustive-zero-box, 0 absent-with-box after fix);
+  temporal association study (`reports/association_temporal_study.json`; foot-point ~0.57, persistence 6 → false assoc 0.58→0.27).
+- **Open issue:** locked eval set rule (≥3 known-coverage classes/image) yields 3 eligible test images (4 before the fix). Do not lower the
+  threshold post hoc. Investigating whether multi-member classes (person=5 MIDs) need a descendant-aware coverage rule from the official
+  OI hierarchy. If still <300: record as blocked, owner decides (1-known-class federated scoring vs P0 review).
+- Benchmark and export wait for the final coverage rule. Errata to add: lost oi_dl.py, tracking_v2 slivers, ingest marks, temporal prefix,
+  positives-without-boxes.
+
 ## Current state — 18 Dec 2026 (Phase 8A.2 IN PROGRESS on branch `phase8a2/expansion`; not complete)
 
 Recovery: `git -C POS-System- log --oneline -5` on `phase8a2/expansion` (branched from `9618e01`). Data root `hoteldataset/data` (outside git).
