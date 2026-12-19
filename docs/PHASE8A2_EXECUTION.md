@@ -59,6 +59,13 @@ Coverage sanity (`reports/openimages_coverage_sanity.json`): 0 exhaustive pairs 
   - Persistence removes transient walk-past associations but cannot fix the foot-point geometry for seated guests.
   - Posture plus persistence, measured on real footage, is needed before the ≥ 98 % occupancy gate can be assessed.
 
+- **Scene filtering v2** (SigLIP base, registry-pinned revision `7fd15f06…`, prompt ensembling, abstains as `unknown`; 10,883 real
+  images, 704 s on GPU). Agreement with Open Images human scene labels (`reports/scene_v2_evaluation.json`, 1,505 images):
+  - Restaurant-specific prediction vs human: precision 0.985 (0.966–0.994), recall 0.230 (0.209–0.252).
+  - Precision is weakly supported: only 47 human-negative images exist.
+  - Low recall comes mostly from abstention. Of 721 human "restaurant" positives, 558 were predicted `unknown`.
+  - The scene output stays an `ai_candidate` and is never a label or filter decision.
+
 ## 5. Errata and defects found during 8A.2
 
 | # | Defect | Effect | Fix |
