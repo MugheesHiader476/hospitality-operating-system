@@ -237,7 +237,7 @@ def sequence(seed: int, out_root: Path, n_frames: int = 48) -> dict:
         _save_jpg(arr, d / "img1" / f"{f + 1:06d}.jpg")
         persons = []
         for o in objects:
-            if o["class"] != "person":
+            if not person_annotatable(o):
                 continue
             x, y, w, h = o["bbox"]
             gt.append(f"{f + 1},{o['oid']},{x},{y},{w},{h},1,1,{o['visible_fraction']}")
@@ -277,6 +277,13 @@ def sequence(seed: int, out_root: Path, n_frames: int = 48) -> dict:
     atomic_write(d / "annotations.json", json.dumps(meta))
     return {"sequence": seq, "frames": n_frames, "tracks": len({l.split(',')[1] for l in gt}), "boxes": len(gt), "events": len(kept),
             "event_types": sorted({e["event"] for e in kept})}
+
+
+def person_annotatable(o: dict) -> bool:
+    """A person enters MOT ground truth only when its stored (3-decimal) visible fraction is > 0. A few-pixel sliver whose
+    fraction rounds to 0.0 is omitted from gt and per_frame alike, as the module docstring promises (erratum: before
+    this check, 3 of 220 sequences carried 1x1/1x2 boxes with visibility 0.0)."""
+    return o["class"] == "person" and o["visible_fraction"] > 0
 
 
 def check_v2(meta: dict, gt_lines: list[str]) -> list[str]:

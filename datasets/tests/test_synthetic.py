@@ -110,3 +110,15 @@ def test_tracking_sequence_exact_and_valid(tmp_path):
     assert V.check_sequence(bad, gt)
     r2 = V.sequence(300001, tmp_path / "again", 10)
     assert (tmp_path / "again" / r["sequence"] / "gt" / "gt.txt").read_text() == "\n".join(gt) + "\n"
+
+
+def test_tracking_v2_omits_zero_visibility_slivers():
+    """Regression: a few-pixel sliver whose 3-decimal visible fraction rounds to 0.0 must not enter MOT gt / per_frame
+    (seq2_400044/400092/400173 carried such 1x1 boxes, failing check_sequence)."""
+    from ssds import synthetic_video as V
+    from ssds import synthetic_video2 as V2
+    assert not V2.person_annotatable({"class": "person", "visible_fraction": 0.0})
+    assert V2.person_annotatable({"class": "person", "visible_fraction": 0.001})
+    assert not V2.person_annotatable({"class": "chair", "visible_fraction": 1.0})
+    meta = {"frames": 2, "duration_s": 1.0, "events": []}
+    assert V.check_sequence(meta, ["1,5,10,10,1,1,1,1,0.0"]) == ["visibility 1,5,10,10,1,1,1,1,0.0"]
