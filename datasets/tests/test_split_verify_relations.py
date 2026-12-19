@@ -77,3 +77,37 @@ def test_association_and_occupancy():
     standing_at = dict(sat, posture="standing")
     rel2 = R.associate([standing_at], [table])
     assert R.occupancy([table], [standing_at], rel2, 640, 480, "exhaustive")[0]["observation"] == "unknown"
+
+
+def test_split_pins_prior_release_and_excludes_conflicting_new_members():
+    from ssds import split as S
+    samples = [{"sample_id": x} for x in ("coco:a", "oi:test:b", "oi:val:c", "oi:train:d", "coco:e", "oi:test:f")]
+    groups = {"coco:a": "coco:a", "oi:test:b": "coco:a",          # OI test image near-duplicates a prior *train* COCO image
+              "oi:val:c": "oi:val:c", "oi:train:d": "oi:train:d", "coco:e": "coco:e", "oi:test:f": "coco:e"}
+    pins = {"coco:a": "train", "coco:e": "test", "oi:test:b": "test", "oi:val:c": "val", "oi:test:f": "test"}
+    prior = {"coco:a", "coco:e"}
+    conflicts = []
+    out = S.assign(samples, groups, 8, {"train": .7, "val": .15, "test": .15}, pins, prior, conflicts)
+    assert out["coco:a"] == "train" and "oi:test:b" not in out                  # conflict: new member excluded, prior kept
+    assert [c["sample_id"] for c in conflicts] == ["oi:test:b"]
+    assert out["coco:e"] == "test" and out["oi:test:f"] == "test"              # agreeing pins join
+    assert out["oi:val:c"] == "val" and out["oi:train:d"] in ("train", "val", "test")
+    import pytest
+    with pytest.raises(RuntimeError):
+        S.assign([{"sample_id": "p"}, {"sample_id": "q"}], {"p": "p", "q": "p"}, 8, {"train": 1, "val": 0, "test": 0},
+                 {"p": "train", "q": "test"}, {"p", "q"}, [])
+
+
+def test_near_pairs_exact_matches_brute_force_beyond_6000_threshold_logic():
+    import random
+    from ssds import dedup
+    rng = random.Random(3)
+    base = [rng.getrandbits(64) for _ in range(40)]
+    ph = base + [b ^ (1 << rng.randrange(64)) ^ (1 << rng.randrange(64)) for b in base[:20]]   # near copies, distance <= 2
+    dh = [rng.getrandbits(64) for _ in range(40)] + [0] * 20
+    for k in range(20):
+        dh[40 + k] = dh[k] ^ (1 << 5)
+    got = {(i, j) for i, j, _, _ in dedup._near_pairs_exact(ph, dh, 6, 8, block=7)}
+    want = {(i, j) for i in range(len(ph)) for j in range(i + 1, len(ph))
+            if bin(ph[i] ^ ph[j]).count("1") <= 6 and bin(dh[i] ^ dh[j]).count("1") <= 8}
+    assert got == want and len(want) >= 20

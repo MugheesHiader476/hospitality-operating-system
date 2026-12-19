@@ -23,12 +23,33 @@ class UnionFind:
             self.parent[max(ra, rb)] = min(ra, rb)   # deterministic representative
 
 
+def _near_pairs_exact(ph: list[int], dh: list[int], tp: int, td: int, block: int = 1024):
+    """All (i<j) pairs with pHash distance <= tp AND dHash distance <= td, exact, O(n^2) popcounts in numpy blocks."""
+    import numpy as np
+    if len(ph) < 2:
+        return []
+    P = np.array(ph, dtype=np.uint64)
+    D = np.array(dh, dtype=np.uint64)
+    out = []
+    for s0 in range(0, len(P), block):
+        a = P[s0:s0 + block, None] ^ P[None, :]
+        dp = np.bitwise_count(a)
+        b = D[s0:s0 + block, None] ^ D[None, :]
+        dd = np.bitwise_count(b)
+        ii, jj = np.nonzero((dp <= tp) & (dd <= td))
+        for i, j in zip(ii.tolist(), jj.tolist()):
+            gi = s0 + i
+            if j > gi:
+                out.append((gi, j, int(dp[i, j]), int(dd[i, j])))
+    return out
+
+
 def group(samples: list[dict], *, phash_threshold: int = 6, dhash_threshold: int = 8, semantic_pairs: list[dict] | None = None,
           semantic_merge: float = 0.985) -> dict:
     """Return {'groups': {sample_id: group_id}, 'exact_duplicates': [...], 'near_pairs': [...]}.
     A near-duplicate pair needs BOTH hashes within threshold (reduces false merges of similar-but-distinct scenes).
-    Up to 6000 hashed samples every pair is compared (exact). Above that, candidates come from 4x16-bit pHash band
-    buckets, which is guaranteed complete only for pHash distance <= 3 (pigeonhole) and approximate above."""
+    Every pair is compared exactly at any size (vectorised popcount). Before 19 Dec 2026, above 6000 samples candidates came
+    from 4x16-bit pHash bands, complete only for pHash distance <= 3, so growing the pool could silently drop pairs."""
     uf = UnionFind()
     by_sha: dict[str, list[str]] = defaultdict(list)
     for s in samples:
@@ -43,21 +64,11 @@ def group(samples: list[dict], *, phash_threshold: int = 6, dhash_threshold: int
             exact.append({"kept": ids[0], "excluded": other, "reason": "exact_duplicate_sha256", "sha256": sha})
     hashed = [(s["sample_id"], int(s["image"]["phash"], 16), int(s["image"]["dhash"], 16)) for s in samples
               if s.get("image", {}).get("phash")]
-    if len(hashed) <= 6000:
-        candidates = ((i, j) for i in range(len(hashed)) for j in range(i + 1, len(hashed)))
-    else:
-        bands = defaultdict(list)
-        for idx, (_, ph, _) in enumerate(hashed):
-            for b in range(4):
-                bands[(b, (ph >> (16 * b)) & 0xFFFF)].append(idx)
-        candidates = {(i, j) for members in bands.values() for k, i in enumerate(members) for j in members[k + 1:]}
     near = []
-    for i, j in candidates:
+    for i, j, dp, dd in _near_pairs_exact([h[1] for h in hashed], [h[2] for h in hashed], phash_threshold, dhash_threshold):
         a, b = hashed[i], hashed[j]
-        dp, dd = hamming(a[1], b[1]), hamming(a[2], b[2])
-        if dp <= phash_threshold and dd <= dhash_threshold:
-            uf.union(a[0], b[0])
-            near.append({"a": a[0], "b": b[0], "phash_distance": dp, "dhash_distance": dd})
+        uf.union(a[0], b[0])
+        near.append({"a": a[0], "b": b[0], "phash_distance": dp, "dhash_distance": dd})
     known = {s["sample_id"] for s in samples}
     semantic = [p for p in (semantic_pairs or []) if p["a"] in known and p["b"] in known]
     for p in semantic:

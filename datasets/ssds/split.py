@@ -19,7 +19,13 @@ def _bucket(group: str, seed: int, ratios: dict) -> str:
     return "test"
 
 
-def assign(samples: list[dict], groups: dict[str, str], seed: int, ratios: dict) -> dict[str, str]:
+def assign(samples: list[dict], groups: dict[str, str], seed: int, ratios: dict, pins: dict[str, str] | None = None,
+           prior: set[str] | None = None, conflicts: list | None = None) -> dict[str, str]:
+    """pins: sample_id -> split that must hold (prior-release assignments, official source splits such as Open Images
+    validation/test). prior: sample ids whose pins come from an earlier release; they always keep their split. A group with
+    more than one pinned split keeps only its prior-release members (new members are excluded and recorded in conflicts);
+    a conflict among prior members themselves is a hard error (it would mean an earlier release leaked)."""
+    pins, prior = pins or {}, prior or set()
     members = defaultdict(list)
     for s in samples:
         members[groups.get(s["sample_id"], s["sample_id"])].append(s)
@@ -27,9 +33,29 @@ def assign(samples: list[dict], groups: dict[str, str], seed: int, ratios: dict)
     for g, ms in sorted(members.items()):
         pinned = set()
         for s in ms:
-            if ":val2017:" in s["sample_id"]:
-                pinned.add("test" if half(groups.get(s["sample_id"], s["sample_id"])) == "evaluation" else "val")
-        split = "test" if "test" in pinned else ("val" if "val" in pinned else _bucket(g, seed, ratios))
+            sid = s["sample_id"]
+            if sid in pins:
+                pinned.add(pins[sid])
+            elif ":val2017:" in sid:
+                pinned.add("test" if half(groups.get(sid, sid)) == "evaluation" else "val")
+        if len(pinned) > 1:
+            old = {pins[s["sample_id"]] for s in ms if s["sample_id"] in prior}
+            if len(old) > 1:
+                raise RuntimeError(f"prior-release members of group {g} sit in different splits: {sorted(old)}")
+            if not old:
+                for s in ms:
+                    if conflicts is not None:
+                        conflicts.append({"sample_id": s["sample_id"], "group": g, "pinned": sorted(pinned), "reason": "conflicting split pins"})
+                continue
+            keep = old.pop()
+            for s in ms:
+                if s["sample_id"] in prior:
+                    out[s["sample_id"]] = keep
+                elif conflicts is not None:
+                    conflicts.append({"sample_id": s["sample_id"], "group": g, "pinned": sorted(pinned), "kept_split": keep,
+                                      "reason": "new member conflicts with the prior-release split of its duplicate group"})
+            continue
+        split = pinned.pop() if pinned else _bucket(g, seed, ratios)
         for s in ms:
             out[s["sample_id"]] = split
     return out

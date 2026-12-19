@@ -298,9 +298,15 @@ def cmd_openimages(cfg, lay, args):
 @command("scene2")
 def cmd_scene2(cfg, lay, args):
     """Scene filtering v2 (SigLIP, checkpointed) then agreement with Open Images human scene labels."""
-    from . import scene2
+    import json as _j
+    from . import licenses, scene2
     from .manifest import write_json
-    out = {"run": scene2.run(lay), "evaluation": scene2.evaluate_against_openimages(lay)}
+    model_id = cfg["annotate"]["scene_model"]
+    reg = _j.loads((licenses.DOCS / "DATASET_LICENSE_REGISTRY.json").read_text())
+    rev = next((m.get("revision") for m in reg["models"] if m["id"] == model_id), None)
+    if not rev:
+        raise PermissionError(f"scene2 refused: no pinned revision for {model_id} in the licence registry")
+    out = {"run": scene2.run(lay, model_id=model_id, revision=rev), "evaluation": scene2.evaluate_against_openimages(lay)}
     write_json(lay.path("reports") / "scene_v2_evaluation.json", out["evaluation"])
     return out
 
@@ -452,18 +458,36 @@ def _split_inputs(lay):
 @command("split")
 def cmd_split(cfg, lay, args):
     from . import split as S
-    from .manifest import write_json
+    from .manifest import read_jsonl, write_json
     real, syn, d, excluded = _split_inputs(lay)
     sc = cfg["split"]
     ratios = {"train": sc["train"], "val": sc["val"], "test": sc["test"]}
-    split_of = S.assign([s for s in real if s["sample_id"] not in excluded], d["groups"], sc["seed"], ratios)
-    split_of.update(S.assign([s for s in syn if s["sample_id"] not in excluded], d["groups"], sc["seed"], ratios))
+    # pins: the latest release's assignments never move; Open Images official validation -> val (development), test -> test (locked pool)
+    pins, prior, prior_release = {}, set(), None
+    rels = sorted(p for p in lay.path("releases").glob("ssds-*") if (p / "split_manifest.jsonl").exists())
+    if rels:
+        prior_release = rels[-1].name
+        for r in read_jsonl(rels[-1] / "split_manifest.jsonl"):
+            pins[r["sample_id"]] = r["split"]
+            prior.add(r["sample_id"])
+    for s in real:
+        if s.get("source") == "openimages_v7" and s["split_source"] in ("validation", "test") and s["sample_id"] not in pins:
+            pins[s["sample_id"]] = "val" if s["split_source"] == "validation" else "test"
+    conflicts: list = []
+    split_of = S.assign([s for s in real if s["sample_id"] not in excluded], d["groups"], sc["seed"], ratios, pins, prior, conflicts)
+    split_of.update(S.assign([s for s in syn if s["sample_id"] not in excluded], d["groups"], sc["seed"], ratios, pins, prior, conflicts))
+    moved = sorted(sid for sid in prior if sid in split_of and split_of[sid] != pins[sid])
+    missing_prior = sorted(sid for sid in prior if sid not in split_of)
+    if moved or missing_prior:
+        raise RuntimeError(f"prior-release split changed: moved={moved[:5]} missing={missing_prior[:5]}")
     leak = S.leakage(split_of, d["groups"], d["near_pairs"], real + syn)
     if not leak["ok"]:
         raise RuntimeError(f"leakage gate failed: {leak}")
-    write_json(lay.path("manifests") / "split.json", {"split_of": split_of, "ratios": ratios, "seed": sc["seed"], "leakage": leak})
+    write_json(lay.path("manifests") / "split.json", {"split_of": split_of, "ratios": ratios, "seed": sc["seed"], "leakage": leak,
+                                                       "pinned_to_release": prior_release, "pin_conflicts_excluded": conflicts})
     return {"summary": S.summary(split_of, [s for s in real + syn if s["sample_id"] in split_of]), "leakage": leak,
-            "exact_duplicates_excluded": len(excluded)}
+            "exact_duplicates_excluded": len(excluded), "pinned_to_release": prior_release, "prior_samples_kept": len(prior),
+            "pin_conflicts_excluded": len(conflicts)}
 
 
 @command("export")
