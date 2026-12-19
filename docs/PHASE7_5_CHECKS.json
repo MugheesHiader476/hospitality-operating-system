@@ -1,0 +1,304 @@
+{
+  "baseline": "51700ce",
+  "implementationCommit": "7102988",
+  "branch": "phase7.5/web-first",
+  "date": "2026-12-19",
+  "evidenceDirectory": "pos-app/artifacts/phase7_5-final",
+  "testEnvironment": "Guarded disposable PostgreSQL, loopback dynamic API and web ports, Chromium with sandbox enabled and independent Electron profile",
+  "commands": [
+    {
+      "run": "comprehensive regression",
+      "command": "npm run web:typecheck",
+      "exitCode": 0,
+      "durationSeconds": 2,
+      "passLines": 0
+    },
+    {
+      "run": "comprehensive regression",
+      "command": "npm run typecheck",
+      "exitCode": 0,
+      "durationSeconds": 14,
+      "passLines": 0
+    },
+    {
+      "run": "comprehensive regression",
+      "command": "npm run api:build",
+      "exitCode": 0,
+      "durationSeconds": 5,
+      "passLines": 0
+    },
+    {
+      "run": "comprehensive regression",
+      "command": "npm run web:build",
+      "exitCode": 0,
+      "durationSeconds": 9,
+      "passLines": 0
+    },
+    {
+      "run": "comprehensive regression",
+      "command": "npm run build",
+      "exitCode": 0,
+      "durationSeconds": 4,
+      "passLines": 0
+    },
+    {
+      "run": "comprehensive regression",
+      "command": "npm run test",
+      "exitCode": 0,
+      "durationSeconds": 16,
+      "passLines": 10
+    },
+    {
+      "run": "comprehensive regression",
+      "command": "npm run test:tenants",
+      "exitCode": 0,
+      "durationSeconds": 17,
+      "passLines": 11
+    },
+    {
+      "run": "comprehensive regression",
+      "command": "npm run test:api",
+      "exitCode": 0,
+      "durationSeconds": 22,
+      "passLines": 10
+    },
+    {
+      "run": "comprehensive regression",
+      "command": "npm run test:evolution",
+      "exitCode": 0,
+      "durationSeconds": 8,
+      "passLines": 1
+    },
+    {
+      "run": "comprehensive regression",
+      "command": "npm run test:boundaries",
+      "exitCode": 0,
+      "durationSeconds": 6,
+      "passLines": 1
+    },
+    {
+      "run": "comprehensive regression",
+      "command": "npm run test:restaurant",
+      "exitCode": 0,
+      "durationSeconds": 45,
+      "passLines": 11
+    },
+    {
+      "run": "comprehensive regression",
+      "command": "npm run test:restaurant-ui",
+      "exitCode": 0,
+      "durationSeconds": 22,
+      "passLines": 1
+    },
+    {
+      "run": "comprehensive regression",
+      "command": "npm run test:desktop-api",
+      "exitCode": 0,
+      "durationSeconds": 24,
+      "passLines": 7
+    },
+    {
+      "run": "comprehensive regression",
+      "command": "npm run test:ui",
+      "exitCode": 0,
+      "durationSeconds": 12,
+      "passLines": 2
+    },
+    {
+      "run": "comprehensive regression",
+      "command": "npm run test:package",
+      "exitCode": 0,
+      "durationSeconds": 27,
+      "passLines": 3
+    },
+    {
+      "run": "comprehensive regression",
+      "command": "npm run test:package-api",
+      "exitCode": 0,
+      "durationSeconds": 8,
+      "passLines": 1
+    },
+    {
+      "run": "comprehensive regression",
+      "command": "node tests/isolated.cjs web-ui",
+      "exitCode": 1,
+      "durationSeconds": 6,
+      "passLines": 0,
+      "finding": "Concurrent rebuild removed the production build ID before test startup; rerun passed."
+    },
+    {
+      "run": "desktop regression after shared layout changes",
+      "command": "npm run typecheck",
+      "exitCode": 0,
+      "durationSeconds": 16,
+      "passLines": 0
+    },
+    {
+      "run": "desktop regression after shared layout changes",
+      "command": "npm run test:restaurant-ui",
+      "exitCode": 0,
+      "durationSeconds": 25,
+      "passLines": 1
+    },
+    {
+      "run": "desktop regression after shared layout changes",
+      "command": "npm run test:desktop-api",
+      "exitCode": 0,
+      "durationSeconds": 29,
+      "passLines": 7
+    },
+    {
+      "run": "desktop regression after shared layout changes",
+      "command": "npm run test:ui",
+      "exitCode": 0,
+      "durationSeconds": 13,
+      "passLines": 2
+    },
+    {
+      "run": "desktop regression after shared layout changes",
+      "command": "npm run test:package",
+      "exitCode": 0,
+      "durationSeconds": 27,
+      "passLines": 3
+    },
+    {
+      "run": "desktop regression after shared layout changes",
+      "command": "npm run test:package-api",
+      "exitCode": 0,
+      "durationSeconds": 8,
+      "passLines": 1
+    },
+    {
+      "run": "exact implementation commit packaging",
+      "command": "npm run test:package",
+      "exitCode": 0,
+      "durationSeconds": 24,
+      "passLines": 3
+    },
+    {
+      "run": "exact implementation commit packaging",
+      "command": "npm run test:package-api",
+      "exitCode": 0,
+      "durationSeconds": 8,
+      "passLines": 1
+    },
+    {
+      "run": "final implementation",
+      "command": "npm run web:typecheck",
+      "exitCode": 0,
+      "passLines": 0
+    },
+    {
+      "run": "final implementation",
+      "command": "npm run web:build",
+      "exitCode": 0,
+      "passLines": 0,
+      "log": "web_build_management.log"
+    },
+    {
+      "run": "final implementation",
+      "command": "npm run typecheck",
+      "exitCode": 0,
+      "passLines": 0,
+      "log": "final-typecheck.log"
+    },
+    {
+      "run": "final implementation",
+      "command": "npm run test:restaurant-ui",
+      "exitCode": 0,
+      "passLines": 1,
+      "log": "final-restaurant-ui.log"
+    },
+    {
+      "run": "final implementation",
+      "command": "node tests/isolated.cjs web-ui",
+      "exitCode": 0,
+      "passLines": 16,
+      "log": "web-ui-management.log"
+    },
+    {
+      "run": "visual review after steady theme capture",
+      "command": "node tests/isolated.cjs web-ui",
+      "exitCode": 0,
+      "passLines": 14,
+      "durationSeconds": 58,
+      "log": "web-ui-complete.log"
+    }
+  ],
+  "dependencyAudits": [
+    {
+      "command": "npm audit --omit=dev --json",
+      "exitCode": 0,
+      "advisories": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      }
+    },
+    {
+      "command": "npm audit --json",
+      "exitCode": 1,
+      "advisories": {
+        "info": 0,
+        "low": 0,
+        "moderate": 11,
+        "high": 0,
+        "critical": 0,
+        "total": 11
+      }
+    },
+    {
+      "command": "npm audit --json (services/core-api)",
+      "exitCode": 0,
+      "advisories": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      }
+    }
+  ],
+  "visual": {
+    "screenshots": 78,
+    "screenStatePairs": 39,
+    "axeAssessments": 78,
+    "reportedViolations": 0,
+    "gallery": "pos-app/artifacts/web-review/index.html",
+    "timings": {
+      "lifecycleMs": 6502,
+      "initialLoadMs": 238,
+      "staticResources": {
+        "count": 12,
+        "transferredBytes": 275210,
+        "decodedBytes": 814168
+      }
+    }
+  },
+  "backendMetrics": {
+    "workflowMs": 1613,
+    "events": 124,
+    "inventoryRows": 1,
+    "tenants": 2,
+    "tables": 80,
+    "combinations": 30,
+    "availabilityDayMs": [
+      8.096,
+      6.933,
+      5.373
+    ],
+    "bookingDecisionMsMedian": 4.322,
+    "bookingDecisionMsMax": 5.293,
+    "bookings": 20
+  },
+  "pending": [
+    "Anonymous public guest gateway and guest self-modification",
+    "Certain API-only management controls and browser parity variations",
+    "Manual accessibility and physical hardware checks",
+    "Site deployment, TLS, backup custody and commercial authorization"
+  ]
+}

@@ -21,3 +21,5 @@ The clean web worktree is /home/mughees-haider/hotel-web, branch phase7.5/web-fi
 Codex owns Phase 7.5 browser integration, browser security, verification, desktop compatibility investigation and future commercial boundaries. Backend and event contracts, physical layout identity, observations and tenant/branch semantics are shared dependencies. Phase 0–7 backend verification was reported passed at 51700ce; desktop runtime remains blocked historically. No merges, camera access, model training, production migration, deployment or pushes are authorized.
 
 Host snapshot: 37 GiB free, 8.8 GiB available RAM, 8 logical CPUs. Claude's checkpoint reserves 15 GB disk. Port inventory via ss was denied by sandbox; /proc/net/tcp showed no listeners visible in the sandbox namespace. Use disposable dynamic ports and guarded PostgreSQL clusters.
+
+Final read-only observation: phase8a2/expansion at 1f2b009, clean when inspected. The branch had advanced its independent scene, release and QA work. No changes were made in that worktree by Codex. The web worktree retained approximately 34 GiB free disk at final inspection.
