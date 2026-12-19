@@ -66,6 +66,29 @@ Coverage sanity (`reports/openimages_coverage_sanity.json`): 0 exhaustive pairs 
   - Low recall comes mostly from abstention. Of 721 human "restaurant" positives, 558 were predicted `unknown`.
   - The scene output stays an `ai_candidate` and is never a label or filter decision.
 
+- **Detector benchmark** (`reports/annotation_benchmark.json`):
+  - Setup: 300 Open Images *validation* images, the development pool only; test-split images are refused in code. Six pinned,
+    licence-registered models, score threshold 0.05, GPU. Each class is scored only on images where its coverage is exhaustive or
+    absent. 200-sample bootstrap CIs.
+
+  | Model | person AP50 (95 % CI), 99 images, 344 boxes | person AP75 | glass AP50 (23 boxes) | bottle AP50 (49 boxes) | ms/image |
+  |---|---|---|---|---|---|
+  | fasterrcnn_v2 | 0.593 (0.491–0.699) | 0.367 | 0.438 | 0.450 | 503 |
+  | rtdetr_r50 | 0.584 (0.470–0.678) | 0.388 | 0.570 | 0.538 | 169 |
+  | rtdetr_r101 | 0.577 (0.470–0.681) | 0.379 | 0.586 | 0.588 | 247 |
+  | rtdetr_r18 | 0.528 (0.429–0.637) | 0.354 | 0.465 | 0.544 | 97 |
+  | owlv2 | 0.470 (0.372–0.561) | 0.271 | 0.530 | 0.502 | 1,699 |
+  | gdino_tiny | 0.351 (0.257–0.455) | 0.249 | 0.267 | 0.210 | 1,306 |
+
+  - The COCO-trained detectors are not statistically separable on person. RT-DETR r50 gives the same accuracy band at about a third
+    of Faster R-CNN's latency.
+  - The open-vocabulary models are slower and not better here. OWLv2's scores never reach 0.5, so its operating point at 0.5 is
+    empty.
+  - dining_table, bench, sofa, tray, cutlery and food_item have 0 scorable development images under coverage rule v2. Chair, plate,
+    bowl and cup have 2–7 images, which is too few to interpret.
+  - Results reflect agreement with source labels on public photos, possibly with COCO-train contamination (§3). They are not CCTV or
+    field accuracy.
+
 ## 5. Errata and defects found during 8A.2
 
 | # | Defect | Effect | Fix |
