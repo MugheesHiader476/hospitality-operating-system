@@ -104,6 +104,8 @@ def test_normalize_positive_without_boxes_is_not_exhaustive(tmp_path):
         _write(md / OI.META[f"{split}_labels"].rsplit("/", 1)[-1], ["ImageID", "Source", "LabelName", "Confidence"], rows)
         boxes = [] if split == "test" else [["v1", "xclick", "/m/c", "1", "0.1", "0.5", "0.1", "0.5", "0", "0", "0", "0", "0"]]
         _write(md / OI.META[f"{split}_bbox"].rsplit("/", 1)[-1], bh, boxes)
+    (md / OI.HIERARCHY_URL.rsplit("/", 1)[-1]).write_text(json.dumps({"LabelName": "/m/root", "Subcategory": [
+        {"LabelName": "/m/c"}, {"LabelName": "/m/b"}, {"LabelName": "/m/n"}]}))
     lay.path("manifests").mkdir(parents=True, exist_ok=True)
     (lay.path("manifests") / f"{OI.SOURCE}_selection.json").write_text(json.dumps({"images": [{"image_id": "v1", "split": "validation"}]}))
     append_jsonl(lay.path("processed") / "samples.jsonl", [{"sample_id": f"{OI.SOURCE}:validation:v1", "source": OI.SOURCE,
@@ -112,3 +114,22 @@ def test_normalize_positive_without_boxes_is_not_exhaustive(tmp_path):
     rec = next(read_jsonl(lay.path("normalized") / f"{OI.SOURCE}.jsonl"))
     assert rec["coverage"] == {"cup": "exhaustive", "bottle": "unknown", "plate": "absent", "tray": "unknown"}
     assert out["coverage_downgraded:positive_without_boxes:bottle"] == 1
+
+
+def test_class_coverage_rule_v2_hierarchy():
+    """Person-like closed subtree: a boxed positive top covers unverified children (leaf-most GT boxes);
+    an open subtree (Food -> unmapped Hamburger) falls back to rule v1; negatives are not propagated downward."""
+    desc = {"P": {"M", "W"}, "F": {"Z", "H"}}
+    assert OI.class_coverage({"P": True, "M": None, "W": None}, {"M"}, desc) == ("exhaustive", "")      # boxes only as Man
+    assert OI.class_coverage({"P": True, "M": None, "W": None}, set(), desc)[0] == "unknown"           # positive, no box
+    assert OI.class_coverage({"P": False, "M": None, "W": None}, set(), desc)[0] == "unknown"          # no downward negatives
+    assert OI.class_coverage({"P": False, "M": False, "W": False}, set(), desc) == ("absent", "")
+    assert OI.class_coverage({"P": None, "M": True, "W": True}, {"M", "W"}, desc)[0] == "unknown"      # top unverified
+    # open subtree: H (Hamburger) is not a member -> F positive cannot vouch; v1 needs all members verified
+    assert OI.class_coverage({"F": True, "Z": None}, {"Z"}, desc) == ("unknown", "open_subtree")
+    assert OI.class_coverage({"F": True, "Z": True}, {"Z"}, desc) == ("unknown", "open_subtree")       # Hamburger boxes dropped
+    assert OI.class_coverage({"F": False, "Z": False}, set(), desc) == ("absent", "")
+    assert OI.class_coverage({"P": True, "M": True, "W": False}, set(), desc) == ("unknown", "downgraded:positive_without_boxes")
+    # siblings (Plate/Platter): each is a top and must be settled on its own
+    assert OI.class_coverage({"A": True, "B": None}, {"A"}, {}) == ("unknown", "")
+    assert OI.class_coverage({"A": True, "B": False}, {"A"}, {}) == ("exhaustive", "")

@@ -32,6 +32,7 @@ META = {
     "test_images": f"{GCS}/2018_04/test/test-images-with-rotation.csv",
 }
 IMAGE_URL = "https://open-images-dataset.s3.amazonaws.com/{subset}/{image_id}.jpg"
+HIERARCHY_URL = f"{GCS}/2018_04/bbox_labels_600_hierarchy.json"   # linked from factsfigures_v7.html (official 600-class hierarchy)
 CC_BY_2 = {"https://creativecommons.org/licenses/by/2.0/", "http://creativecommons.org/licenses/by/2.0/"}
 SPLITS = ("validation", "test")
 
@@ -59,6 +60,34 @@ def acquire_metadata(cfg: dict, lay: Layout, budget: Budget) -> dict:
             raise RuntimeError(f"{key}: {r.error}")
         out[key] = {"bytes": r.bytes, "sha256": r.sha256, "pinned": bool(pins.get(key))}
     return out
+
+
+def acquire_hierarchy(cfg: dict, lay: Layout, budget: Budget) -> dict:
+    guard_acquisition(SOURCE)
+    dest = lay.path("raw") / SOURCE / "metadata" / HIERARCHY_URL.rsplit("/", 1)[-1]
+    pin = cfg.get("openimages", {}).get("sha256", {}).get("bbox_hierarchy_600", "")
+    r = fetch(HIERARCHY_URL, dest, budget=budget, expected_sha256=pin, timeout=cfg["budget"]["timeout_seconds"],
+              retries=cfg["budget"]["retries"], max_bytes=5_000_000)
+    append_jsonl(lay.path("manifests") / "downloads.jsonl", [{"source": SOURCE, "url": HIERARCHY_URL, "path": str(dest), "ok": r.ok,
+        "bytes": r.bytes, "sha256": r.sha256, "attempts": r.attempts, "error": r.error, "skipped": r.skipped, "at": now(), "kind": "metadata"}])
+    if not r.ok:
+        raise RuntimeError(f"hierarchy: {r.error}")
+    return {"bytes": r.bytes, "sha256": r.sha256, "pinned": bool(pin)}
+
+
+def ancestors(lay: Layout) -> dict[str, set[str]]:
+    """MID -> set of all ancestor MIDs (excluding the root 'Entity') from the official 600-class hierarchy."""
+    tree = json.loads((lay.path("raw") / SOURCE / "metadata" / HIERARCHY_URL.rsplit("/", 1)[-1]).read_text())
+    out: dict[str, set[str]] = defaultdict(set)
+
+    def walk(node, chain):                 # chain None = at the root 'Entity', which is never an ancestor
+        mid = node["LabelName"]
+        if chain is not None:
+            out[mid] |= set(chain)
+        for child in node.get("Subcategory", []):
+            walk(child, [] if chain is None else chain + [mid])
+    walk(tree, None)
+    return dict(out)
 
 
 def _csv(lay: Layout, key: str):
@@ -392,6 +421,39 @@ def ingest(lay: Layout, privacy_person_classes=("person",)) -> dict:
     return dict(counts)
 
 
+def class_coverage(st: dict[str, bool | None], boxed_mids: set[str], desc: dict[str, set[str]]) -> tuple[str, str]:
+    """Coverage of one canonical class on one image from its member MIDs' human verifications (coverage rule v2).
+    OI boxes every instance of each human-verified positive label, and its ground truth carries leaf-most labels only, so
+    the instances of a positive label are boxed somewhere in its official-hierarchy subtree. Hence, per *top* member
+    (no ancestor among the members):
+      positive -> settled only if its whole subtree is mapped to this class (else instances may sit under an unmapped
+                  label, e.g. Food -> Hamburger, and are dropped) and at least one box exists in that subtree;
+      negative -> settled only if every mapped member below it is verified negative too (OI docs do not state downward
+                  negative propagation, so it is not assumed);
+      unverified -> not settled.
+    exhaustive: every top settled and at least one positive; absent: every member verified negative; else unknown (never
+    negative). Returns (state, reason) where reason explains a downgrade."""
+    mids = set(st)
+    if all(v is False for v in st.values()):
+        return "absent", ""
+    def subtree(m):
+        return {m} | desc.get(m, set())
+    tops = [m for m in mids if not any(m in desc.get(a, ()) for a in mids if a != m)]
+    reason = ""
+    for t in tops:
+        if st[t] is None:
+            return "unknown", ""
+        if st[t] is False:
+            if not all(st[m] is False for m in subtree(t) & mids):
+                return "unknown", ""
+            continue
+        if not subtree(t) <= mids:
+            return "unknown", "open_subtree"
+        if not subtree(t) & boxed_mids:
+            reason = "downgraded:positive_without_boxes"
+    return ("unknown", reason) if reason else ("exhaustive", "")
+
+
 def normalize(lay: Layout, obj_mids: dict[str, str], classes: list[str], merge_iou: float = 0.7) -> dict:
     """Canonical labels with per-image coverage; hierarchical duplicates merged within a canonical class."""
     from .manifest import read_jsonl
@@ -412,6 +474,11 @@ def normalize(lay: Layout, obj_mids: dict[str, str], classes: list[str], merge_i
                 if v is not None:
                     verified_[r["ImageID"]][r["LabelName"]] = v
     raw = boxes(lay, want, obj_mids)
+    anc = ancestors(lay)
+    desc = defaultdict(set)                       # MID -> all hierarchy descendants
+    for m, ups in anc.items():
+        for a in ups:
+            desc[a].add(m)
     out_path = lay.path("normalized") / f"{SOURCE}.jsonl"
     out_path.unlink(missing_ok=True)
     counts = Counter()
@@ -426,19 +493,9 @@ def normalize(lay: Layout, obj_mids: dict[str, str], classes: list[str], merge_i
                 cov[c] = "unknown"
                 continue
             st = {m: verified_[iid].get(m) for m in mids}
-            if all(v is False for v in st.values()):
-                cov[c] = "absent"
-            elif all(v is not None for v in st.values()):
-                # "positives boxed" is part of the definition: an image-level verified positive does not imply boxes
-                # (later label campaigns, partial train box coverage). Without a box for every positive member the
-                # instances are not exhaustively boxed -> unknown (never a negative).
-                if any(v is True and m not in boxed_mids for m, v in st.items()):
-                    cov[c] = "unknown"
-                    counts[f"coverage_downgraded:positive_without_boxes:{c}"] += 1
-                else:
-                    cov[c] = "exhaustive"
-            else:
-                cov[c] = "unknown"
+            cov[c], why = class_coverage(st, boxed_mids, desc)
+            if why:
+                counts[f"coverage_{why}:{c}"] += 1
             counts[f"coverage:{c}:{cov[c]}"] += 1
         objs = []
         for k, b in enumerate(raw.get(iid, [])):

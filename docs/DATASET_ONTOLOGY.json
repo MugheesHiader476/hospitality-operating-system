@@ -1,6 +1,6 @@
 {
  "ontology": "securestore-restaurant-vision",
- "version": "1.1.0",
+ "version": "1.2.0",
  "created": "2026-12-18",
  "principles": [
   "Observable visual facts are separate from business interpretations. A person beside a table is not a waiter; an empty-looking table is not operationally ready.",
@@ -372,7 +372,7 @@
    "Dishwasher": "kitchen_equipment",
    "Kitchen appliance": "kitchen_equipment",
    "Food processor": "kitchen_equipment",
-   "_coverage": "Per image and canonical class: 'exhaustive' only when EVERY member source label was human-verified for that image (positives boxed, negatives absent); 'absent' when all members verified negative; otherwise 'unknown'. Hierarchical duplicates (e.g. Person+Man, Food+Pizza boxes of the same instance) are merged within a canonical class at IoU>=0.7 keeping the source boxes in the raw record.",
+   "_coverage": "Coverage rule v2 (ontology 1.2.0; implemented in ssds.openimages.class_coverage). Per image and canonical class, over the 'top' member labels (members with no ancestor among the members in the official bbox_labels_600_hierarchy.json): a positive top is settled only when its whole hierarchy subtree is mapped to the class and at least one box exists in that subtree (OI boxes every instance of a positive label; ground truth carries leaf-most labels only); a negative top is settled only when every mapped member below it is verified negative (no downward negative propagation is assumed). 'exhaustive' = all tops settled with at least one positive; 'absent' = every member verified negative; otherwise 'unknown' (never a negative). Classes whose positive top has an open subtree (Table, Food, Kitchen appliance, Couch->unmapped children) are never exhaustive. Hierarchical duplicates (e.g. Person+Man, Food+Pizza boxes of the same instance) are merged within a canonical class at IoU>=0.7 keeping the source boxes in the raw record. Rule v1 (1.1.0) required every member verified and did not check that positives were boxed.",
    "_semantic_notes": "OI 'Table' includes non-dining tables (no separate Desk merge); 'Stool' maps to chair per ontology definition; no OI boxable class exists for booth, counter, food_container or cleaning_equipment."
   },
   "lvis_v1": {
