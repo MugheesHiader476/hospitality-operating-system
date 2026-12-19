@@ -87,3 +87,28 @@ def test_ingest_reingests_checkpoint_marks_without_records(tmp_path):
     ids = [r["original_id"] for r in read_jsonl(lay.path("processed") / "samples.jsonl")]
     assert sorted(ids) == ["img0", "img1", "img2"]
     assert OI.ingest(lay).get("ok", 0) == 0                      # idempotent
+
+
+def test_normalize_positive_without_boxes_is_not_exhaustive(tmp_path):
+    """Regression: image-level verified positives without any box were marked 'exhaustive' (2,426 OI image-class pairs,
+    mostly Bottle). 'positives boxed' is part of the coverage definition -> unknown, never a negative."""
+    import json
+    from ssds.config import Layout
+    from ssds.manifest import append_jsonl, read_jsonl
+    lay = Layout(root=tmp_path)
+    md = lay.path("raw") / OI.SOURCE / "metadata"
+    bh = ["ImageID", "Source", "LabelName", "Confidence", "XMin", "XMax", "YMin", "YMax", "IsOccluded", "IsTruncated", "IsGroupOf", "IsDepiction", "IsInside"]
+    for split in OI.SPLITS:
+        rows = [] if split == "test" else [
+            ["v1", "verification", "/m/c", "1"], ["v1", "verification", "/m/b", "1"], ["v1", "verification", "/m/n", "0"]]
+        _write(md / OI.META[f"{split}_labels"].rsplit("/", 1)[-1], ["ImageID", "Source", "LabelName", "Confidence"], rows)
+        boxes = [] if split == "test" else [["v1", "xclick", "/m/c", "1", "0.1", "0.5", "0.1", "0.5", "0", "0", "0", "0", "0"]]
+        _write(md / OI.META[f"{split}_bbox"].rsplit("/", 1)[-1], bh, boxes)
+    lay.path("manifests").mkdir(parents=True, exist_ok=True)
+    (lay.path("manifests") / f"{OI.SOURCE}_selection.json").write_text(json.dumps({"images": [{"image_id": "v1", "split": "validation"}]}))
+    append_jsonl(lay.path("processed") / "samples.jsonl", [{"sample_id": f"{OI.SOURCE}:validation:v1", "source": OI.SOURCE,
+                                                             "original_id": "v1", "status": "ok", "width": 100, "height": 100}])
+    out = OI.normalize(lay, {"/m/c": "cup", "/m/b": "bottle", "/m/n": "plate"}, ["cup", "bottle", "plate", "tray"])
+    rec = next(read_jsonl(lay.path("normalized") / f"{OI.SOURCE}.jsonl"))
+    assert rec["coverage"] == {"cup": "exhaustive", "bottle": "unknown", "plate": "absent", "tray": "unknown"}
+    assert out["coverage_downgraded:positive_without_boxes:bottle"] == 1

@@ -418,17 +418,25 @@ def normalize(lay: Layout, obj_mids: dict[str, str], classes: list[str], merge_i
     recs = []
     for iid, s in sorted(samples.items()):
         W, H = s["width"], s["height"]
+        boxed_mids = {b["source_label"] for b in raw.get(iid, [])}
         cov = {}
         for c in classes:
             mids = members.get(c)
             if not mids:
                 cov[c] = "unknown"
                 continue
-            st = [verified_[iid].get(m) for m in mids]
-            if all(v is False for v in st):
+            st = {m: verified_[iid].get(m) for m in mids}
+            if all(v is False for v in st.values()):
                 cov[c] = "absent"
-            elif all(v is not None for v in st):
-                cov[c] = "exhaustive"
+            elif all(v is not None for v in st.values()):
+                # "positives boxed" is part of the definition: an image-level verified positive does not imply boxes
+                # (later label campaigns, partial train box coverage). Without a box for every positive member the
+                # instances are not exhaustively boxed -> unknown (never a negative).
+                if any(v is True and m not in boxed_mids for m, v in st.items()):
+                    cov[c] = "unknown"
+                    counts[f"coverage_downgraded:positive_without_boxes:{c}"] += 1
+                else:
+                    cov[c] = "exhaustive"
             else:
                 cov[c] = "unknown"
             counts[f"coverage:{c}:{cov[c]}"] += 1
