@@ -33,7 +33,7 @@ export function KitchenDisplay({scope}:{scope?:AccessScope}) {
         const age = Math.round((now - new Date(ticket.createdAt).getTime()) / 60000)
         return <li key={ticket.id} data-late={age >= 20 || undefined}>
           <header><strong>{ticket.mode === 'takeaway' ? 'Takeaway' : ticket.tableName ?? 'Unseated'} · #{ticket.orderId}</strong>
-            <span>{ticket.station} · {clock(ticket.createdAt)} · <b>{age} min</b>{age >= 20 ? ' (late)' : ''}</span></header>
+            <span>{ticket.station} · {clock(ticket.createdAt,scope?.zone)} · <b>{age} min</b>{age >= 20 ? ' (late)' : ''}</span></header>
           <ul>{ticket.lines.map(line => {
             const step = next[line.status as keyof typeof next]
             return <li key={line.id} data-status={line.status}>

@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import type { AccessScope } from '../../../shared/types'
 import type { RestaurantOperation } from '../../../shared/restaurant'
 import { Button, Dialog, Field } from '../../design/primitives'
 import { currency } from '../../pages/management/shared'
 
 export const cash = (value:number) => currency.format(value)
-export const clock = (value:string) => new Date(value).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})
+export const clock = (value:string,timeZone?:string) => new Date(value).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',timeZone})
 
 export async function call<T>(op:RestaurantOperation, params:Record<string,unknown> = {}, key?:string) {
   const result=await window.api?.workspace(op,params,key)
@@ -105,18 +105,19 @@ export function Resource({error,loading,retry,children}:{error:string;loading:bo
 
 export function Choose({label,value,options,change,empty,required=false}:{label:string;value:string|number;options:{value:string|number;name:string}[];
   change:(value:string)=>void;empty?:string;required?:boolean}) {
-  return <label className="rest-field">{label}<select value={value} required={required} onChange={e=>change(e.target.value)}>
+  const id=useId()
+  return <div className="rest-field"><label htmlFor={id}>{label}</label><select id={id} value={value} required={required} onChange={e=>change(e.target.value)}>
     {empty!==undefined&&<option value="">{empty}</option>}
     {options.map(o=><option key={o.value} value={o.value}>{o.name}</option>)}
-  </select></label>
+  </select></div>
 }
 
 export const choices = (records:{id:number;name:string}[])=>records.map(r=>({value:r.id,name:r.name}))
 export type Column = {key:string;label:string;kind?:'number'|'toggle'|'select'|'time';min?:number;max?:number;step?:number;options?:{value:string|number;name:string}[];
   optional?:boolean;empty?:string;readOnly?:boolean}
 type FormValue = string|number|boolean|null
-export function EditorDialog({title,columns,record,close,save,busy}:{title:string;columns:Column[];
-  record:Record<string,FormValue>;close:()=>void;save:(values:Record<string,unknown>)=>void;busy:boolean}) {
+export function EditorDialog({title,columns,record,close,save,busy,error}:{title:string;columns:Column[];
+  record:Record<string,FormValue>;close:()=>void;save:(values:Record<string,unknown>)=>void;busy:boolean;error?:string}) {
   const [draft,edit]=useState(record)
   const set=(key:string,value:FormValue)=>edit(prev=>({...prev,[key]:value}))
   return <Dialog title={title} close={()=>{if(!busy)close()}}>
@@ -127,6 +128,7 @@ export function EditorDialog({title,columns,record,close,save,busy}:{title:strin
       for (const f of columns) {
         const value=draft[f.key]
         if (f.kind==='toggle') payload[f.key]=!!value
+        else if(f.kind==='select'&&f.optional&&(value===''||value===null||value===undefined))payload[f.key]=null
         else if(f.kind==='number'||f.kind==='select'&&f.options?.some(o=>typeof o.value==='number'))
           payload[f.key]=value===''||value===undefined||value===null?null:Number(value)
         else if(f.kind==='time') payload[f.key]=value||null
@@ -140,6 +142,7 @@ export function EditorDialog({title,columns,record,close,save,busy}:{title:strin
           change={value=>set(f.key,value)}/>:
         <Field key={f.key} label={f.label} type={f.kind==='number'?'number':f.kind==='time'?'time':'text'} required={!f.optional}
           min={f.min} max={f.max} step={f.step} readOnly={f.readOnly} value={String(draft[f.key]??'')} onChange={e=>set(f.key,e.target.value)}/>)}
+      {error&&<p role="alert" className="rest-error">{error}</p>}
       <footer><Button variant="quiet" disabled={busy} onClick={close}>Cancel</Button><Button type="submit" disabled={busy}>{busy?'Saving…':'Save'}</Button></footer>
     </form>
   </Dialog>

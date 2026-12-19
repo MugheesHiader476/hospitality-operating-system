@@ -4,13 +4,21 @@ import type {User} from '../../shared/types'
 import {Brand,Button,Theme} from '../design/primitives'
 
 type Destination={id:string;label:string;icon:LucideIcon}
-export function Shell({user,nav,active,onSelect,onLogout,onSwitch,locked,scroll,clock,children}:{
-  user:User;nav:Destination[];active:string;onSelect:(id:string)=>void;onLogout:()=>void
+export function Shell({user,nav,active,onSelect,onLogout,onSwitch,locked,scroll,clock,children,browser=false}:{
+  browser?:boolean;user:User;nav:Destination[];active:string;onSelect:(id:string)=>void;onLogout:()=>void
   onSwitch:(branch:number)=>void;locked:boolean;scroll:(dir:'up'|'down')=>void;clock:Date;children:ReactNode
 }){
   const [compact,toggle]=useState(false)
   const [open,menu]=useState(false)
   const [online,status]=useState<boolean|null>(null)
+  const [events,setEvents]=useState('checking')
+  useEffect(()=>{
+    if(!browser)return
+    setEvents(document.documentElement.dataset.posEvents??'checking')
+    const update=(e:Event)=>setEvents((e as CustomEvent<string>).detail)
+    window.addEventListener('pos:connection',update)
+    return ()=>window.removeEventListener('pos:connection',update)
+  },[browser])
   useEffect(()=>{
     let live=true
     const check=async()=>{try{const result=await window.api?.getSessionStatus?.();if(live)status(!!result?.success)}catch{if(live)status(false)}}
@@ -37,7 +45,7 @@ export function Shell({user,nav,active,onSelect,onLogout,onSwitch,locked,scroll,
             {user.scopes.map(s=><option key={s.branchId} value={s.branchId}>{s.business} · {s.branch}</option>)}
           </select>:<span>{scope?scope.business+' · '+scope.branch:'Local installation'}</span>}
         </div>
-        <span role="status" className={'network '+(online===false?'error':'')}>{online===false?<><WifiOff size={16}/>Offline</>:online?<><Check size={16}/>{scope?'Connected':'Local'}</>:'Checking…'}</span>
+        <span role="status" className={'network '+(online===false?'error':'')}>{online===false?<><WifiOff size={16}/>Offline</>:online?<><Check size={16}/>{scope?(browser&&events==='live'?'Live':'Connected'):'Local'}</>:'Checking…'}</span>
         <Theme/>
         <details className="person" onKeyDown={e=>{if(e.key==='Escape')e.currentTarget.open=false}} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))e.currentTarget.open=false}}>
           <summary title="Account menu"><b>{user.fullName.split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase()}</b>
@@ -49,6 +57,7 @@ export function Shell({user,nav,active,onSelect,onLogout,onSwitch,locked,scroll,
         <Button variant="icon" title="Scroll up" aria-label="Scroll up" onClick={()=>scroll('up')}><ArrowUp/></Button>
         <Button variant="icon" title="Scroll down" aria-label="Scroll down" onClick={()=>scroll('down')}><ArrowDown/></Button></div>
       {online===false&&<p className="offline" role="alert">Connection lost. Data may be stale. Check the original invoice before retrying a sale.</p>}
+      {browser&&online!==false&&events==='reconnecting'&&<p className="offline" role="status">Live updates reconnecting. Refresh the active screen before acting on changes.</p>}
       {children}
     </main></>
 }

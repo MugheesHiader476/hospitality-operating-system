@@ -63,13 +63,13 @@ export function ServiceFloor({scope, grants}:{scope?:AccessScope; grants:string[
         <ul className="rest-sessions" aria-label="Open parties">
           {active.map(s => <li key={s.id}><button aria-pressed={s.id === selected} onClick={() => select(s.id)}>
             <strong>{s.mode === 'takeaway' ? 'Takeaway #' + s.id : s.tableName ?? 'Unseated party #' + s.id}</strong>
-            <span>{s.guests} guests · opened {clock(s.openedAt)}{s.departedAt ? ' · departed' : ''}</span></button></li>)}
+            <span>{s.guests} guests · opened {clock(s.openedAt,scope?.zone)}{s.departedAt ? ' · departed' : ''}</span></button></li>)}
           {!active.length && <li className="empty">No open parties.</li>}
         </ul>
       </Resource>
     </div>
     <div className="rest-column wide">
-      {current ? <SessionPanel key={current.id} session={current} room={room.data!} menu={menu.data} grants={grants}
+      {current ? <SessionPanel timeZone={scope?.zone} key={current.id} session={current} room={room.data!} menu={menu.data} grants={grants}
         commands={commands} revision={revision}/> :
         <p className="empty rest-placeholder">Select an open party or a ready table.</p>}
     </div>
@@ -101,7 +101,7 @@ function OpenSession({tables, staff, tableId, busy, close, save}:{tables:Table[]
   </Dialog>
 }
 
-function SessionPanel({session, room, menu, grants, commands, revision}:{session:Session; room:Room; menu?:RestaurantMenu;
+function SessionPanel({session, room, menu, grants, commands, revision,timeZone}:{timeZone?:string;session:Session; room:Room; menu?:RestaurantMenu;
   grants:string[]; commands:Commands; revision:number}) {
   const orders = useResource<RestaurantOrder[]>('REST_ORDERS', revision, session.id)
   const showBills = can(grants,'bill.issue') || can(grants,'bill.pay')
@@ -118,8 +118,8 @@ function SessionPanel({session, room, menu, grants, commands, revision}:{session
     <header className="rest-head">
       <div><p className="eyebrow">{session.mode === 'takeaway' ? 'Takeaway' : session.tableName ?? 'Not seated'} · party #{session.id}</p>
         <h2>{session.guests} guests</h2>
-        <p className="rest-meta">Opened {clock(session.openedAt)} · {elapsed(session.openedAt)} min{waiter ? ' · ' + waiter : ''}
-          {session.departedAt ? ' · departed ' + clock(session.departedAt) : ''}</p></div>
+        <p className="rest-meta">Opened {clock(session.openedAt,timeZone)} · {elapsed(session.openedAt)} min{waiter ? ' · ' + waiter : ''}
+          {session.departedAt ? ' · departed ' + clock(session.departedAt,timeZone) : ''}</p></div>
       {!closed && can(grants,'dining.manage') && <div className="rest-actions">
         {session.mode === 'dine-in' && !session.departedAt && <Button variant="quiet" onClick={() => setSeat(true)}>{session.tableId ? 'Transfer or guests' : 'Seat party'}</Button>}
         {!session.departedAt && <Button variant="quiet" disabled={commands.busy || outstanding > 0}
@@ -137,7 +137,7 @@ function SessionPanel({session, room, menu, grants, commands, revision}:{session
         <Button variant="quiet" disabled={commands.busy} onClick={() => commands.run('REST_SERVICE', {id:session.id, kind:'bill_requested', reason:'Guest asked for the bill'})}>Bill requested</Button>
         <Button variant="quiet" disabled={commands.busy} onClick={() => commands.run('REST_SERVICE', {id:session.id, kind:'assistance', reason:'Guest requested assistance'})}>Assistance</Button>
       </div>}
-      {(orders.data ?? []).map(order => <OrderCard key={order.id} order={order} grants={grants} commands={commands} closed={closed}/>)}
+      {(orders.data ?? []).map(order => <OrderCard timeZone={timeZone} key={order.id} order={order} grants={grants} commands={commands} closed={closed}/>)}
       {!orders.data?.length && <p className="empty">No orders yet.</p>}
     </Resource> : <Bills session={session} bills={bills.data} error={bills.error} lines={lines} grants={grants} commands={commands}/>}
     {composer && menu && <Composer menu={menu} busy={commands.busy} close={() => compose(false)} save={async lines => {
@@ -171,12 +171,12 @@ function SeatParty({session, tables, busy, close, save}:{session:Session; tables
 const stageLabel:Record<Line['status'],string> = {draft:'Draft', queued:'Sent to kitchen', accepted:'Accepted', preparing:'Preparing',
   ready:'Ready to collect', collected:'Collected', served:'Served', cancelled:'Cancelled'}
 
-function OrderCard({order, grants, commands, closed}:{order:RestaurantOrder; grants:string[]; commands:Commands; closed:boolean}) {
+function OrderCard({order, grants, commands, closed,timeZone}:{timeZone?:string;order:RestaurantOrder; grants:string[]; commands:Commands; closed:boolean}) {
   const [cancel, setCancel] = useState<Line>()
   const [reason, setReason] = useState('')
   const draft = !order.submittedAt
   return <section className="rest-order" aria-label={'Order ' + order.id}>
-    <header><h3>Order #{order.id}</h3><span className="rest-meta">{draft ? 'Draft, not sent' : 'Sent ' + clock(order.submittedAt!)}</span>
+    <header><h3>Order #{order.id}</h3><span className="rest-meta">{draft ? 'Draft, not sent' : 'Sent ' + clock(order.submittedAt!,timeZone)}</span>
       {draft && !closed && can(grants,'order.write') && <Button disabled={commands.busy || !order.lines.some(l => l.status === 'draft')}
         onClick={() => commands.run('REST_ORDER_SUBMIT', {id:order.id})}>Send to kitchen</Button>}</header>
     <ul>{order.lines.map(line => <li key={line.id} data-status={line.status}>

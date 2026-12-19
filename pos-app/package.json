@@ -37,11 +37,17 @@
     "test:tenants": "npm run api:build && node tests/isolated.cjs tenants",
     "test:api": "npm run api:build && node tests/isolated.cjs api",
     "test:desktop-api": "npm run api:build && npm run build && node tests/isolated.cjs desktop-api",
-    "test:boundaries": "npm run api:build && node services/core-api/dist/services/core-api/spec.js --check && node tests/boundaries.cjs"
+    "test:boundaries": "npm run api:build && node services/core-api/dist/services/core-api/spec.js --check && node tests/boundaries.cjs",
+    "web:dev": "next dev web --webpack --hostname 127.0.0.1",
+    "web:build": "next build web --webpack",
+    "web:start": "next start web --hostname 127.0.0.1",
+    "web:typecheck": "tsc -p web/tsconfig.json --noEmit",
+    "test:web": "npm run api:build && npm run web:build && node tests/isolated.cjs web-ui"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
     "lucide-react": "^1.16.0",
+    "next": "16.5.1",
     "pg": "^8.23.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
@@ -64,6 +70,7 @@
     "electron": "45.7.0",
     "electron-builder": "^26.8.1",
     "electron-vite": "^5.0.0",
+    "playwright": "1.62.1",
     "postcss": "^8.5.15",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.4.5",

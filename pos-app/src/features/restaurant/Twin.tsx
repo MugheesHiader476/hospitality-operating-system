@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as R
 import type { AccessScope } from '../../../shared/types'
 import type { LayoutDocument, RestaurantTwin } from '../../../shared/restaurant'
 import { Button, Confirm, Field } from '../../design/primitives'
+import {LayoutSettings} from './LayoutSettings'
 import { Choose, Resource, clock, useCommands, useResource, useRevision } from './shared'
 
 type Element = LayoutDocument['elements'][number]
@@ -20,6 +21,7 @@ export function liveStatus(t:LiveTable) {
   if (t.claimedNow || (t.next && Date.parse(t.next.start) - Date.now() < 3600000)) return {tone:'reserved', label:'Reserved soon', glyph:'◐'}
   return {tone:'available', label:'Available', glyph:'○'}
 }
+const guestsLabel = (table:LiveTable) => table.guests===null?'Unrecorded':String(table.guests)
 const minutes = (from:string|null) => from ? Math.max(0, Math.round((Date.now() - Date.parse(from)) / 60000)) : 0
 
 export function FloorPlan({scope, grants}:{scope?:AccessScope; grants:string[]}) {
@@ -32,7 +34,7 @@ export function FloorPlan({scope, grants}:{scope?:AccessScope; grants:string[]})
   useEffect(() => { if (data && floorId && !data.floors.some(f => f.id === floorId)) setFloor(undefined) }, [data, floorId])
   return <section className="rest-manage twin">
     <header className="rest-head"><div><p className="eyebrow">Digital restaurant twin</p><h2>{editing ? 'Layout editor' : 'Live floor'}</h2>
-      {data && <p className="rest-meta" role="status">As of {clock(data.asOf)} · staff-recorded state · no camera source connected</p>}</div>
+      {data && <p className="rest-meta" role="status">As of {clock(data.asOf,scope?.zone)} · staff-recorded state · no camera source connected</p>}</div>
       <div className="rest-actions">
         {data && data.floors.length > 0 && <Choose label="Floor" value={floor ?? ''} change={v => setFloor(Number(v))} options={data.floors.map(f => ({value:f.id, name:f.name}))}/>}
         <Button variant="quiet" onClick={changed}>Refresh</Button>
@@ -40,10 +42,11 @@ export function FloorPlan({scope, grants}:{scope?:AccessScope; grants:string[]})
       </div></header>
     <Resource error={twin.error} loading={!data} retry={changed}>
       {data && (editing && floor === undefined ? <NewFloor grants={grants} changed={changed}/> :
-        editing ? <LayoutEditor key={floor + ':' + (data.layouts.find(l => l.floorId === floor)?.published?.version ?? 0)} twin={data} floorId={floor!} grants={grants} changed={changed}/> :
+        editing ? <LayoutEditor timeZone={scope?.zone} key={floor + ':' + (data.layouts.find(l => l.floorId === floor)?.published?.version ?? 0)} twin={data} floorId={floor!} grants={grants} changed={changed}/> :
         floor === undefined ? <p className="empty">No floors yet.{can(grants,'layout.edit') ? ' Choose “Edit layout” to create one.' : ''}</p> :
-        <LiveFloor twin={data} floorId={floor} grants={grants} changed={changed}/>)}
+        <LiveFloor timeZone={scope?.zone} twin={data} floorId={floor} grants={grants} changed={changed}/>)}
     </Resource>
+    {data&&<LayoutSettings twin={data} floorId={floor} grants={grants} changed={changed}/>}
   </section>
 }
 
@@ -58,7 +61,7 @@ function NewFloor({grants, changed}:{grants:string[]; changed:()=>void}) {
   </form>
 }
 
-function LiveFloor({twin, floorId, grants, changed}:{twin:RestaurantTwin; floorId:number; grants:string[]; changed:()=>void}) {
+function LiveFloor({twin, floorId, grants, changed,timeZone}:{timeZone?:string;twin:RestaurantTwin; floorId:number; grants:string[]; changed:()=>void}) {
   const commands = useCommands(changed)
   const [selected, select] = useState<number>()
   const [zone, setZone] = useState('')
@@ -78,11 +81,11 @@ function LiveFloor({twin, floorId, grants, changed}:{twin:RestaurantTwin; floorI
         {placed.map(e => {
           const t = byId.get(e.tableId!)!, status = liveStatus(t)
           return <g key={e.id} className="twin-table" data-tone={status.tone} tabIndex={0} role="button" aria-pressed={selected === t.id}
-            aria-label={`${t.name}, ${status.label}, ${t.guests ?? 0} of ${t.capacity} seats`}
+            aria-label={`${t.name}, ${status.label}, ${guestsLabel(t)} guests, ${t.capacity} seats`}
             onClick={() => select(t.id)} onKeyDown={k => {if (k.key === 'Enter' || k.key === ' ') {k.preventDefault(); select(t.id)}}}>
             <Shape element={e}/>
             <text x={e.x} y={e.y - 6} textAnchor="middle">{status.glyph} {t.name}</text>
-            <text x={e.x} y={e.y + 22} textAnchor="middle" className="twin-small">{t.occupancy === 'occupied' ? `${t.guests}/${t.capacity}` : `${t.capacity} seats`}</text>
+            <text x={e.x} y={e.y + 22} textAnchor="middle" className="twin-small">{t.occupancy === 'occupied' ? `${guestsLabel(t)}/${t.capacity}` : `${t.capacity} seats`}</text>
           </g>
         })}
       </svg>
@@ -91,20 +94,20 @@ function LiveFloor({twin, floorId, grants, changed}:{twin:RestaurantTwin; floorI
     </div>
     <aside className="panel twin-panel" aria-live="polite">
       {commands.error && <p role="alert" className="rest-error">{commands.error}</p>}
-      {current ? <TableDetail table={current} grants={grants} busy={commands.busy} run={commands.run}/> : <p className="empty">Select a table for details.</p>}
+      {current ? <TableDetail timeZone={timeZone} table={current} grants={grants} busy={commands.busy} run={commands.run}/> : <p className="empty">Select a table for details.</p>}
     </aside>
     <table className="twin-list">
       <caption>Tables on this floor (list alternative to the plan)</caption>
       <thead><tr><th scope="col">Table</th><th scope="col">Status</th><th scope="col">Guests</th><th scope="col">Kitchen</th><th scope="col">Billing</th><th scope="col">Seated</th></tr></thead>
       <tbody>{placed.map(e => byId.get(e.tableId!)!).map(t => <tr key={t.id}>
         <th scope="row"><button className="linklike" onClick={() => select(t.id)}>{t.name}</button></th><td>{liveStatus(t).label}</td>
-        <td>{t.guests ?? 0}/{t.capacity}</td><td>{t.items.kitchen} cooking · {t.items.ready} ready</td>
+        <td>{guestsLabel(t)}/{t.capacity}</td><td>{t.items.kitchen} cooking · {t.items.ready} ready</td>
         <td>{t.billing.unbilled} unbilled · {t.billing.pending} unpaid</td><td>{t.openedAt ? minutes(t.openedAt) + ' min' : '—'}</td></tr>)}</tbody>
     </table>
   </div>
 }
 
-function TableDetail({table, grants, busy, run}:{table:LiveTable; grants:string[]; busy:boolean; run:ReturnType<typeof useCommands>['run']}) {
+function TableDetail({table, grants, busy, run,timeZone}:{timeZone?:string;table:LiveTable; grants:string[]; busy:boolean; run:ReturnType<typeof useCommands>['run']}) {
   const [confirm, setConfirm] = useState(false)
   const [reason, setReason] = useState('')
   const s = liveStatus(table)
@@ -112,16 +115,23 @@ function TableDetail({table, grants, busy, run}:{table:LiveTable; grants:string[
     <h3>{table.name} <small className="rest-meta">{table.kind}{table.accessible ? ' · accessible seating' : ''}</small></h3>
     <dl className="rest-totals">
       <div><dt>Status</dt><dd>{s.glyph} {s.label}</dd></div>
-      <div><dt>Guests</dt><dd>{table.guests ?? 0} of {table.capacity}</dd></div>
+      <div><dt>Staff-recorded occupancy</dt><dd>{table.occupancy}</dd></div>
+      <div><dt>Physical observation</dt><dd>Unavailable</dd></div>
+      <div><dt>Recorded guests</dt><dd>{guestsLabel(table)} / {table.capacity} seats</dd></div>
+      <div><dt>Reservation</dt><dd>{table.claimedNow ? 'Active claim' : table.next?.state ?? 'None scheduled'}</dd></div>
+      <div><dt>Dining session</dt><dd>{table.sessionId ? table.departedAt ? 'Departure recorded' : 'Open' : 'None'}</dd></div>
       <div><dt>Dining</dt><dd>{table.openedAt ? minutes(table.openedAt) + ' min' : '—'}</dd></div>
       <div><dt>Readiness</dt><dd>{table.readiness}</dd></div>
+      <div><dt>Cleaning</dt><dd>{table.readiness==='ready'?'Ready':table.readiness}</dd></div>
+      <div><dt>Draft order items</dt><dd>{table.items.draft}</dd></div>
       <div><dt>In kitchen</dt><dd>{table.items.kitchen}</dd></div>
-      <div><dt>Ready / served</dt><dd>{table.items.ready} / {table.items.served}</dd></div>
+      <div><dt>Ready / collected / served</dt><dd>{table.items.ready} / {table.items.collected} / {table.items.served}</dd></div>
       <div><dt>Unbilled</dt><dd>{table.billing.unbilled}</dd></div>
       <div><dt>Unpaid bills</dt><dd>{table.billing.pending}</dd></div>
-      <div><dt>Next booking</dt><dd>{table.next ? `${clock(table.next.start)} · ${table.next.party} guests (${table.next.code})` : 'None in the next 24 h'}</dd></div>
+      <div><dt>Settled bills</dt><dd>{table.billing.settled}</dd></div>
+      <div><dt>Next booking</dt><dd>{table.next ? `${clock(table.next.start,timeZone)} · ${table.next.party} guests (${table.next.code})` : 'None in the next 24 h'}</dd></div>
     </dl>
-    <p className="rest-meta">Source: staff-recorded · last change {table.lastChange ? clock(table.lastChange) : 'none today'}. Use the Service floor for orders, bills and seating.</p>
+    <p className="rest-meta">Source: {table.source} · Verification: {table.verification} · last change {table.lastChange ? clock(table.lastChange,timeZone) : 'unrecorded'}. Use the Service floor for orders, bills and seating.</p>
     {!table.active && can(grants,'dining.manage') && <Button disabled={busy} onClick={() => run('REST_TABLE_SERVICE', {id:table.id, active:true, reason:'Returned to service'})}>Return to service</Button>}
     {table.active && table.occupancy === 'vacant' && can(grants,'dining.manage') && <Button variant="quiet" disabled={busy} onClick={() => setConfirm(true)}>Mark unavailable</Button>}
     {table.active && table.readiness !== 'ready' && table.occupancy === 'vacant' && can(grants,'dining.clean') &&
@@ -145,12 +155,12 @@ function Shape({element:e, selected=false}:{element:Element; selected?:boolean})
 const palette:{type:Element['type']; label:string; w:number; h:number; shape:Element['shape']}[] = [
   {type:'chair', label:'Chair', w:45, h:45, shape:'round'}, {type:'bench', label:'Bench', w:160, h:50, shape:'rect'},
   {type:'wall', label:'Wall', w:400, h:15, shape:'rect'}, {type:'partition', label:'Partition', w:200, h:10, shape:'rect'},
-  {type:'door', label:'Door', w:90, h:15, shape:'rect'}, {type:'entrance', label:'Entrance', w:160, h:80, shape:'rect'},
+  {type:'door', label:'Door', w:90, h:15, shape:'rect'}, {type:'entrance', label:'Entrance', w:160, h:80, shape:'rect'}, {type:'exit',label:'Exit',w:160,h:80,shape:'rect'},
   {type:'service', label:'Service station', w:150, h:80, shape:'rect'}, {type:'kitchen', label:'Kitchen', w:400, h:250, shape:'rect'},
   {type:'waiting', label:'Waiting area', w:250, h:150, shape:'rect'}, {type:'restricted', label:'Restricted', w:200, h:150, shape:'rect'},
   {type:'decor', label:'Decor', w:80, h:80, shape:'round'}]
 
-function LayoutEditor({twin, floorId, grants, changed}:{twin:RestaurantTwin; floorId:number; grants:string[]; changed:()=>void}) {
+function LayoutEditor({twin, floorId, grants, changed,timeZone}:{timeZone?:string;twin:RestaurantTwin; floorId:number; grants:string[]; changed:()=>void}) {
   const commands = useCommands(changed)
   const layout = twin.layouts.find(l => l.floorId === floorId)
   const [doc, setDoc] = useState<LayoutDocument>(() => layout?.draft ?? layout?.published?.document ?? blank())
@@ -165,9 +175,13 @@ function LayoutEditor({twin, floorId, grants, changed}:{twin:RestaurantTwin; flo
   const [restoreVersion, setRestore] = useState<number>()
   const drag = useRef<{start:[number,number]; origin:Map<string,[number,number]>}>(undefined)
   const svg = useRef<SVGSVGElement>(null)
+  const viewport=useRef<HTMLDivElement>(null)
+  const fit=()=>{if(viewport.current)setZoom(Math.max(.05,Math.min(2,(viewport.current.clientWidth-2)/doc.width)))}
+  useEffect(()=>{fit()},[])
   const versions = useResource<{id:number;version:number;publishedAt:string;restoredFrom:number|null;digest:string}[]>('REST_LAYOUT_VERSIONS', layout?.revision ?? 0, layout ? floorId : null)
   const placedTables = new Set(doc.elements.filter(e => e.type === 'table').map(e => e.tableId))
-  const unplaced = twin.tables.filter(t => !placedTables.has(t.id))
+  const zones=twin.zones.filter(z=>z.floorId===floorId)
+  const unplaced = twin.tables.filter(t => !placedTables.has(t.id)&&(!t.zoneId||zones.some(z=>z.id===t.zoneId)))
   const chosen = doc.elements.filter(e => selection.includes(e.id))
   const round = (v:number) => Math.round((snap ? Math.round(v / doc.grid) * doc.grid : v) * 100) / 100
   const commit = (next:LayoutDocument) => {setPast(p => [...p.slice(-49), doc]); setFuture([]); setDoc(next); setDirty(true); setIssues(undefined)}
@@ -241,7 +255,8 @@ function LayoutEditor({twin, floorId, grants, changed}:{twin:RestaurantTwin; flo
       <Button variant="quiet" disabled={!past.length} onClick={undo} title="Ctrl+Z">Undo</Button>
       <Button variant="quiet" disabled={!future.length} onClick={redo} title="Ctrl+Y">Redo</Button>
       <Button variant="quiet" onClick={() => setZoom(z => Math.min(2, z + 0.1))}>Zoom in</Button>
-      <Button variant="quiet" onClick={() => setZoom(z => Math.max(0.2, z - 0.1))}>Zoom out</Button>
+      <Button variant="quiet" onClick={() => setZoom(z => Math.max(0.05, z - 0.1))}>Zoom out</Button>
+      <Button variant="quiet" onClick={fit}>Fit plan</Button>
       <label className="rest-check"><input type="checkbox" checked={snap} onChange={e => setSnap(e.target.checked)}/>Snap to {doc.grid} cm grid</label>
       <Button variant="quiet" disabled={chosen.length < 2} onClick={() => align('left')}>Align left</Button>
       <Button variant="quiet" disabled={chosen.length < 2} onClick={() => align('top')}>Align top</Button>
@@ -260,10 +275,12 @@ function LayoutEditor({twin, floorId, grants, changed}:{twin:RestaurantTwin; flo
         {unplaced.map(t => <Button key={t.id} variant="quiet" onClick={() => add({type:'table', tableId:t.id, w:t.capacity > 4 ? 180 : 90, h:90,
           shape:t.kind === 'round' ? 'round' : 'rect', ...(t.zoneId ? {zoneId:t.zoneId} : {})})}>{t.name} ({t.capacity})</Button>)}
         {!unplaced.length && <p className="rest-meta">All tables are placed.</p>}
+        <h3 className="rest-sub">Zone areas</h3>
+        {zones.map(z=><Button key={z.id} variant="quiet" onClick={()=>add({type:'zone',zoneId:z.id,label:z.name.slice(0,60),w:250,h:150,shape:'rect'})}>{z.name} area</Button>)}
         <h3 className="rest-sub">Elements</h3>
         {palette.map(p => <Button key={p.type} variant="quiet" onClick={() => add({type:p.type, w:p.w, h:p.h, shape:p.shape, label:p.label})}>{p.label}</Button>)}
       </div>
-      <div className="twin-scroll" tabIndex={0} aria-label="Layout canvas. Select elements with the list or by clicking.">
+      <div ref={viewport} className="twin-scroll" role="region" tabIndex={0} aria-label="Layout canvas. Select elements with the list or by clicking.">
         <svg ref={svg} className="twin-canvas editing" width={doc.width * zoom} height={doc.height * zoom} viewBox={`0 0 ${doc.width} ${doc.height}`}
           onPointerMove={moveDrag} onPointerUp={() => {drag.current = undefined}} onPointerDown={() => setSelection([])}>
           <defs><pattern id="grid" width={doc.grid * 10} height={doc.grid * 10} patternUnits="userSpaceOnUse">
@@ -284,6 +301,8 @@ function LayoutEditor({twin, floorId, grants, changed}:{twin:RestaurantTwin; flo
         {single && <div className="rest-editor">
           <h3 className="rest-sub">Selected: {single.type}</h3>
           {numeric('x','Centre X (cm)')}{numeric('y','Centre Y (cm)')}{numeric('w','Width (cm)',1)}{numeric('h','Depth (cm)',1)}{numeric('rotation','Rotation (°)')}
+          <Choose label="Element zone" value={single.zoneId??''} change={v=>update([single.id],e=>({...e,zoneId:v?Number(v):undefined}))}
+            empty={single.type==='zone'?undefined:'No zone'} options={zones.map(z=>({value:z.id,name:z.name}))}/>
           <Choose label="Geometry source" value={single.source} change={v => update([single.id], x => ({...x, source:v as Element['source']}))}
             options={[{value:'manual',name:'Manually configured'},{value:'estimated',name:'Estimated'},{value:'measured',name:'Measured on site'}]}/>
           {single.type !== 'table' && <label className="rest-check"><input type="checkbox" checked={!!single.overlap} onChange={e => update([single.id], x => ({...x, overlap:e.target.checked || undefined}))}/>Approved overlap</label>}
@@ -291,7 +310,7 @@ function LayoutEditor({twin, floorId, grants, changed}:{twin:RestaurantTwin; flo
         </div>}
         {issues && <p className="rest-meta" role="status">{issues.length ? `${issues.length} validation problem(s). Publishing is blocked.` : 'Draft validated: no problems.'}</p>}
         <h3 className="rest-sub">Published versions</h3>
-        <ul className="rest-list">{(versions.data ?? []).map(v => <li key={v.id}><span>v{v.version} · {new Date(v.publishedAt).toLocaleString()}{v.restoredFrom ? ` (restored v${v.restoredFrom})` : ''}</span>
+        <ul className="rest-list">{(versions.data ?? []).map(v => <li key={v.id}><span>v{v.version} · {new Date(v.publishedAt).toLocaleString([], {timeZone})}{v.restoredFrom ? ` (restored v${v.restoredFrom})` : ''}</span>
           {can(grants,'layout.publish') && v.version !== versions.data?.[0]?.version && <Button variant="quiet" disabled={dirty || commands.busy} onClick={() => setRestore(v.version)}>Restore</Button>}</li>)}
           {!versions.data?.length && <li className="empty">Not published yet.</li>}</ul>
       </aside>

@@ -45,8 +45,7 @@ async function provision(code,zone='Asia/Karachi') {
   assert.equal(logged.user.activeScope.restaurant,true)
   return {...created.data,token:logged.token,username,password}
 }
-async function member(tenant,name,grants) {
-  const password=randomUUID()
+async function member(tenant,name,grants,password=randomUUID()) {
   const roles=(await request(tenant.token,'GET',base+'roles')).data
   await request(tenant.token,'POST',base+'members',{username:name,fullName:'Training '+name,plainPassword:password,roleId:roles.find(r=>r.roleName==='Cashier').roleId},201)
   await request(tenant.token,'PUT',base+'access-roles',{name,grants})
@@ -445,10 +444,35 @@ async function run() {
   secondFixture=await catalog(other.token)
   const fixture=await catalog(primary.token)
   assert.notEqual(fixture.item,secondFixture.item)
-  if(process.argv[2]==='ui') {
-    const env={...process.env,POS_API_URL:server.base,POS_UI_USER:primary.username,POS_UI_PASSWORD:primary.password}
+  if(['ui','web'].includes(process.argv[2])) {
+    let webFixture={}
+    if(process.argv[2]==='web'){
+      await put(primary.token,'/booking/hours',{hours:[0,1,2,3,4,5,6].map(weekday=>({weekday,opens:'11:00',closes:'23:00'}))})
+      const categories=(await request(primary.token,'GET',base+'categories')).data
+      await request(primary.token,'POST',base+'products',{productName:'Training Retail Item',categoryId:categories[0].categoryId,barcode:'BROWSER-ITEM',brand:'Fixture',purchasePrice:20,sellingPrice:50,stockQuantity:10,reorderLevel:1},201)
+      const properties=(await request(primary.token,'GET',base+'properties')).data
+      const branch=(await request(primary.token,'POST',base+'outlets',{propertyId:properties[0].propertyId,code:'ANNEX',name:'Training Annex',zone:'Asia/Karachi',locale:'en-PK',contact:'',config:{}},201)).data
+      const password=randomUUID()
+      await member(primary,'BrowserChannel',['booking.channel'],password)
+      webFixture={POS_TEST_CHANNEL_USER:'BrowserChannel',POS_TEST_CHANNEL_PASSWORD:password,POS_TEST_FOREIGN_TENANT:String(other.tenantId),POS_TEST_FOREIGN_BRANCH:String(other.branchId),POS_TEST_BRANCH:String(branch.branchId),POS_TEST_MAIN_BRANCH:String(primary.branchId)}
+    }
+    const env={...process.env,...webFixture,POS_API_URL:server.base,POS_UI_USER:primary.username,POS_UI_PASSWORD:primary.password}
     for(const k of Object.keys(env))if(/^POS_(PG_|CONTROL_|RUNTIME_|BOOTSTRAP_|PREPARED)/.test(k))delete env[k]
-    const child=spawn('node_modules/.bin/electron',['tests/restaurant-ui.cjs'],{env,stdio:'inherit',timeout:110000})
+    const web=process.argv[2]==='web'
+    const child=spawn(web?process.execPath:'node_modules/.bin/electron',[web?'tests/web-ui.cjs':'tests/restaurant-ui.cjs'],{env,stdio:web?['inherit','inherit','inherit','ipc']:'inherit',timeout:120000})
+    if(web)child.on('message',async message=>{
+      try{
+        if(message==='restart'){
+          const port=new URL(server.base).port
+          await server.close()
+          process.env.POS_API_PORT=port
+          server=await load('services/core-api/main').start({quiet:true})
+        }else if(message==='expire'){
+          await owner.query("UPDATE pos_sessions SET expires_at=now()-interval '1 second' WHERE device='web' AND tenant_id=$1 AND userid=(SELECT userid FROM users WHERE username=$2)",[primary.tenantId,primary.username])
+        }else throw new Error('Unknown test command')
+        child.send({ok:true,message})
+      }catch{child.send({ok:false,message})}
+    })
     assert.equal((await once(child,'exit'))[0],0)
   } else {
     await exercise(primary,other,fixture)

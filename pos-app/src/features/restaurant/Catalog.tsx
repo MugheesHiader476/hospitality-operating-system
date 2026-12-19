@@ -75,7 +75,7 @@ export function MenuManager({scope, grants}:{scope?:AccessScope; grants:string[]
         </section>
       </div>}
     </Resource>
-    {editing && <EditorDialog title={editing.title} columns={editing.columns} record={editing.record} busy={commands.busy}
+    {editing && <EditorDialog title={editing.title} columns={editing.columns} record={editing.record} busy={commands.busy} error={commands.error}
       close={() => edit(undefined)} save={async values => {if (await commands.run(editing.op, values)) edit(undefined)}}/>}
     {recipeFor && <RecipeEditor item={recipeFor} ingredients={stock.data?.ingredients ?? []} revision={revision} busy={commands.busy}
       close={() => setRecipe(undefined)} save={async input => {if (await commands.run('REST_RECIPE_SAVE', input)) setRecipe(undefined)}}/>}
@@ -153,11 +153,14 @@ export function IngredientStock({scope, grants}:{scope?:AccessScope; grants:stri
       <section className="panel"><h3>Recent movements</h3><ul className="rest-list">{stock.data?.movements.slice(0, 40).map(m => {
         const name = stock.data!.ingredients.find(i => i.id === m.ingredientId)?.name
         return <li key={m.id}><span><strong>{m.kind.replace('_', ' ')}</strong> {name} {m.amount > 0 ? '+' : ''}{m.amount}</span>
-          <small>{new Date(m.at).toLocaleString()} · on hand {m.onHand}, reserved {m.reserved}{m.reason ? ' · ' + m.reason : ''}</small></li>
+          <small>{new Date(m.at).toLocaleString([], {timeZone:scope?.zone})} · on hand {m.onHand}, reserved {m.reserved}{m.reason ? ' · ' + m.reason : ''}</small></li>
       })}</ul></section>
     </Resource>
-    {editing && <EditorDialog title={editing.title} columns={editing.columns} record={editing.record} busy={commands.busy}
-      close={() => edit(undefined)} save={async values => {if (await commands.run(editing.op, values)) edit(undefined)}}/>}
+    {editing && <EditorDialog title={editing.title} columns={editing.columns} record={editing.record} busy={commands.busy} error={commands.error}
+      close={() => edit(undefined)} save={async values => {
+        const input=editing.op==='REST_STOCK_MOVE'?{...values,kind:editing.record.kind}:values
+        if (await commands.run(editing.op, input)) edit(undefined)
+      }}/>}
   </section>
 }
 
@@ -203,7 +206,7 @@ export function RestaurantSetup({scope, grants}:{scope?:AccessScope; grants:stri
           {configure && <Button variant="quiet" onClick={() => edit({op:'REST_TABLE_SAVE', title:'Edit ' + t.name, columns:tableColumns, record:{id:t.id, name:t.name, capacity:t.capacity, active:t.active}})}>Edit</Button>}</li>)}</ul>
       </section>
     </div>
-    {editing && <EditorDialog title={editing.title} columns={editing.columns} record={editing.record} busy={commands.busy}
+    {editing && <EditorDialog title={editing.title} columns={editing.columns} record={editing.record} busy={commands.busy} error={commands.error}
       close={() => edit(undefined)} save={async values => {if (await commands.run(editing.op, values)) edit(undefined)}}/>}
   </section>
 }

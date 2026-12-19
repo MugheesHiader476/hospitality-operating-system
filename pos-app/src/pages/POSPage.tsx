@@ -211,14 +211,14 @@ function findScrollableAncestor(element: Element | null) {
   return null
 }
 
-export default function POSPage() {
-  const [selected,setSelected]=useState<User|null>(null)
+export default function POSPage({initialUser=null,browser=false}:{initialUser?:User|null;browser?:boolean}={}) {
+  const [selected,setSelected]=useState<User|null>(initialUser)
   const [generation,reset]=useState(0)
   const [expired,mark]=useState(false)
-  return <Terminal key={generation} initial={selected} expired={expired} onSwitch={(next,ended=false)=>{mark(ended);setSelected(next);reset(n=>n+1)}}/>
+  return <Terminal key={generation} initial={selected} expired={expired} browser={browser} onSwitch={(next,ended=false)=>{mark(ended);setSelected(next);reset(n=>n+1)}}/>
 }
 
-function Terminal({initial,onSwitch,expired}:{initial:User|null;onSwitch:(user:User|null,ended?:boolean)=>void;expired:boolean}){
+function Terminal({initial,onSwitch,expired,browser}:{initial:User|null;browser:boolean;onSwitch:(user:User|null,ended?:boolean)=>void;expired:boolean}){
   const [user, setUser] = useState<User | null>(initial)
   const [switching,setSwitching]=useState(false)
   async function switchBranch(branchId:number){
@@ -401,11 +401,12 @@ function Terminal({initial,onSwitch,expired}:{initial:User|null;onSwitch:(user:U
 
     const checkSetup = async () => {
       try {
-        if (!window.api?.getSetupStatus) throw new Error('Desktop connection unavailable. Restart SecureStore POS.')
+        if (!window.api?.getSetupStatus) throw new Error('Local service unavailable. Check the SecureStore connection.')
         const response = await window.api.getSetupStatus()
         if (!mounted) return
 
-        setSetupRequired(Boolean(response?.success && response.data?.setupRequired))
+        setSetupRequired(Boolean(!browser && response?.success && response.data?.setupRequired))
+        if(browser && response?.success && response.data?.setupRequired)setLoginMessage('Installation requires administrator provisioning by the local operator.')
         if (response?.success === false && response.message) {
           setLoginMessageTone('error')
           setLoginMessage(response.message)
@@ -543,7 +544,7 @@ function Terminal({initial,onSwitch,expired}:{initial:User|null;onSwitch:(user:U
         return
       }
 
-      throw new Error('Desktop connection unavailable. Restart SecureStore POS.')
+      throw new Error('Local service unavailable. Check the SecureStore connection.')
     } catch (error: any) {
       setLoginMessageTone('error')
       setLoginMessage(error?.message ?? 'Unable to sign in.')
@@ -587,8 +588,16 @@ function Terminal({initial,onSwitch,expired}:{initial:User|null;onSwitch:(user:U
   }
 
   const handleLogout = () => {
-    onSwitch(null)
-    void window.api?.logout?.().catch(()=>{})
+    if(!browser){
+      onSwitch(null)
+      void window.api?.logout?.().catch(()=>{})
+      return
+    }
+    void (async()=>{
+      const result=await window.api?.logout?.().catch(()=>undefined)
+      if(result?.success)onSwitch(null)
+      else setNotice({tone:'error',text:'Unable to sign out. Reconnect to the local server and try again.'})
+    })()
   }
 
   useEffect(() => {
@@ -899,7 +908,7 @@ function Terminal({initial,onSwitch,expired}:{initial:User|null;onSwitch:(user:U
 
   return (
     <div className="terminal">
-      <Shell user={{...user,scopes:choices??user.scopes}} nav={accessibleNavItems} active={activeScreen} clock={clock} scroll={scrollActiveScreen}
+      <Shell browser={browser} user={{...user,scopes:choices??user.scopes}} nav={accessibleNavItems} active={activeScreen} clock={clock} scroll={scrollActiveScreen}
         onSelect={id=>{if(activeScreen!==id)guard('Discard edits?',()=>{setNotice(null);setActiveScreen(id)})}}
         onSwitch={id=>guard('Switch branch?',()=>void switchBranch(id),true)}
         onLogout={()=>guard('Sign out?',handleLogout,true)} locked={isProcessing||switching}>
@@ -920,7 +929,7 @@ function Terminal({initial,onSwitch,expired}:{initial:User|null;onSwitch:(user:U
         {visible('service')&&activeScreen==='service'&&<ServiceFloor scope={user.activeScope} grants={user.permissions??[]}/>}
         {visible('floorplan')&&activeScreen==='floorplan'&&<FloorPlan scope={user.activeScope} grants={user.permissions??[]}/>}
         {visible('reservations')&&activeScreen==='reservations'&&<Reservations scope={user.activeScope} grants={user.permissions??[]}/>}
-        {visible('guestbooking')&&activeScreen==='guestbooking'&&<GuestBooking/>}
+        {visible('guestbooking')&&activeScreen==='guestbooking'&&<GuestBooking zone={user.activeScope?.zone}/>}
         {visible('kitchen')&&activeScreen==='kitchen'&&<KitchenDisplay scope={user.activeScope}/>}
         {visible('menu')&&activeScreen==='menu'&&<MenuManager scope={user.activeScope} grants={user.permissions??[]}/>}
         {visible('ingredients')&&activeScreen==='ingredients'&&<IngredientStock scope={user.activeScope} grants={user.permissions??[]}/>}

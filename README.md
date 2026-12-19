@@ -1,7 +1,6 @@
 # SecureStore POS
 
-A secure desktop point-of-sale app for small and medium shops: checkout, products, stock, reports,
-users, backups and audit logs, with scoped access to businesses and outlets through one local API. See [development and test boundaries](pos-app/README.md).
+SecureStore POS is a web-first hospitality operations platform with restaurant service, kitchen, menu and inventory, digital floor plans, reservations, checkout and scoped management through a local NestJS API. The Electron companion remains available for desktop operations. See [web setup and architecture](docs/WEB_FRONTEND_ARCHITECTURE.md) and [desktop and database boundaries](pos-app/README.md).
 
 ![Electron](https://img.shields.io/badge/Electron-45-47848F?logo=electron&logoColor=white)
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
@@ -21,11 +20,14 @@ users, backups and audit logs, with scoped access to businesses and outlets thro
 
 | Path | Contents |
 | --- | --- |
-| `pos-app/` | **The maintained app:** Electron + React + TypeScript + PostgreSQL |
+| `pos-app/web/` | Primary browser application (Next.js, React, TypeScript) |
+| `pos-app/` | Shared operational renderer, Electron companion, NestJS core API and PostgreSQL |
 | `SecureStore.POS/` | Earlier version in C# / .NET 8 with Avalonia UI and Entity Framework Core (kept for reference) |
 | `pos-checkout-screen/` | Checkout screen prototype (Next.js) |
 
 ## Getting started (Linux)
+
+For the web application, follow the [web frontend guide](docs/WEB_FRONTEND_ARCHITECTURE.md) to connect to an authorized local backend. The guarded browser integration command is `npm run test:web` from `pos-app`.
 
 Read [the desktop guide](pos-app/README.md) for configuration, test isolation and recovery. Use Node 24, npm 11 and PostgreSQL 18 tools for the verified Linux workflow. The desktop starts against the explicitly configured server. Never use an installed shop database for testing.
 
@@ -37,6 +39,8 @@ npm ci --ignore-scripts --no-audit --no-fund
 npm ci --prefix services/core-api --ignore-scripts --no-audit --no-fund
 node node_modules/electron/install.js
 npm run typecheck
+npm run web:typecheck
+npm run test:web
 npm test
 npm run test:ui
 npm run test:package

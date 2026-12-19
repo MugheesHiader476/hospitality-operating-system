@@ -18,6 +18,7 @@ const commands = {
   guard: null,
   restaurant:['node','tests/restaurant.cjs'],
   'restaurant-ui':['node','tests/restaurant.cjs','ui'],
+  'web-ui':['node','tests/restaurant.cjs','web'],
   inventory:['node','tests/evolution.cjs','inventory'],
   evolution:['node','tests/evolution.cjs'],
   tenants:['node','tests/api.cjs','tenants'],
@@ -70,8 +71,11 @@ try {
   }
   guard(env)
   if(mode==='desktop-api' && process.env.POS_VISUAL==='1')env.POS_VISUAL='1'
+  if(mode==='restaurant-ui')env.POS_UI_EVIDENCE=require('node:path').resolve('artifacts/desktop-review')
+  if(mode==='desktop-api'||mode==='ui')env.POS_UI_EVIDENCE=require('node:path').resolve('artifacts/desktop-review/retail')
+  if(mode==='web-ui')env.PLAYWRIGHT_BROWSERS_PATH=process.env.PLAYWRIGHT_BROWSERS_PATH||require('node:os').homedir()+'/.cache/ms-playwright'
   if(/^[1-9]\d{0,3}$/.test(process.env.POS_PDF_STRESS||''))env.POS_PDF_STRESS=process.env.POS_PDF_STRESS
-  if(['tenants','api','desktop-api','package-api','restaurant','restaurant-ui'].includes(mode)) Object.assign(env,{POS_CONTROL_USER:'control_'+id,POS_CONTROL_PASSWORD:controlPw,POS_RUNTIME_PASSWORD:runtimePw,POS_MODE:'api',POS_API_PORT:'0',POS_BOOTSTRAP_SECRET:token()})
+  if(['tenants','api','desktop-api','package-api','restaurant','restaurant-ui','web-ui'].includes(mode)) Object.assign(env,{POS_CONTROL_USER:'control_'+id,POS_CONTROL_PASSWORD:controlPw,POS_RUNTIME_PASSWORD:runtimePw,POS_MODE:'api',POS_API_PORT:'0',POS_BOOTSTRAP_SECRET:token()})
   if (mode==='api'||mode==='desktop-api'||mode==='package-api') Object.assign(env,{POS_MODE:'api',POS_API_PORT:'0',POS_BOOTSTRAP_SECRET:token()})
   console.log('Verified private socket, database owner and marker. Seven invalid targets refused.')
   if (commands[mode]) {

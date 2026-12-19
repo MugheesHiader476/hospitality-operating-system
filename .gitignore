@@ -29,3 +29,8 @@ data/
 
 .test-build/
 artifacts/
+
+# Next.js local application outputs
+.next/
+*.tsbuildinfo
+next-env.d.ts

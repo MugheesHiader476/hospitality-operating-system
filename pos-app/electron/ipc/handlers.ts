@@ -3,6 +3,7 @@ import {app,dialog,ipcMain,type BrowserWindow} from 'electron'
 import {randomUUID} from 'node:crypto'
 import {IPC,managementIPC,restaurantIPC} from '../../shared/types'
 import {financial,mutations} from '../../packages/contracts/routes'
+import {translate,operationKey,type Channel} from '../../packages/contracts/renderer'
 import {Problem,invalid,denied} from '../../packages/contracts/problems'
 import type {Transport} from '../../packages/api-client/client'
 import {isAllowedRendererUrl} from '../security/renderer'
@@ -26,43 +27,6 @@ function bounded(args: unknown[]) {
   return args.length <= 5 && visit(args,0)
 }
 
-type Channel=keyof typeof IPC
-function translate(op:Channel,args:any[]):Record<string,unknown> {
-  const [first,second,third]=args
-  if(Object.hasOwn(managementIPC,op))return first??{}
-  switch(op){
-    case 'SCOPE_SWITCH':case 'AUTH_CREATE_INITIAL_ADMIN':case 'AUTH_LOGIN':case 'SETTINGS_SET':case 'USERS_CREATE':return first
-    case 'AUTH_CHANGE_PASSWORD':return {currentPlain:second,newPlain:third}
-    case 'PRODUCTS_SEARCH':return {term:first}
-    case 'PRODUCTS_GET_BY_ID':case 'PRODUCTS_ACTIVATE':case 'PRODUCTS_DEACTIVATE':
-    case 'STOCK_HISTORY':case 'USERS_UNLOCK':case 'PRODUCT_BACKUPS_GET':return {id:first}
-    case 'PRODUCTS_CREATE':case 'PRODUCTS_UPDATE':{
-      const {isActive,productId,...product}=first
-      return op==='PRODUCTS_CREATE'?product:{...product,id:productId}
-    }
-    case 'USERS_UPDATE':{
-      const {userId,...account}=first
-      return {...account,id:userId}
-    }
-    case 'SALES_COMPLETE':{
-      const {userId,operationId,cartItems,...sale}=first
-      if (!Array.isArray(cartItems)) throw invalid()
-      return {...sale,cartItems:cartItems.map(({availableStock,lineTotal,...line})=>line)}
-    }
-    case 'STOCK_ADJUST':{
-      const {userId,operationId,productId,...adjustment}=first
-      return {...adjustment,id:productId}
-    }
-    case 'SALES_GET_BY_INVOICE':return {invoice:first}
-    case 'SALES_GET_RANGE':case 'REPORTS_DAILY':case 'REPORTS_PRODUCTS':case 'REPORTS_CASHIERS':
-    case 'REPORTS_EXPORT_PDF':return {start:first,end:second}
-    case 'SALES_VOID':return {id:first,reason:third}
-    case 'DEBTS_RECORD_PAYMENT':return {id:first,amount:second}
-    case 'AUDIT_GET_LOGS':return {limit:first}
-    case 'BACKUP_RESTORE':case 'BACKUP_VERIFY':case 'PRODUCT_BACKUP_READ':return {name:first}
-    default:return {}
-  }
-}
 async function dispatch(client:Transport,window:BrowserWindow,op:Channel,args:any[]) {
   if(client.mode!=='api' && Object.hasOwn(managementIPC,op))throw denied()
   let input=translate(op,args)
@@ -73,8 +37,7 @@ async function dispatch(client:Transport,window:BrowserWindow,op:Channel,args:an
     if (selection.canceled) return {success:false,message:'Recovery cancelled.'}
     input={file:selection.filePaths[0]}
   }
-  const key=financial.includes(op)?op==='SALES_VOID'?args[3]:op==='DEBTS_RECORD_PAYMENT'?args[2]:args[0]?.operationId:
-    Object.hasOwn(restaurantIPC,op)&&mutations.includes(op)?args[1]:mutations.includes(op)?randomUUID():undefined
+  const key=operationKey(op,args,randomUUID)
   const response=client.mode==='api' && (financial.includes(op)||(Object.hasOwn(restaurantIPC,op)&&mutations.includes(op)))?
     await recorded(app.getPath('userData'),client,op,input,key):await client.call(op,input,key)
   if ((op==='REPORTS_EXPORT_PDF'||op==='REPORTS_EXPORT_EXCEL') && 'data' in response) {

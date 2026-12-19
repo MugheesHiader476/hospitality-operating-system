@@ -1,5 +1,5 @@
-@font-face{font-family:'DM Sans';src:url('@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2');font-weight:100 900;font-display:swap}
-@font-face{font-family:Oswald;src:url('@fontsource-variable/oswald/files/oswald-latin-wght-normal.woff2');font-weight:200 700;font-display:swap}
+@font-face{font-family:'DM Sans';src:url('../../node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:Oswald;src:url('../../node_modules/@fontsource-variable/oswald/files/oswald-latin-wght-normal.woff2');font-weight:200 700;font-display:swap}
 html,body{margin:0;background:var(--canvas);color:var(--text);font:15px/1.45 var(--body);font-variant-numeric:tabular-nums}
 *{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:var(--control) transparent}
 h1,h2,h3{line-height:1.16;letter-spacing:-.025em;font-weight:700}
