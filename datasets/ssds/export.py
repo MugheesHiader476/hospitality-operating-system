@@ -137,13 +137,66 @@ def build(cfg: dict, lay: Layout, version: str, split_of: dict, groups: dict, ve
         (tmp / "detection" / origin / "yolo" / "data.yaml").write_text("\n".join(yaml) + "\n")
         return {sp: (len(i), len(a)) for sp, (i, a) in per_split.items()}
 
-    det_real = det_export(kept_real, real_classes, "real", lambda s: refs.get(s["sample_id"], {"objects": []})["objects"])
+    kept_coco = [s for s in kept_real if s["source"].startswith("coco")]
+    kept_oi = [s for s in kept_real if s["source"] == "openimages_v7"]
+    other = [s["source"] for s in kept_real if not s["source"].startswith("coco") and s["source"] != "openimages_v7"]
+    if other:
+        raise ValueError(f"export has no label layout for sources {sorted(set(other))}")
+    det_real = det_export(kept_coco, real_classes, "real", lambda s: refs.get(s["sample_id"], {"objects": []})["objects"])
+
+    def federated_export(samples, classes, subdir, recs, desc, link_images=True):
+        """LVIS-style federated COCO: per image neg_category_ids (verified absent), not_exhaustive_category_ids (boxes present,
+        coverage unknown) and the full coverage map; classes not listed for an image are unannotated there and must be ignored."""
+        cat_ids = {c: i + 1 for i, c in enumerate(classes)}
+        cats = [{"id": cat_ids[c], "name": c, "ontology_id": ontology.class_id(c)} for c in classes]
+        per_split = defaultdict(lambda: ([], []))
+        for s in sorted(samples, key=lambda x: x["sample_id"]):
+            r = recs.get(s["sample_id"])
+            if r is None:
+                continue
+            sp = split_of[s["sample_id"]]
+            name = f"{s['sample_id'].replace(':', '_')}{Path(s['path']).suffix}"
+            img_rel = (Path("detection") / subdir / "images" / sp / name) if link_images else \
+                      (Path("detection") / "real" / "yolo" / "images" / sp / name)
+            if link_images:
+                _link(lay.root / s["path"], tmp / img_rel)
+            images, anns = per_split[sp]
+            iid = len(images) + 1
+            cov = {c: r["coverage"].get(c, "unknown") for c in classes}
+            present = {o["class"] for o in r["objects"] if o["class"] in cat_ids}
+            images.append({"id": iid, "file_name": str(img_rel), "width": s["width"], "height": s["height"], "sample_id": s["sample_id"],
+                           "neg_category_ids": sorted(cat_ids[c] for c, v in cov.items() if v == "absent"),
+                           "not_exhaustive_category_ids": sorted(cat_ids[c] for c in present if cov[c] != "exhaustive"),
+                           "coverage": cov})
+            for o in r["objects"]:
+                if o["class"] not in cat_ids:
+                    continue
+                x, y, w, h = o["bbox"]
+                anns.append({"id": len(anns) + 1, "image_id": iid, "category_id": cat_ids[o["class"]], "bbox": [round(v, 2) for v in o["bbox"]],
+                             "area": o.get("area") or w * h, "iscrowd": o.get("iscrowd", 0), "provenance": o.get("provenance", "source_provided"),
+                             "flags": o.get("flags", [])})
+                k = f"{subdir}/{sp}/{o['class']}"
+                counts["objects"][k] = counts["objects"].get(k, 0) + 1
+            counts["samples"][f"{subdir}/{sp}"] = counts["samples"].get(f"{subdir}/{sp}", 0) + 1
+        for sp, (images, anns) in per_split.items():
+            write_json(tmp / "detection" / subdir / f"coco_{sp}.json", _coco_doc(cats, images, anns, f"{desc} {sp}"))
+        return {sp: (len(i), len(a)) for sp, (i, a) in per_split.items()}
+
+    oi_refs = {r["sample_id"]: r for r in read_jsonl(lay.path("normalized") / "openimages_v7.jsonl")}
+    oi_classes = [c for c in ontology.classes() if c in set(ontology.source_map("openimages_v7").values())]
+    det_oi = federated_export(kept_oi, oi_classes, "openimages", oi_refs,
+                              "Open Images V7 human boxes (CC BY 4.0), federated per-image coverage (ontology rule v2); no YOLO export")
+    lvis_refs = {r["sample_id"]: r for r in read_jsonl(lay.path("normalized") / "overlay_lvis_v1.jsonl")}
+    overlay_cls = {c for r in lvis_refs.values() for c in r["coverage"]}            # classes the overlay adds (COCO keeps the rest)
+    lvis_classes = [c for c in ontology.classes() if c in overlay_cls]
+    det_lvis = federated_export(kept_coco, lvis_classes, "lvis_overlay", lvis_refs,
+                                "LVIS v1 overlay (CC BY 4.0) on COCO images, federated per-image coverage", link_images=False)
     det_syn = det_export(kept_syn, SYN_CLASSES, "synthetic", lambda s: s["objects"])
 
     # keypoints (real, source labels)
     kp_split = defaultdict(lambda: ([], []))
     kept_ids = {s["sample_id"] for s in kept_real}
-    for sid in sorted(kept_ids):
+    for sid in sorted(s["sample_id"] for s in kept_coco):       # keypoints exist only in COCO source labels
         r = refs.get(sid)
         sp = split_of[sid]
         images, anns = kp_split[sp]
@@ -212,12 +265,22 @@ def build(cfg: dict, lay: Layout, version: str, split_of: dict, groups: dict, ve
             f.write(json.dumps(r, sort_keys=True) + "\n")
     counts["relations"] = Counter(f"{r['origin']}/{x['relation']}" for r in rel_lines for x in r["relations"])
 
-    # operational synthetic data
-    ops = lay.path("synthetic") / "ops"
-    if ops.exists():
-        for p in ops.iterdir():
-            if p.suffix in (".parquet", ".csv", ".json") or p.name == "commands.jsonl":
-                _link(p, tmp / "operations" / "synthetic" / p.name)
+    # operational synthetic data (v1 and v2 scenario sets, separate directories)
+    for name, dst in (("ops", "synthetic"), ("ops_v2", "synthetic_v2")):
+        ops = lay.path("synthetic") / name
+        if ops.exists():
+            for p in ops.iterdir():
+                if p.suffix in (".parquet", ".csv", ".json") or p.name == "commands.jsonl":
+                    _link(p, tmp / "operations" / dst / p.name)
+
+    # scene v2 candidates (ai_candidate, never labels)
+    sc_rows = [dict(r, split=split_of[r["sample_id"]]) for r in read_jsonl(lay.path("candidates") / "scene_v2.jsonl")
+               if r["sample_id"] in split_of and r["sample_id"] in {s["sample_id"] for s in kept_real}]
+    if sc_rows:
+        (tmp / "candidates").mkdir(exist_ok=True)
+        with open(tmp / "candidates" / "scene_v2.jsonl", "w") as f:
+            for r in sorted(sc_rows, key=lambda r: r["sample_id"]):
+                f.write(json.dumps(r, sort_keys=True) + "\n")
 
     # synthetic tracking sequences (MOT) + temporal events; the whole sequence is the split unit
     trk = lay.path("synthetic") / "tracking"
@@ -265,7 +328,7 @@ def build(cfg: dict, lay: Layout, version: str, split_of: dict, groups: dict, ve
             if r.get("model"):
                 models_used.add(r["model"])
             break
-    write_json(tmp / "provenance.json", {"models_used": sorted(models_used),"real_labels": "source_provided (COCO 2017 human annotations, CC BY 4.0)",
+    write_json(tmp / "provenance.json", {"models_used": sorted(models_used),"real_labels": "source_provided (COCO 2017 human annotations, CC BY 4.0; Open Images V7 human boxes, CC BY 4.0, federated coverage; LVIS v1 overlay, CC BY 4.0, federated coverage)",
                "candidates": "ai_candidate (separate files under candidates/)", "occupancy_real": "heuristic_candidate",
                "synthetic": "synthetic exact geometry", "human_verified": sum(1 for r in read_jsonl(lay.path("verified") / "labels.jsonl") if r.get("provenance") == "human_verified"),
                "verification": verification})
@@ -286,4 +349,5 @@ def build(cfg: dict, lay: Layout, version: str, split_of: dict, groups: dict, ve
             f.write(f"{sha256_file(p)}  {p.relative_to(tmp)}\n")
     os.replace(tmp, rel)
     return {"release": str(rel), "real_samples": len(kept_real), "synthetic_samples": len(kept_syn), "excluded": len(excluded),
-            "detection_real": det_real, "detection_synthetic": det_syn, "files": len(files) + 1}
+            "detection_real": det_real, "detection_openimages": det_oi, "detection_lvis_overlay": det_lvis, "detection_synthetic": det_syn,
+            "files": len(files) + 1}

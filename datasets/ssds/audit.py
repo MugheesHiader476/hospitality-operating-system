@@ -76,6 +76,19 @@ def audit_release(rel: Path) -> dict:
                 errors.append(f"{coco_path.name}: annotation without provenance {a['id']}")
             if "keypoints" in a and len(a["keypoints"]) != 51:
                 errors.append(f"{coco_path.name}: bad keypoints ann {a['id']}")
+        fed = [i for i in doc["images"] if "neg_category_ids" in i]
+        if fed:                                       # federated files: negatives never annotated; not_exhaustive only where boxes exist
+            pos = defaultdict(set)
+            for a in doc["annotations"]:
+                pos[a["image_id"]].add(a["category_id"])
+            for i in fed:
+                if set(i["neg_category_ids"]) & pos[i["id"]]:
+                    errors.append(f"{coco_path.name}: {i['sample_id']} has boxes for a verified-absent category")
+                if not set(i["not_exhaustive_category_ids"]) <= pos[i["id"]]:
+                    errors.append(f"{coco_path.name}: {i['sample_id']} not_exhaustive category without boxes")
+                if not (set(i["neg_category_ids"]) | set(i["not_exhaustive_category_ids"])) <= cats:
+                    errors.append(f"{coco_path.name}: {i['sample_id']} federated id outside categories")
+            stats[f"federated_images:{coco_path.parent.name}/{coco_path.name}"] = len(fed)
         stats[f"annotations:{coco_path.parent.name}/{coco_path.name}"] = len(doc["annotations"])
     missing = set(split_of) - seen_images
     if missing:
