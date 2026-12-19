@@ -275,6 +275,58 @@ def cmd_synthetic(cfg, lay, args):
     return out
 
 
+@command("openimages")
+def cmd_openimages(cfg, lay, args):
+    """--splits images ingest normalize (default: ingest normalize). Each stage is checkpointed/idempotent; images resumes
+    the download from the selection manifest. normalize also reports coverage sanity numbers."""
+    from . import ontology, openimages as OI
+    stages = args.splits or ["ingest", "normalize"]
+    out = {}
+    if "images" in stages:
+        out["images"] = OI.acquire_images(cfg, lay, _budget(cfg, lay))
+    obj_mids, missing = OI.mapping(lay, ontology.source_map(OI.SOURCE))
+    if missing:
+        raise KeyError(f"ontology names not in Open Images classes: {missing}")
+    if "ingest" in stages:
+        out["ingest"] = OI.ingest(lay)
+    if "normalize" in stages:
+        out["normalize"] = OI.normalize(lay, obj_mids, ontology.classes())
+        out["coverage_sanity"] = OI.coverage_sanity(lay)
+    return out
+
+
+@command("scene2")
+def cmd_scene2(cfg, lay, args):
+    """Scene filtering v2 (SigLIP, checkpointed) then agreement with Open Images human scene labels."""
+    from . import scene2
+    from .manifest import write_json
+    out = {"run": scene2.run(lay), "evaluation": scene2.evaluate_against_openimages(lay)}
+    write_json(lay.path("reports") / "scene_v2_evaluation.json", out["evaluation"])
+    return out
+
+
+@command("evalset")
+def cmd_evalset(cfg, lay, args):
+    """Build (once) or verify the locked Open Images test-split evaluation set."""
+    from . import evalset
+    return evalset.build_locked(lay)
+
+
+@command("association")
+def cmd_association(cfg, lay, args):
+    """--splits image temporal (default temporal): spatial association studies on synthetic data (not field accuracy)."""
+    from . import association
+    from .manifest import write_json
+    out = {}
+    if "image" in (args.splits or []):
+        out["image"] = association.image_study(lay.root, args.limit)
+        write_json(lay.path("reports") / "association_image_study.json", out["image"])
+    if "temporal" in (args.splits or ["temporal"]):
+        out["temporal"] = association.temporal_study(lay.root)
+        write_json(lay.path("reports") / "association_temporal_study.json", out["temporal"])
+    return out
+
+
 @command("benchmark")
 def cmd_benchmark(cfg, lay, args):
     """--splits <model keys> (default all in [benchmark.models]); --limit N dev images. Then scores all run models."""

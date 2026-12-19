@@ -188,8 +188,9 @@ def _summ(rows, m, table_pairs):
             "guest_count": M.count_metrics(table_pairs), "occupancy": {k: occ[k] for k in ("precision", "recall", "accuracy", "precision_ci95", "recall_ci95")}}
 
 
-def temporal_study(root: Path, generator_prefix: str = "seq_", ks=(1, 2, 4, 6)) -> dict:
-    """Per-frame foot-point association vs persistence filters on sequences with per-frame table truth (v2)."""
+def temporal_study(root: Path, generator_prefix: str = "seq2_", ks=(1, 2, 4, 6)) -> dict:
+    """Per-frame foot-point association vs persistence filters on sequences with per-frame table truth (v2).
+    v2 sequences are named seq2_*; the old default "seq_" matched only v1 sequences, which are then all skipped (0 usable)."""
     out = {}
     seqs = sorted((root / "synthetic" / "tracking").glob(f"{generator_prefix}*/annotations.json"))
     usable = 0
@@ -224,4 +225,6 @@ def temporal_study(root: Path, generator_prefix: str = "seq_", ks=(1, 2, 4, 6)) 
                                "accuracy_ci95": M.wilson(st["correct"], st["frames"]),
                                "false_association_rate_not_seated": round(st["false_assoc"] / st["not_seated"], 4) if st["not_seated"] else None,
                                "walking_false_associations": st["transient_false"]}
+    if not usable:
+        raise RuntimeError(f"no synthetic_track_v2 sequences matched {generator_prefix}* under {root}")
     return {"sequences_v2": usable, "by_persistence_frames": out, "fps": 2.0}

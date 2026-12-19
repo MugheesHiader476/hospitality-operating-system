@@ -340,9 +340,21 @@ def ingest(lay: Layout, privacy_person_classes=("person",)) -> dict:
     done_dl = Checkpoint(lay.path("checkpoints") / f"{SOURCE}_images.jsonl")
     counts = Counter()
     batch = []
+    # samples.jsonl is the source of truth: a checkpoint mark without a written record (interrupted run; marks used to be
+    # written per record but records only per 200-batch) is re-ingested, never trusted.
+    have = {s["sample_id"] for s in read_jsonl(lay.path("processed") / "samples.jsonl") if s.get("source") == SOURCE}
+    counts["checkpoint_marks_without_record"] = sum(1 for i in sel["images"] if f"{SOURCE}:{i['split']}:{i['image_id']}" in ck
+                                                    and f"{SOURCE}:{i['split']}:{i['image_id']}" not in have)
+
+    def flush():
+        append_jsonl(lay.path("processed") / "samples.jsonl", batch)
+        for r in batch:
+            ck.mark(r["sample_id"])
+        batch.clear()
+
     for i in sel["images"]:
         sid = f"{SOURCE}:{i['split']}:{i['image_id']}"
-        if sid in ck:
+        if sid in have:
             counts["already"] += 1
             continue
         if i["image_id"] not in done_dl:
@@ -374,11 +386,9 @@ def ingest(lay: Layout, privacy_person_classes=("person",)) -> dict:
         rec["status"] = "ok" if not issues else "quarantined"
         counts[rec["status"]] += 1
         batch.append(rec)
-        ck.mark(sid)
         if len(batch) >= 200:
-            append_jsonl(lay.path("processed") / "samples.jsonl", batch)
-            batch = []
-    append_jsonl(lay.path("processed") / "samples.jsonl", batch)
+            flush()
+    flush()
     return dict(counts)
 
 
@@ -454,3 +464,31 @@ def normalize(lay: Layout, obj_mids: dict[str, str], classes: list[str], merge_i
     append_jsonl(out_path, recs)
     counts["samples"] = len(recs)
     return dict(counts)
+
+
+def coverage_sanity(lay: Layout) -> dict:
+    """Consistency of per-image coverage against the boxes actually present, per source split and class.
+    exhaustive_zero_boxes: class verified present (coverage exhaustive) but no box -> boxes are not exhaustive there;
+    absent_with_boxes: class verified absent but a box exists (contradiction). Also person-coverage distribution."""
+    from .manifest import read_jsonl
+    split_of = {s["sample_id"]: s["split_source"] for s in read_jsonl(lay.path("processed") / "samples.jsonl") if s["source"] == SOURCE}
+    tally = defaultdict(Counter)
+    person = Counter()
+    for r in read_jsonl(lay.path("normalized") / f"{SOURCE}.jsonl"):
+        sp = split_of.get(r["sample_id"], "?")
+        n = Counter(o["class"] for o in r["objects"])
+        person[f"{sp}:{r['coverage'].get('person', 'unknown')}"] += 1
+        for c, st in r["coverage"].items():
+            t = tally[c]
+            t[f"{sp}:{st}"] += 1
+            if st == "exhaustive" and n[c] == 0:
+                t[f"{sp}:exhaustive_zero_boxes"] += 1
+            if st == "absent" and n[c] > 0:
+                t[f"{sp}:absent_with_boxes"] += 1
+            if st == "unknown" and n[c] > 0:
+                t[f"{sp}:unknown_with_boxes"] += 1
+    out = {"by_class": {c: dict(sorted(t.items())) for c, t in sorted(tally.items())}, "person_coverage": dict(sorted(person.items()))}
+    write_json(lay.path("reports") / "openimages_coverage_sanity.json", out)
+    return {"person_coverage": out["person_coverage"],
+            "exhaustive_zero_boxes": sum(v for t in tally.values() for k, v in t.items() if k.endswith("exhaustive_zero_boxes")),
+            "absent_with_boxes": sum(v for t in tally.values() for k, v in t.items() if k.endswith("absent_with_boxes"))}

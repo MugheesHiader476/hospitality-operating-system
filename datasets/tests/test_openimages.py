@@ -56,3 +56,34 @@ def test_stream_filter_cache_is_keyed_by_filter(tmp_path):
     import pytest
     with pytest.raises(ValueError):
         OI.stream_filter(url, dest, lambda r, i: True, expected_sha256="0" * 64, filter_id=OI.filter_fingerprint({"a", "b"}))
+
+
+def test_ingest_reingests_checkpoint_marks_without_records(tmp_path):
+    """Regression: an interrupted ingest left checkpoint marks for samples whose records were never written
+    (marks per record, records per 200-batch). Records are the source of truth; marks follow the flush."""
+    import json
+    from PIL import Image
+    from ssds.config import Layout
+    from ssds.manifest import Checkpoint, read_jsonl
+    lay = Layout(root=tmp_path)
+    imgs = []
+    for k in range(3):
+        iid = f"img{k}"
+        p = lay.path("raw") / OI.SOURCE / "images" / "train" / f"{iid}.jpg"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        Image.new("RGB", (32, 24), (k * 40, 10, 10)).save(p)
+        Checkpoint(lay.path("checkpoints") / f"{OI.SOURCE}_images.jsonl").mark(iid)
+        imgs.append({"image_id": iid, "split": "train", "licence_url": "l", "author": "a", "author_profile": "ap", "landing_url": "lu",
+                     "title": "t", "scene_pos": [], "scene_neg": [], "verified_pos": ["person"], "verified_neg": []})
+    lay.path("manifests").mkdir(parents=True, exist_ok=True)
+    (lay.path("manifests") / f"{OI.SOURCE}_selection.json").write_text(json.dumps({"images": imgs}))
+    # simulate the interrupted state: img0 recorded + marked, img1 marked but never recorded
+    OI.ingest(lay)
+    recs = [r for r in read_jsonl(lay.path("processed") / "samples.jsonl")]
+    keep = [r for r in recs if r["original_id"] == "img0"]
+    (lay.path("processed") / "samples.jsonl").write_text("".join(json.dumps(r) + "\n" for r in keep))
+    out = OI.ingest(lay)
+    assert out["checkpoint_marks_without_record"] == 2 and out["ok"] == 2
+    ids = [r["original_id"] for r in read_jsonl(lay.path("processed") / "samples.jsonl")]
+    assert sorted(ids) == ["img0", "img1", "img2"]
+    assert OI.ingest(lay).get("ok", 0) == 0                      # idempotent
