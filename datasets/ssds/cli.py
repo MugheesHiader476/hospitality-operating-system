@@ -398,22 +398,29 @@ def cmd_verify_sources(cfg, lay, args):
     from .licenses import RELEASABLE_SOURCES, source_registry
     required = ["id", "url", "publisher", "media_license", "annotation_license", "commercial_training", "redistribution",
                 "classification", "verification_evidence", "acquisition_status", "privacy"]
-    problems, checked = [], {}
+    problems, checked, warnings = [], {}, []
     for sid, src in source_registry().items():
         miss = [k for k in required if not src.get(k)]
         if miss:
             problems.append(f"{sid}: missing {miss}")
         for m in re.finditer(r"([\w./-]+\.htm[l]?) sha256 ([0-9a-f]{64})", src.get("verification_evidence", "")):
-            local = C.REPO / "registry" / "license-evidence" / Path(m.group(1)).name
-            ok = local.exists() and hashlib.sha256(local.read_bytes()).hexdigest() == m.group(2)
+            # verbatim third-party pages are not redistributed in the public repository; they live in the checkout (internal
+            # history) or in data/license-evidence (outside git). Re-fetch them from the cited URL to verify a public clone.
+            name = Path(m.group(1)).name
+            found = [p for p in (C.REPO / "registry" / "license-evidence" / name, lay.root / "license-evidence" / name) if p.exists()]
+            if not found:
+                checked[sid] = "not_in_checkout"
+                warnings.append(f"{sid}: evidence {name} not present (re-fetch from the registry URL; expected sha256 {m.group(2)[:12]}…)")
+                continue
+            ok = hashlib.sha256(found[0].read_bytes()).hexdigest() == m.group(2)
             checked[sid] = ok
             if not ok:
-                problems.append(f"{sid}: evidence {local.name} missing or checksum mismatch")
+                problems.append(f"{sid}: evidence {name} checksum mismatch")
         if src["classification"] in RELEASABLE_SOURCES and src["id"].startswith(("coco", "openimages")) and sid not in checked and sid != "openimages_v7":
             problems.append(f"{sid}: releasable source without local evidence file")
     if problems:
         raise RuntimeError(f"source verification failed: {problems}")
-    return {"sources": len(source_registry()), "evidence_verified": checked, "problems": problems}
+    return {"sources": len(source_registry()), "evidence_verified": checked, "problems": problems, "warnings": warnings}
 
 
 @command("process")

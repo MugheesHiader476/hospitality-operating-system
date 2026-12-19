@@ -283,7 +283,10 @@
       "classification": "rejected",
       "rejection_reason": "Non-commercial share-alike licence ('published under the Creative Commons Attribution-NonCommercial-ShareAlike 3.0 License'); street pedestrians, not restaurants",
       "access": "Public zip (5.5 GB)",
-      "acquisition_status": "not acquired"
+      "acquisition_status": "not acquired",
+      "redistribution": "not redistributed: source rejected, not acquired",
+      "verification_evidence": "rejection_reason field (licence terms at https://motchallenge.net/data/MOT17/); no local copy because the source was not acquired",
+      "privacy": "not assessed: not acquired"
     },
     {
       "id": "crowdhuman",
@@ -297,7 +300,10 @@
       "classification": "rejected",
       "rejection_reason": "Non-commercial research only",
       "access": "Google/Baidu Drive",
-      "acquisition_status": "not acquired"
+      "acquisition_status": "not acquired",
+      "redistribution": "not redistributed: source rejected, not acquired",
+      "verification_evidence": "rejection_reason field (licence terms at https://www.crowdhuman.org/); no local copy because the source was not acquired",
+      "privacy": "not assessed: not acquired"
     },
     {
       "id": "objects365",
@@ -310,7 +316,10 @@
       "commercial_training": "Unknown",
       "classification": "license_unclear",
       "rejection_reason": "No licence or access terms found on the official overview page (fetched 2026-12-18)",
-      "acquisition_status": "not acquired"
+      "acquisition_status": "not acquired",
+      "redistribution": "not redistributed: source license_unclear, not acquired",
+      "verification_evidence": "rejection_reason field (licence terms at https://www.objects365.org/); no local copy because the source was not acquired",
+      "privacy": "not assessed: not acquired"
     }
   ]
 }
